@@ -26,6 +26,7 @@ func _ready() -> void:
 	tek_btn.focus_entered.connect(func(): mode_hint = "tek")
 	tek_btn.mouse_entered.connect(func(): mode_hint = "tek")
 	_btn(box, "Ölüm Albümü", Game.goto_album)
+	_btn(box, "Ayarlar", _open_settings)
 	_btn(box, "Çıkış", get_tree().quit)
 	box.reset_size()
 	box.position = Vector2((1280.0 - box.size.x) * 0.5, 545)
@@ -39,6 +40,11 @@ func _btn(parent: Node, text: String, cb: Callable) -> Button:
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
+
+
+func _open_settings() -> void:
+	Sfx.play("select")
+	Game.open_settings(self, func(): start_btn.grab_focus())
 
 
 func _start(m: String) -> void:
@@ -96,4 +102,4 @@ func _draw() -> void:
 	var md: Dictionary = Game.MODES[mode_hint]
 	Art.text(self, Vector2(0, 630), "%s: %s" % [md["n"], md["d"]], 17, Color(Art.INK, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
 	Art.text(self, Vector2(0, 664), stats, 18, Color(Art.INK, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1280)
-	Art.text(self, Vector2(0, 694), "← →  yürü     Boşluk  zıpla     ↓  eğil     R  tekrar dene     Esc  menü", 17, Color(Art.INK, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	Art.text(self, Vector2(0, 694), "← →  yürü     Boşluk  zıpla     ↓  eğil     R  tekrar dene     Esc  duraklat     F11  tam ekran", 17, Color(Art.INK, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 1280)

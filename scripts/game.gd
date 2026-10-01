@@ -2,6 +2,9 @@ extends Node
 ## Oyunun merkezi: kayıt, tur durumu, ölüm albümü, tılsımlar ve ekran geçişleri.
 
 const SAVE_PATH := "user://kayit.json"
+const SETTINGS_PATH := "user://ayarlar.json"
+
+signal fullscreen_changed(on: bool)
 const W := 1280.0
 const H := 720.0
 
@@ -199,6 +202,9 @@ var charms := {}
 var charms_snapshot := {}
 var run_log := {}
 
+# Ayarlar (ayrı dosyada)
+var settings := {"music": 0.8, "sfx": 0.9, "fullscreen": false, "shake": true}
+
 # Hata ayıklama
 var debug_auto := false
 var shot := ""
@@ -211,6 +217,7 @@ func _ready() -> void:
 	_setup_input()
 	_setup_fonts()
 	load_save()
+	load_settings()
 	var fl := CanvasLayer.new()
 	fl.layer = 100
 	add_child(fl)
@@ -230,6 +237,7 @@ func _setup_input() -> void:
 		"confirm": [KEY_ENTER, KEY_KP_ENTER],
 		"restart": [KEY_R],
 		"back": [KEY_ESCAPE],
+		"fullscreen": [KEY_F11],
 	}
 	for action in map:
 		if not InputMap.has_action(action):
@@ -238,6 +246,13 @@ func _setup_input() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = k
 			InputMap.action_add_event(action, ev)
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("fullscreen"):
+		set_setting("fullscreen", not bool(settings["fullscreen"]))
+		save_settings()
+		get_viewport().set_input_as_handled()
 
 
 func _setup_fonts() -> void:
@@ -307,6 +322,58 @@ func save() -> void:
 		return
 	f.store_string(JSON.stringify({"album": album, "total": total_deaths, "wins": wins, "best": best_run,
 		"tek_wins": tek_wins, "games_over": games_over, "mode": mode}))
+
+
+# ---------------------------------------------------------------- ayarlar
+
+func load_settings() -> void:
+	if FileAccess.file_exists(SETTINGS_PATH):
+		var f := FileAccess.open(SETTINGS_PATH, FileAccess.READ)
+		if f:
+			var data = JSON.parse_string(f.get_as_text())
+			if typeof(data) == TYPE_DICTIONARY:
+				for k in settings:
+					if data.has(k) and typeof(data[k]) == typeof(settings[k]):
+						settings[k] = data[k]
+	for k in settings:
+		_apply_setting(k)
+
+
+func save_settings() -> void:
+	if shot != "":
+		return
+	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(settings))
+
+
+func set_setting(key: String, value) -> void:
+	settings[key] = value
+	_apply_setting(key)
+
+
+func _apply_setting(key: String) -> void:
+	match key:
+		"music", "sfx":
+			var bus := AudioServer.get_bus_index("Music" if key == "music" else "SFX")
+			if bus >= 0:
+				var v := float(settings[key])
+				AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(v, 0.0001)))
+				AudioServer.set_bus_mute(bus, v <= 0.001)
+		"fullscreen":
+			if DisplayServer.get_name() == "headless":
+				return
+			var on := bool(settings["fullscreen"])
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+			fullscreen_changed.emit(on)
+
+
+## Ayarlar panelini açar; kapanınca on_close çağrılır.
+func open_settings(parent: Node, on_close: Callable = Callable()) -> void:
+	var p: CanvasLayer = load("res://scripts/settings.gd").new()
+	if on_close.is_valid():
+		p.closed.connect(on_close)
+	parent.add_child(p)
 
 
 # ---------------------------------------------------------------- ekranlar
@@ -479,6 +546,12 @@ func _do_shot() -> void:
 		run_deaths = 14
 		run_log = {"tabure": 4, "kaz": 3}
 		change(load("res://scripts/ending.gd"))
+	elif what == "pause":
+		stage_index = 2
+		start_stage()
+	elif what == "settings":
+		goto_title()
+		open_settings(current)
 	elif what == "death" or what == "gameover":
 		stage_index = 2
 		lives = 1 if what == "gameover" else 3
@@ -487,6 +560,9 @@ func _do_shot() -> void:
 		album = {"piyano": 2, "tabure": 5}
 		goto_title()
 	await get_tree().create_timer(delay, true, false, true).timeout
+	if what == "pause" and current is Stage:
+		current.pause()
+		await get_tree().create_timer(0.5, true, false, true).timeout
 	if (what == "death" or what == "gameover") and current is Stage:
 		current.hit_player("tabure", "squash")
 		await get_tree().create_timer(2.6 if what == "death" else 3.6, true, false, true).timeout

@@ -239,12 +239,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		Sfx.play("select")
 		Game.retry_stage()
 		return
+	if event.is_action_pressed("back") and not dead and not finishing:
+		get_viewport().set_input_as_handled()
+		pause()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if sleeping and sleep_t > 0.4 and not dead:
 			_wake()
 			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("back") and not dead:
-			Game.goto_title()
+
+
+func _notification(what: int) -> void:
+	# pencere odağı kaybolunca oyunu duraklat
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not dead and not finishing and Game.shot == "" and not Game.debug_auto:
+		pause()
+
+
+func pause() -> void:
+	if get_tree().paused:
+		return
+	hud.banner_t = 999.0
+	add_child(load("res://scripts/pause_menu.gd").new())
 
 
 func _update_sleep(delta: float) -> void:
@@ -269,6 +284,8 @@ func _update_sleep(delta: float) -> void:
 # ------------------------------------------------------------ efekt yardımcıları
 
 func shake_cam(amount: float) -> void:
+	if not Game.settings["shake"]:
+		amount *= 0.15
 	shake = maxf(shake, amount)
 
 

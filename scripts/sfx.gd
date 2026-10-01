@@ -14,12 +14,21 @@ var music_db := -15.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	for bus_name in ["Music", "SFX"]:
+		if AudioServer.get_bus_index(bus_name) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
+	# Game ayarları Sfx'ten önce yüklendi; ses seviyelerini şimdi uygula.
+	Game.set_setting("music", Game.settings["music"])
+	Game.set_setting("sfx", Game.settings["sfx"])
 	for i in 14:
 		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
 		add_child(p)
 		pool.append(p)
 	music_player = AudioStreamPlayer.new()
 	music_player.volume_db = music_db
+	music_player.bus = "Music"
 	add_child(music_player)
 	_build_sfx()
 	thread = Thread.new()
