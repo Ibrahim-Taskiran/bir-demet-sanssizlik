@@ -7,6 +7,10 @@ const SKIN := Color("f2c29b")
 const CREAM := Color("fff4e6")
 const YELLOW := Color("ffd166")
 
+## Kontur geçişi: 0'dan büyükse şekiller bu kadar büyütülüp mürekkep rengiyle çizilir.
+static var ol := 0.0
+static var ol_col := INK
+
 
 static func fill(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 	# Ardışık tekrar eden noktaları at, üçgenlenemeyen (dejenere) çokgeni çizme.
@@ -29,6 +33,9 @@ static func fill(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 
 
 static func circle(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	if ol > 0.0:
+		r += ol
+		col = Color(ol_col, ol_col.a * col.a)
 	ci.draw_circle(c, r, col, true, -1.0, true)
 
 
@@ -39,6 +46,10 @@ static func ring(ci: CanvasItem, c: Vector2, r: float, col: Color, w: float = 2.
 static func ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color, seg: int = 24) -> void:
 	if absf(rx) < 0.5 or absf(ry) < 0.5:
 		return
+	if ol > 0.0:
+		rx += ol * signf(rx)
+		ry += ol * signf(ry)
+		col = Color(ol_col, ol_col.a * col.a)
 	var pts := PackedVector2Array()
 	for i in seg:
 		var a := TAU * float(i) / float(seg)
@@ -47,6 +58,10 @@ static func ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color
 
 
 static func rrect(ci: CanvasItem, r: Rect2, rad: float, col: Color) -> void:
+	if ol > 0.0:
+		r = r.grow(ol)
+		rad += ol
+		col = Color(ol_col, ol_col.a * col.a)
 	rad = minf(rad, minf(r.size.x, r.size.y) * 0.5)
 	if rad <= 0.5:
 		ci.draw_rect(r, col)
@@ -66,16 +81,33 @@ static func rrect(ci: CanvasItem, r: Rect2, rad: float, col: Color) -> void:
 
 
 static func limb(ci: CanvasItem, a: Vector2, b: Vector2, w: float, col: Color) -> void:
-	ci.draw_line(a, b, col, w, true)
+	if ol > 0.0:
+		ci.draw_line(a, b, Color(ol_col, ol_col.a * col.a), w + ol * 2.0, true)
+	else:
+		ci.draw_line(a, b, col, w, true)
 	circle(ci, a, w * 0.5, col)
 	circle(ci, b, w * 0.5, col)
 
 
 static func poly(ci: CanvasItem, pts: Array, col: Color) -> void:
+	if ol > 0.0:
+		var cen := Vector2.ZERO
+		for q in pts:
+			cen += q
+		cen /= float(pts.size())
+		var grown: Array = []
+		for q in pts:
+			var v: Vector2 = q
+			grown.append(v + (v - cen).normalized() * ol)
+		fill(ci, PackedVector2Array(grown), Color(ol_col, ol_col.a * col.a))
+		return
 	fill(ci, PackedVector2Array(pts), col)
 
 
 static func arc_cap(ci: CanvasItem, c: Vector2, r: float, from: float, to: float, f: float, col: Color, extra: Array = []) -> void:
+	if ol > 0.0:
+		r += ol
+		col = Color(ol_col, ol_col.a * col.a)
 	var pts := PackedVector2Array()
 	for i in 19:
 		var a := lerpf(from, to, float(i) / 18.0)
@@ -123,7 +155,18 @@ static func bubble(ci: CanvasItem, anchor: Vector2, s: String, size: int = 20, b
 
 # ------------------------------------------------------------ karakter
 
+## Önce mürekkep konturu, sonra karakterin kendisi.
 static func person(ci: CanvasItem, o: Dictionary) -> void:
+	if o.get("outline", true):
+		var tint: Color = o.get("tint", Color.WHITE)
+		ol = 2.4
+		ol_col = Color(INK, 0.9 * tint.a)
+		_person(ci, o)
+		ol = 0.0
+	_person(ci, o)
+
+
+static func _person(ci: CanvasItem, o: Dictionary) -> void:
 	var f: float = o.get("facing", 1.0)
 	var ph: float = o.get("phase", 0.0)
 	var sw: float = o.get("swing", 0.0)
