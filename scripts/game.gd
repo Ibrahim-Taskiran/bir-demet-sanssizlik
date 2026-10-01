@@ -22,11 +22,42 @@ const STAGES := [
 	{"id": "son", "name": "Son Viraj", "flavor": "Gün batıyor ve o seni bekliyor. Evine sadece bir cadde kaldı."},
 ]
 
+## Rota: sabit hikâye durakları ve aralarında seçilen yolculuk bölümleri.
+## "leg": seçenekler (oyuncu haritada birini ya da taksiyi seçer)
+const ROUTE_PLAN := [
+	{"fixed": "yatak"}, {"fixed": "apartman"},
+	{"leg": ["sokak", "pazar"]}, {"fixed": "magaza"},
+	{"leg": ["park", "pazar", "sokak"]}, {"fixed": "kuyumcu"},
+	{"leg": ["metro", "park"]}, {"fixed": "cicekci"},
+	{"leg": ["kopru", "metro"]}, {"fixed": "son"},
+]
+## Haritadaki yolun saat maliyeti (dakika) ve kısa açıklaması
+const TRAVEL := {
+	"sokak": {"min": 20, "d": "Kısa yol, ama yukarıdan bir şeyler düşüyor."},
+	"pazar": {"min": 35, "d": "Uzun ve kalabalık, ama zıplatan tenteler var."},
+	"park": {"min": 30, "d": "Yeşil ve sakin. Kazlar dışında."},
+	"metro": {"min": 15, "d": "En hızlısı. Turnikeye dikkat."},
+	"kopru": {"min": 25, "d": "Manzaralı. Balıkçılar oltalarıyla hazır."},
+	"taksi": {"min": 85, "d": "Bölümü atla. Trafik yüzünden saat uçar gider."},
+}
+const SUNSET := 1140.0
+const CLOCK_RATE := 0.3
+const DEATH_MINUTES := 10.0
+const MODIFIERS := {
+	"ruzgar": {"n": "Rüzgarlı Gün", "d": "Havadayken sürekli sağa savrulursun."},
+	"kaygan": {"n": "Kaygan Gün", "d": "Her yer buz gibi. Durmak zor."},
+	"ters": {"n": "Ters Gün", "d": "Sağ sol karıştı. Gerçekten."},
+	"hafif": {"n": "Hafif Gün", "d": "Yerçekimi izinde. Daha yükseğe zıplarsın."},
+	"sisli": {"n": "Sisli Gün", "d": "Önünü zor görüyorsun."},
+	"telasli": {"n": "Telaşlı Gün", "d": "Her şey %20 daha hızlı."},
+}
+
 const MAX_LIVES := 5
 const START_LIVES := 3
 const MODES := {
 	"normal": {"n": "Normal", "d": "3 canla başla, her bölümü bitirince +1 can (en fazla 5). Canın biterse yolculuk baştan başlar."},
 	"tek": {"n": "Tek Can", "d": "Tek bir ölüm ve her şey baştan. Tılsımlar da gider. Sadece gerçek şanssızlar için."},
+	"kotu": {"n": "Kötü Gün", "d": "Normal kurallar, ama evren bugün ayrıca bir garip: her turda rastgele bir kötü gün kuralı."},
 }
 
 # t: başlık, d: açıklama, c: kategori (tılsımlar buna göre korur), s: bölüm, h: ipucu
@@ -261,6 +292,12 @@ var insured := false
 
 # Tur durumu
 var stage_index := 0
+## Bu turun bölüm kimlikleri; seçilmemiş yollar "?" olarak durur.
+var route: Array = []
+var stage_deaths := 0
+var medals := {}
+var last_medals: Array = []
+var new_medals: Array = []
 var run_deaths := 0
 var mode := "normal"
 var lives := START_LIVES
@@ -571,6 +608,11 @@ func load_save() -> void:
 	tek_wins = int(data.get("tek_wins", 0))
 	games_over = int(data.get("games_over", 0))
 	best_time = float(data.get("best_time", -1.0))
+	var md = data.get("medals", {})
+	if typeof(md) == TYPE_DICTIONARY:
+		for k in md:
+			if typeof(md[k]) == TYPE_ARRAY and md[k].size() == 3:
+				medals[k] = [bool(md[k][0]), bool(md[k][1]), bool(md[k][2])]
 	var lk = data.get("look", {})
 	if typeof(lk) == TYPE_DICTIONARY:
 		if PIJAMAS.has(str(lk.get("pijama", ""))):
@@ -595,7 +637,7 @@ func save() -> void:
 	if f == null:
 		return
 	f.store_string(JSON.stringify({"album": album, "total": total_deaths, "wins": wins, "best": best_run,
-		"tek_wins": tek_wins, "games_over": games_over, "mode": mode, "best_time": best_time, "stage_best": stage_best, "tips": tips_seen, "look": look}))
+		"tek_wins": tek_wins, "games_over": games_over, "mode": mode, "best_time": best_time, "stage_best": stage_best, "tips": tips_seen, "look": look, "medals": medals}))
 
 
 # ---------------------------------------------------------------- ayarlar
@@ -700,6 +742,14 @@ func goto_wardrobe() -> void:
 func new_run(m: String = "") -> void:
 	if MODES.has(m):
 		mode = m
+	modifier = ""
+	if mode == "kotu":
+		modifier = MODIFIERS.keys()[randi() % MODIFIERS.size()]
+	route = []
+	for step in ROUTE_PLAN:
+		route.append(step.get("fixed", "?"))
+	clock = 450.0
+	stage_deaths = 0
 	stage_index = 0
 	run_deaths = 0
 	lives = 1 if mode == "tek" else START_LIVES
@@ -714,7 +764,95 @@ func new_run(m: String = "") -> void:
 
 func start_stage() -> void:
 	charms_snapshot = charms.duplicate()
+	stage_deaths = 0
 	change(load("res://scripts/stage.gd"))
+
+
+## Tılsım seçiminden sonra: sıradaki yol seçilmemişse haritaya, değilse bölüme.
+func after_charm() -> void:
+	if stage_index < route.size() and route[stage_index] == "?":
+		change(load("res://scripts/route_map.gd"))
+	else:
+		start_stage()
+
+
+## Haritada seçilen yol. "taksi" bölümü atlar ama saate pahalıya patlar.
+func choose_leg(id: String) -> void:
+	add_clock(float(TRAVEL[id]["min"]))
+	if id == "taksi":
+		route.remove_at(stage_index)
+		if stage_index < route.size() and route[stage_index] == "?":
+			change(load("res://scripts/route_map.gd"))
+		else:
+			start_stage()
+		return
+	route[stage_index] = id
+	start_stage()
+
+
+## Şu anki yolun seçenekleri (henüz rotada olmayanlar).
+func leg_options() -> Array:
+	var legs := []
+	for step in ROUTE_PLAN:
+		if step.has("leg"):
+			legs.append(step["leg"])
+	var leg_i := clampi(legs.size() - _remaining_legs(), 0, legs.size() - 1)
+	var opts := []
+	for id in legs[leg_i]:
+		if not route.has(id) and opts.size() < 2:
+			opts.append(id)
+	if opts.is_empty():
+		opts.append(legs[leg_i][0])
+	return opts
+
+
+func _remaining_legs() -> int:
+	var n := 0
+	for i in range(stage_index, route.size()):
+		if route[i] == "?":
+			n += 1
+	return n
+
+
+func cur() -> Dictionary:
+	return stage_info(route[stage_index] if stage_index < route.size() else "son")
+
+
+func stage_info(id: String) -> Dictionary:
+	for s in STAGES:
+		if s["id"] == id:
+			return s
+	return STAGES[0]
+
+
+func visited(id: String) -> bool:
+	return route.slice(0, stage_index).has(id)
+
+
+## Kötü gün "telaşlı" ise oyun biraz hızlı akar.
+func time_base() -> float:
+	return 1.2 if modifier == "telasli" else 1.0
+
+
+## Bölüm bitince madalyalar: ölmeden, süre hedefi, 3 yonca.
+func award_medals(id: String, t: float, par: float, clovers_got: int) -> void:
+	last_medals = [stage_deaths == 0, t <= par, clovers_got >= 3]
+	var old: Array = medals.get(id, [false, false, false])
+	new_medals = []
+	for i in 3:
+		new_medals.append(last_medals[i] and not old[i])
+		old[i] = old[i] or last_medals[i]
+	medals[id] = old
+	save()
+
+
+func medal_count() -> int:
+	var n := 0
+	for k in medals:
+		for m in medals[k]:
+			if m:
+				n += 1
+	return n
 
 
 func retry_stage() -> void:
@@ -749,9 +887,9 @@ static func fmt_time(t: float) -> String:
 
 func stage_cleared() -> void:
 	stage_index += 1
-	if mode == "normal":
+	if mode != "tek":
 		lives = mini(lives + (2 if has_charm("para") else 1), MAX_LIVES)
-	if stage_index >= STAGES.size():
+	if stage_index >= route.size():
 		wins += 1
 		if mode == "tek":
 			tek_wins += 1
@@ -775,6 +913,8 @@ func register_death(id: String) -> bool:
 	total_deaths += 1
 	run_deaths += 1
 	run_log[id] = int(run_log.get(id, 0)) + 1
+	stage_deaths += 1
+	add_clock(DEATH_MINUTES)
 	just_unlocked = []
 	for u in UNLOCKS:
 		if int(u["need"]) > before and int(u["need"]) <= unlocked_count():
@@ -794,7 +934,7 @@ func register_death(id: String) -> bool:
 
 
 func stage_id() -> String:
-	return STAGES[stage_index]["id"]
+	return route[stage_index] if stage_index < route.size() else "son"
 
 
 func stage_pos(id: String) -> int:
@@ -814,15 +954,15 @@ func unlocked_count() -> int:
 
 ## Hikâye eşyaları: takım elbise (mağazadan sonra), tektaş (kuyumcudan sonra), buket (çiçekçiden sonra).
 func has_suit() -> bool:
-	return stage_index > stage_pos("magaza")
+	return visited("magaza")
 
 
 func has_ring() -> bool:
-	return stage_index > stage_pos("kuyumcu")
+	return visited("kuyumcu")
 
 
 func has_bouquet() -> bool:
-	return stage_index > stage_pos("cicekci")
+	return visited("cicekci")
 
 
 ## {jump} gibi yer tutucuları güncel tuş adlarıyla doldurur.
@@ -884,6 +1024,8 @@ func _do_shot() -> void:
 	var delay := 2.5
 	if parts.size() > 1:
 		delay = float(parts[1])
+	route = ["yatak", "apartman", "sokak", "magaza", "pazar", "park", "kuyumcu", "metro", "cicekci", "kopru", "son"]
+	clock = 700.0
 	if what.begins_with("stage"):
 		stage_index = int(what.substr(5))
 		lives = 3
@@ -898,10 +1040,15 @@ func _do_shot() -> void:
 		album = {"piyano": 2, "tabure": 5, "lego": 1, "kaz": 3, "teyze": 1, "gokta": 1}
 		goto_album()
 	elif what == "ending":
-		stage_index = STAGES.size() - 1
+		stage_index = route.size() - 1
 		run_deaths = 14
 		run_log = {"tabure": 4, "kaz": 3}
 		change(load("res://scripts/ending.gd"))
+	elif what == "map":
+		new_run("normal")
+		stage_index = 2
+		route[2] = "?"
+		change(load("res://scripts/route_map.gd"))
 	elif what == "wardrobe":
 		album = {"piyano": 2, "tabure": 5, "lego": 1, "kaz": 3, "teyze": 1, "gokta": 1, "muz": 1, "kedi": 1, "olta": 2}
 		goto_wardrobe()

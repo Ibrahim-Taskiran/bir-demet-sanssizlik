@@ -87,13 +87,17 @@ var cabin_shake := 0.0
 
 func _ready() -> void:
 	idx = Game.stage_index
-	theme_id = Game.STAGES[idx]["id"]
+	theme_id = Game.stage_id()
 	indoor = theme_id in INDOOR
 	_layout()
 	_build()
 	Sfx.music(MUSIC.get(theme_id, "main"))
 	Sfx.duck(false)
-	hud.banner("BÖLÜM %d · %s" % [idx + 1, Game.STAGES[idx]["name"]], Game.STAGES[idx]["flavor"])
+	hud.banner("BÖLÜM %d · %s" % [idx + 1, Game.cur()["name"]], Game.cur()["flavor"])
+	Engine.time_scale = Game.time_base()
+	if Game.modifier != "" and idx == 0:
+		var md: Dictionary = Game.MODIFIERS[Game.modifier]
+		hud.banner("KÖTÜ GÜN: %s" % md["n"], md["d"], 3.4)
 
 
 func _layout() -> void:
@@ -247,7 +251,7 @@ func _build() -> void:
 	post.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/post.gdshader")
-	mat.set_shader_parameter("vignette", 0.32 if indoor else 0.24)
+	mat.set_shader_parameter("vignette", 0.85 if Game.modifier == "sisli" else (0.32 if indoor else 0.24))
 	mat.set_shader_parameter("warmth", 1.0 if theme_id in ["kopru", "son"] else 0.0)
 	post.material = mat
 	pl.add_child(post)
@@ -273,6 +277,8 @@ func _process(delta: float) -> void:
 		var real := delta / maxf(Engine.time_scale, 0.001)
 		Game.run_time += real
 		stage_t += real
+		if not sleeping:
+			Game.add_clock(real * Game.CLOCK_RATE)
 	var tx := clampf(player.position.x + 110.0, 640.0, maxf(640.0, length - 640.0))
 	var ty := _cam_y()
 	if dead:
@@ -355,6 +361,16 @@ func _update_sleep(delta: float) -> void:
 		hit_player("ertele", "sleep")
 
 
+## Süre hedefi: bölüm uzunluğuna göre (oda ve tehlike sayısı uzunluğa yansır).
+func par_time() -> float:
+	return roundf(length / 270.0 * 1.35 + 8.0)
+
+
+func _finish_stats() -> void:
+	Game.record_stage_time(theme_id, stage_t)
+	Game.award_medals(theme_id, stage_t, par_time(), clovers_got)
+
+
 ## Katlı bölümlerde kamera oyuncuyla yükselir; düz bölümlerde sabit.
 func _cam_y() -> float:
 	if floors.is_empty():
@@ -395,7 +411,7 @@ func tip(id: String) -> void:
 		tw.tween_interval(1.1)
 		tw.tween_callback(func():
 			if not dead:
-				Engine.time_scale = 1.0)
+				Engine.time_scale = Game.time_base())
 
 
 # ------------------------------------------------------------ efekt yardımcıları
@@ -477,7 +493,7 @@ func _take_item() -> void:
 ## Mağaza bölümünün sonu: kabine gir, perde kapanır, pijamalar uçar, takım elbiseyle çık.
 func _change_clothes() -> void:
 	finishing = true
-	Game.record_stage_time(theme_id, stage_t)
+	_finish_stats()
 	player.control = false
 	player.vel = Vector2.ZERO
 	player.position.x = cabin_x
@@ -523,7 +539,7 @@ func _cabin_open() -> void:
 
 func _reach_girl() -> void:
 	finishing = true
-	Game.record_stage_time(theme_id, stage_t)
+	_finish_stats()
 	player.control = false
 	player.vel.x = 0.0
 	say(girl.position + Vector2(0, -130), "Sonunda geldin!", 1.4)
@@ -535,7 +551,7 @@ func _reach_girl() -> void:
 
 func _complete() -> void:
 	finishing = true
-	Game.record_stage_time(theme_id, stage_t)
+	_finish_stats()
 	player.control = false
 	player.auto_walk = true
 	Sfx.play("pickup")
@@ -644,7 +660,7 @@ func _death_fx(style: String) -> void:
 
 
 func _slowmo_end() -> void:
-	Engine.time_scale = 1.0
+	Engine.time_scale = Game.time_base()
 	Sfx.play("sad", 2.0)
 
 

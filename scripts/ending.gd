@@ -30,6 +30,8 @@ var piano_done := false
 var parts: Particles
 var fw_t := 0.0
 var new_record := false
+## Varış saatine göre: "gun" (gün batımı), "aksam" (alacakaranlık), "gece"
+var when := "gun"
 
 
 func _ready() -> void:
@@ -57,6 +59,10 @@ func _ready() -> void:
 	box.reset_size()
 	box.position = Vector2((1280.0 - box.size.x) * 0.5, 620)
 	new_record = Game.last_run_record
+	if Game.clock > Game.SUNSET + 120.0:
+		when = "gece"
+	elif Game.clock > Game.SUNSET:
+		when = "aksam"
 
 
 func _heart_burst(at: Vector2, n: int, spread: float, up: float) -> void:
@@ -123,12 +129,25 @@ func _draw() -> void:
 	var top := Color("4b3f7a")
 	var mid := Color("f07a6a")
 	var bot := Color("ffc07a")
+	if when == "aksam":
+		top = Color("2b2550")
+		mid = Color("7a4a7a")
+		bot = Color("c07a7a")
+	elif when == "gece":
+		top = Color("0e0d24")
+		mid = Color("1e1e44")
+		bot = Color("3a3460")
 	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1280, 0), Vector2(1280, 320), Vector2(0, 320)]), PackedColorArray([top, top, mid, mid]))
 	draw_polygon(PackedVector2Array([Vector2(0, 320), Vector2(1280, 320), Vector2(1280, 720), Vector2(0, 720)]), PackedColorArray([mid, mid, bot, bot]))
 	# güneş batıyor
-	var sun_y := 400.0 + minf(tt, 20.0) * 3.0
-	Art.circle(self, Vector2(300, sun_y), 110, Color(1, 0.8, 0.5, 0.3))
-	Art.circle(self, Vector2(300, sun_y), 80, Color("ffb070"))
+	if when == "gun":
+		var sun_y := 400.0 + minf(tt, 20.0) * 3.0
+		Art.circle(self, Vector2(300, sun_y), 110, Color(1, 0.8, 0.5, 0.3))
+		Art.circle(self, Vector2(300, sun_y), 80, Color("ffb070"))
+	elif when == "gece":
+		Art.circle(self, Vector2(260, 140), 70, Color(1, 1, 0.9, 0.12))
+		Art.circle(self, Vector2(260, 140), 46, Color("f5f0d0"))
+		Art.circle(self, Vector2(278, 128), 40, top)
 	for i in 20:
 		Art.circle(self, Vector2(fmod(i * 137.0, 1280.0), fmod(i * 53.0, 220.0)), 1.5, Color(1, 1, 1, 0.3 + 0.3 * sin(tt * 2.0 + i)))
 
@@ -200,7 +219,8 @@ func _draw() -> void:
 
 	# konuşmalar
 	if tt > 3.2 and tt < 5.4:
-		Art.bubble(self, Vector2(girl_x, GROUND - 170), "Nerede kaldın?!", 22)
+		var greet: String = {"gun": "Tam gün batımında! Nerede kaldın?!", "aksam": "Gün batımı dedin, güneş gitti!", "gece": "Saat kaç biliyor musun?!"}[when]
+		Art.bubble(self, Vector2(girl_x, GROUND - 170), greet, 22)
 	if tt > 5.6 and tt < 7.6:
 		Art.bubble(self, Vector2(boy_x, GROUND - 170), "Uzun hikâye...", 22)
 	if tt > 7.6 and tt < 9.8:
@@ -219,12 +239,13 @@ func _draw() -> void:
 
 	if tt > T_PANEL:
 		var a2 := minf(1.0, (tt - T_PANEL) * 1.2)
-		Art.rrect(self, Rect2(340, 30, 600, 250), 24, Color(0.12, 0.08, 0.16, 0.72 * a2))
+		Art.rrect(self, Rect2(340, 24, 600, 286), 24, Color(0.12, 0.08, 0.16, 0.72 * a2))
 		Art.text(self, Vector2(340, 104), "MUTLU SON", 64, Color(Art.YELLOW, a2), HORIZONTAL_ALIGNMENT_CENTER, 600, true, 12, Color(Art.INK, a2))
 		var lines := ["Bu turdaki ölüm: %d" % Game.run_deaths]
 		if Game.mode == "tek":
 			lines = ["TEK CANLA EVLENDİN! Efsanesin."]
 		lines.append("Süre: %s%s" % [Game.fmt_time(Game.run_time), "   YENİ REKOR!" if new_record else ""])
+		lines.append("Varış: %s  %s" % [Game.fmt_clock(Game.clock), {"gun": "(tam gün batımında!)", "aksam": "(biraz geç kaldın)", "gece": "(yıldızların altında)"}[when]])
 		var fav := Game.most_common_death()
 		if fav != "":
 			lines.append("En çok öldüren: %s (%d kez)" % [Game.DEATHS[fav]["t"], int(Game.run_log[fav])])

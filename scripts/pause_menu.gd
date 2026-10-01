@@ -102,5 +102,5 @@ func _on_draw() -> void:
 	Art.text(canvas, Vector2(0, 210), "DURAKLATILDI", 64, Color(Art.YELLOW, a), HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 12, Art.INK)
 	var sub := "Evren de bir nefes alıyor. Piyanolar havada asılı kaldı."
 	Art.text(canvas, Vector2(0, 256), sub, 20, Color(1, 1, 1, 0.75 * a), HORIZONTAL_ALIGNMENT_CENTER, 1280)
-	var info := "Bölüm %d/%d · %s" % [Game.stage_index + 1, Game.STAGES.size(), Game.STAGES[Game.stage_index]["name"]]
+	var info := "Bölüm %d/%d · %s  ·  Saat %s" % [Game.stage_index + 1, Game.route.size(), Game.cur()["name"], Game.fmt_clock(Game.clock)]
 	Art.text(canvas, Vector2(0, 640), info, 18, Color(1, 1, 1, 0.55 * a), HORIZONTAL_ALIGNMENT_CENTER, 1280)

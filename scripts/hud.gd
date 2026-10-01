@@ -45,18 +45,32 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var label := "BÖLÜM %d/%d · %s" % [Game.stage_index + 1, Game.STAGES.size(), Game.STAGES[Game.stage_index]["name"]]
+	var label := "BÖLÜM %d/%d · %s" % [Game.stage_index + 1, Game.route.size(), Game.cur()["name"]]
 	var lw := Art.text_width(label, 20, true)
 	Art.rrect(self, Rect2(16, 14, lw + 32, 40), 12, Color(0.1, 0.07, 0.15, 0.6))
 	Art.text(self, Vector2(32, 42), label, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 
-	var tl := Game.fmt_time(Game.run_time)
-	var tw := Art.text_width("0:00.0", 24, true) + 56.0
-	Art.rrect(self, Rect2(640 - tw * 0.5, 14, tw, 40), 12, Color(0.1, 0.07, 0.15, 0.6))
-	Art.ring(self, Vector2(640 - tw * 0.5 + 22, 34), 9, Color.WHITE, 2.5)
-	draw_line(Vector2(640 - tw * 0.5 + 22, 34), Vector2(640 - tw * 0.5 + 22, 28), Color.WHITE, 2.0)
-	draw_line(Vector2(640 - tw * 0.5 + 22, 34), Vector2(640 - tw * 0.5 + 27, 34), Color.WHITE, 2.0)
-	Art.text(self, Vector2(640 - tw * 0.5 + 40, 43), tl, 24, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	# saat: gün batımına kalan zaman
+	var late := Game.clock > Game.SUNSET
+	var cw := 230.0
+	Art.rrect(self, Rect2(640 - cw * 0.5, 14, cw, 52), 14, Color(0.1, 0.07, 0.15, 0.6))
+	var sun_c := Vector2(640 - cw * 0.5 + 26, 36)
+	Art.circle(self, sun_c, 10, Color("ff9a5a") if late else Art.YELLOW)
+	Art.text(self, Vector2(640 - cw * 0.5 + 44, 46), Game.fmt_clock(Game.clock), 26, Color("ff9a8a") if late else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	Art.text(self, Vector2(640 - cw * 0.5 + 130, 34), "gün batımı", 13, Color(1, 1, 1, 0.6))
+	Art.text(self, Vector2(640 - cw * 0.5 + 130, 50), "19:00", 15, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	var prog := clampf((Game.clock - 450.0) / (Game.SUNSET - 450.0), 0.0, 1.0)
+	Art.rrect(self, Rect2(640 - cw * 0.5 + 12, 58, cw - 24, 4), 2, Color(1, 1, 1, 0.15))
+	Art.rrect(self, Rect2(640 - cw * 0.5 + 12, 58, (cw - 24) * prog, 4), 2, Color("ff9a5a") if prog > 0.85 else Art.YELLOW)
+	Art.text(self, Vector2(0, 86), Game.fmt_time(Game.run_time), 15, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 3, Color(0, 0, 0, 0.4))
+	# yonca sayacı
+	for i in 3:
+		var cc := Vector2(600 + i * 40, 108)
+		var got := i < stage.clovers_got
+		Art.circle(self, cc, 9, Color(0.25, 0.68, 0.37, 1.0 if got else 0.25))
+		Art.circle(self, cc + Vector2(-4, -3), 4, Color(0.6, 0.9, 0.6, 1.0 if got else 0.2))
+	if Game.modifier != "":
+		Art.text(self, Vector2(0, 140), Game.MODIFIERS[Game.modifier]["n"], 15, Color("ffb070"), HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 4, Art.INK)
 
 	var dl := "× %d" % Game.run_deaths
 	var dw := Art.text_width(dl, 24, true)

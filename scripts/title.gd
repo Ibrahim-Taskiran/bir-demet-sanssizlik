@@ -18,19 +18,28 @@ func _ready() -> void:
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	ui.add_child(box)
+	var box2 := HBoxContainer.new()
+	box2.add_theme_constant_override("separation", 12)
+	ui.add_child(box2)
 	start_btn = _btn(box, "Yola Çık", _start.bind("normal"))
 	tek_btn = _btn(box, "Tek Can", _start.bind("tek"))
 	tek_btn.add_theme_color_override("font_color", Color("c0392b"))
+	var kotu_btn := _btn(box, "Kötü Gün" if Game.wins > 0 else "Kötü Gün (kilitli)", _start.bind("kotu"))
+	kotu_btn.disabled = Game.wins == 0
+	kotu_btn.focus_entered.connect(func(): mode_hint = "kotu")
+	kotu_btn.mouse_entered.connect(func(): mode_hint = "kotu")
 	start_btn.focus_entered.connect(func(): mode_hint = "normal")
 	start_btn.mouse_entered.connect(func(): mode_hint = "normal")
 	tek_btn.focus_entered.connect(func(): mode_hint = "tek")
 	tek_btn.mouse_entered.connect(func(): mode_hint = "tek")
-	_btn(box, "Ölüm Albümü", Game.goto_album)
-	_btn(box, "Gardırop", Game.goto_wardrobe)
-	_btn(box, "Ayarlar", _open_settings)
-	_btn(box, "Çıkış", get_tree().quit)
+	_btn(box2, "Ölüm Albümü", Game.goto_album)
+	_btn(box2, "Gardırop", Game.goto_wardrobe)
+	_btn(box2, "Ayarlar", _open_settings)
+	_btn(box2, "Çıkış", get_tree().quit)
 	box.reset_size()
-	box.position = Vector2((1280.0 - box.size.x) * 0.5, 545)
+	box.position = Vector2((1280.0 - box.size.x) * 0.5, 498)
+	box2.reset_size()
+	box2.position = Vector2((1280.0 - box2.size.x) * 0.5, 562)
 	start_btn.grab_focus()
 
 
@@ -100,9 +109,13 @@ func _draw() -> void:
 		stats += "   ·   En az ölüm: %d" % Game.best_run
 	if Game.best_time >= 0.0:
 		stats += "   ·   En iyi süre: %s" % Game.fmt_time(Game.best_time)
+	if Game.medal_count() > 0:
+		stats += "   ·   Madalya: %d/%d" % [Game.medal_count(), Game.STAGES.size() * 3]
 	if Game.tek_wins > 0:
 		stats += "   ·   Tek canla evlilik: %d" % Game.tek_wins
 	var md: Dictionary = Game.MODES[mode_hint]
+	if mode_hint == "kotu" and Game.wins == 0:
+		md = {"n": "Kötü Gün", "d": "Oyunu bir kez bitirince açılır."}
 	Art.text(self, Vector2(0, 630), "%s: %s" % [md["n"], md["d"]], 17, Color(Art.INK, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
 	Art.text(self, Vector2(0, 664), stats, 18, Color(Art.INK, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1280)
 	var help := "%s %s  yürü     %s  zıpla     %s  eğil     %s  tekrar dene     %s  duraklat" % [Game.label("left"), Game.label("right"), Game.label("jump"), Game.label("duck"), Game.label("restart"), Game.label("back")]

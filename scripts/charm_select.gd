@@ -85,7 +85,7 @@ func _pick(i: int) -> void:
 	Sfx.play("chime")
 	var tw := create_tween()
 	tw.tween_interval(0.7)
-	tw.tween_callback(Game.start_stage)
+	tw.tween_callback(Game.after_charm)
 
 
 func _draw() -> void:
@@ -94,11 +94,12 @@ func _draw() -> void:
 	for i in 30:
 		var p := Vector2(fmod(i * 211.0, 1280.0), fmod(i * 97.0, 720.0))
 		Art.circle(self, p, 1.5 + (i % 3), Color(1, 1, 1, 0.2 + 0.2 * sin(tt * 2.0 + i)))
-	var done_name: String = Game.STAGES[Game.stage_index - 1]["name"]
+	var done_name: String = Game.stage_info(Game.route[Game.stage_index - 1])["name"]
 	Art.text(self, Vector2(0, 80), "%s atlatıldı!" % done_name, 44, Art.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 8, Art.INK)
-	Art.text(self, Vector2(0, 128), "Sıradaki: %s. Yanına bir şey al:" % Game.STAGES[Game.stage_index]["name"], 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	var next_name: String = "yol seçimi" if Game.route[Game.stage_index] == "?" else Game.cur()["name"]
+	Art.text(self, Vector2(0, 128), "Sıradaki: %s. Yanına bir şey al:" % next_name, 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1280)
 	if Game.last_stage_time >= 0.0:
-		var done_id: String = Game.STAGES[Game.stage_index - 1]["id"]
+		var done_id: String = Game.route[Game.stage_index - 1]
 		var tl := "Bölüm süresi: %s" % Game.fmt_time(Game.last_stage_time)
 		if Game.last_stage_record:
 			tl += "   YENİ REKOR!"
@@ -125,13 +126,23 @@ func _draw() -> void:
 		Art.mtext(self, r.position + Vector2(24, 196), c["d"], 19, Color(Art.INK, 0.8 * alpha), CW - 48, HORIZONTAL_ALIGNMENT_CENTER)
 		Art.text(self, r.position + Vector2(0, CH - 16), "[%d]" % (i + 1), 16, Color(Art.INK, 0.4 * alpha), HORIZONTAL_ALIGNMENT_CENTER, CW)
 
+	# madalyalar
+	var mnames := ["Ölmeden", "Süre hedefi", "3 yonca"]
+	for i in 3:
+		var got: bool = Game.last_medals.size() == 3 and Game.last_medals[i]
+		var mx := 470.0 + i * 120.0
+		Art.circle(self, Vector2(mx, 548), 16, Art.YELLOW if got else Color(1, 1, 1, 0.12))
+		Art.sparkle(self, Vector2(mx, 548), 9.0, Color.WHITE if got else Color(1, 1, 1, 0.2))
+		if Game.new_medals.size() == 3 and Game.new_medals[i]:
+			Art.text(self, Vector2(mx + 10, 534), "YENİ", 11, Color("ff9ec4"), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		Art.text(self, Vector2(mx - 60, 578), mnames[i], 14, Color(1, 1, 1, 0.75 if got else 0.35), HORIZONTAL_ALIGNMENT_CENTER, 120, true)
 	var inv := []
 	for id in Game.CHARMS:
 		var n := int(Game.charms.get(id, 0))
 		if n > 0:
 			inv.append("%s ×%d" % [Game.CHARMS[id]["n"], n])
 	var inv_text := "Çantan: " + (", ".join(inv) if inv.size() > 0 else "boş")
-	Art.text(self, Vector2(0, 590), inv_text, 20, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	Art.text(self, Vector2(0, 614), inv_text, 20, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 1280)
 	var life_text := "Tek can modundasın. Hata yok." if Game.mode == "tek" else "Bölüm bonusu: +%d can  ·  Canın: %d/%d" % [2 if Game.has_charm("para") else 1, Game.lives, Game.MAX_LIVES]
-	Art.text(self, Vector2(0, 620), life_text, 20, Color("ff9ec4"), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
-	Art.text(self, Vector2(0, 660), "Bu turda %d kez öldün.  %s/%s seç · %s al · ya da tıkla" % [Game.run_deaths, Game.label("left"), Game.label("right"), Game.label("confirm")], 18, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	Art.text(self, Vector2(0, 644), life_text, 20, Color("ff9ec4"), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
+	Art.text(self, Vector2(0, 680), "Bu turda %d kez öldün.  %s/%s seç · %s al · ya da tıkla" % [Game.run_deaths, Game.label("left"), Game.label("right"), Game.label("confirm")], 18, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 1280)
