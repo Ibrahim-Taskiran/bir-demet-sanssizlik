@@ -19,6 +19,8 @@ func configure(k: String) -> void:
 			seg_w = 440.0
 		"frizbi", "domates", "karpuz":
 			seg_w = 540.0
+		"indirim":
+			seg_w = 460.0
 		"olta":
 			seg_w = 420.0
 		_:
@@ -100,6 +102,16 @@ func _ent(k: String, x: float, vx: float, active: bool) -> Dictionary:
 			e["y"] = -90.0
 			e["death"] = "olta"
 			e["style"] = "carried"
+		"indirim", "bekci":
+			e["w"] = 40.0
+			e["h"] = 80.0
+			e["death"] = k
+			e["style"] = "launch"
+		"aski":
+			e["w"] = 70.0
+			e["h"] = 64.0
+			e["death"] = "aski"
+			e["style"] = "trip"
 	return e
 
 
@@ -166,6 +178,30 @@ func _process(delta: float) -> void:
 				warn(1)
 				Sfx.play("thump")
 				say("Tutun kapıyıı!", Vector2(p + 380.0, -170.0), 1.4)
+		"indirim":
+			if not triggered and p > -560.0:
+				triggered = true
+				for i in 3:
+					var e3 := _ent("indirim", p + 860.0 + i * 46.0, -470.0, true)
+					e3["look"] = i
+					ents.append(e3)
+				warn(1)
+				Sfx.play("thump", 0.0, 0.9)
+				say("İNDİRİİİM!", Vector2(p + 420.0, -170.0), 1.4)
+		"aski":
+			if not triggered and p > -520.0:
+				triggered = true
+				ents.append(_ent("aski", p + 820.0, -520.0, true))
+				warn(1)
+				Sfx.play("whirr", -2.0, 0.7)
+				say("Tıkır tıkır tıkır...", Vector2(p + 420.0, -150.0), 1.2)
+		"bekci":
+			if not triggered and p > -560.0:
+				triggered = true
+				ents.append(_ent("bekci", p + 840.0, -540.0, true))
+				warn(1)
+				Sfx.play("whistle", -2.0, 1.8)
+				say("DUR! KIPIRDAMA!", Vector2(p + 420.0, -170.0), 1.4)
 		"kosucu":
 			if not triggered and p > 40.0:
 				triggered = true
@@ -237,7 +273,7 @@ func _process(delta: float) -> void:
 				e["vy"] = -200.0
 				if e["k"] in ["kedi", "kopek", "cihuahua"]:
 					say("*bisküvi kıtır*", Vector2(float(e["x"]), -80.0), 1.2)
-				elif e["k"] in ["yolcu", "kosucu"]:
+				elif e["k"] in ["yolcu", "kosucu", "indirim", "bekci"]:
 					say("Pardon!", Vector2(float(e["x"]), -120.0), 1.0)
 			elif e["k"] == "domates":
 				Sfx.play("splat")
@@ -289,6 +325,20 @@ func _draw() -> void:
 				_runner(pos, f, et, {"hair": Color("e0b44a"), "hair_style": "cap", "shirt": Color("3fb8a0"), "pants": Color("e0453a")}, false)
 			"olta":
 				_hook(pos)
+			"indirim":
+				var looks := [
+					{"hair": Color("8a5a8a"), "hair_style": "scarf", "shirt": Color("6c8ed8"), "pants": Color("4a3b5c"), "skirt": true},
+					{"hair": Color("c98a2b"), "hair_style": "long", "shirt": Color("e86fa4"), "pants": Color("3c3f4a"), "skirt": true},
+					{"hair": Color("5a4a6a"), "hair_style": "scarf", "shirt": Color("5fae7e"), "pants": Color("4a3b5c"), "skirt": true},
+				]
+				_runner(pos, f, et, looks[int(e.get("look", 0)) % 3], false)
+				Art.rrect(self, Rect2(pos.x - f * 22.0 - 10.0, pos.y - 46, 20, 22), 3, Color("ffd166"))
+				Art.text(self, pos + Vector2(-f * 22.0 - 9.0, -30), "%", 13, Color("c0392b"), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+			"bekci":
+				_runner(pos, f, et, {"hair": Color("2b3550"), "hair_style": "cap", "shirt": Color("3a4f7a"), "pants": Color("2b2233")}, false)
+				Art.circle(self, pos + Vector2(f * 4.0, -66), 4, Color("e0b44a"))
+			"aski":
+				_rack(pos, et)
 
 
 func _legs(p: Vector2, et: float, col: Color, spread: float, h: float) -> void:
@@ -460,3 +510,18 @@ func _fisher(p: Vector2, cast: bool) -> void:
 		draw_line(p + Vector2(-150, -170), p + Vector2(-170, 0), Color(1, 1, 1, 0.5), 1.0)
 	else:
 		draw_line(p + Vector2(-30, -60), p + Vector2(0, -150), Color("5e3b24"), 3.0)
+
+
+func _rack(p: Vector2, et: float) -> void:
+	for wx in [-30.0, 30.0]:
+		Art.circle(self, p + Vector2(wx, -6), 6, Art.INK)
+		draw_line(p + Vector2(wx, -6), p + Vector2(wx, -6) + Vector2(cos(et * 18.0), sin(et * 18.0)) * 5.0, Color("8a8f99"), 2.0)
+	draw_line(p + Vector2(-34, -12), p + Vector2(34, -12), Color("8a8f99"), 4.0)
+	draw_line(p + Vector2(-30, -12), p + Vector2(-30, -64), Color("8a8f99"), 4.0)
+	draw_line(p + Vector2(30, -12), p + Vector2(30, -64), Color("8a8f99"), 4.0)
+	draw_line(p + Vector2(-34, -64), p + Vector2(34, -64), Color("b7bcc6"), 4.0)
+	var cols := [Color("e0453a"), Color("6c8ed8"), Color("ffd166"), Color("5fae7e"), Color("e86fa4")]
+	for i in 5:
+		var hx := -24.0 + i * 12.0
+		var sw := sin(et * 10.0 + i) * 3.0
+		Art.poly(self, [Vector2(hx - 6 + sw, -60) + p, Vector2(hx + 6 + sw, -60) + p, Vector2(hx + 8 + sw, -24) + p, Vector2(hx - 8 + sw, -24) + p], cols[i])

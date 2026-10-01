@@ -42,6 +42,14 @@ func _draw() -> void:
 	Art.rrect(self, Rect2(16, 14, lw + 32, 40), 12, Color(0.1, 0.07, 0.15, 0.6))
 	Art.text(self, Vector2(32, 42), label, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 
+	var tl := Game.fmt_time(Game.run_time)
+	var tw := Art.text_width("0:00.0", 24, true) + 56.0
+	Art.rrect(self, Rect2(640 - tw * 0.5, 14, tw, 40), 12, Color(0.1, 0.07, 0.15, 0.6))
+	Art.ring(self, Vector2(640 - tw * 0.5 + 22, 34), 9, Color.WHITE, 2.5)
+	draw_line(Vector2(640 - tw * 0.5 + 22, 34), Vector2(640 - tw * 0.5 + 22, 28), Color.WHITE, 2.0)
+	draw_line(Vector2(640 - tw * 0.5 + 22, 34), Vector2(640 - tw * 0.5 + 27, 34), Color.WHITE, 2.0)
+	Art.text(self, Vector2(640 - tw * 0.5 + 40, 43), tl, 24, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+
 	var dl := "× %d" % Game.run_deaths
 	var dw := Art.text_width(dl, 24, true)
 	Art.rrect(self, Rect2(1264 - dw - 70, 14, dw + 70, 40), 12, Color(0.1, 0.07, 0.15, 0.6))
@@ -59,6 +67,15 @@ func _draw() -> void:
 		Art.heart(self, hc, 10, Color("e2445c") if full else Color(1, 1, 1, 0.18))
 	if Game.mode == "tek":
 		Art.text(self, Vector2(1264 - hw - 100, 85), "TEK CAN", 15, Art.YELLOW, HORIZONTAL_ALIGNMENT_RIGHT, 90, true)
+
+	# hikâye eşyaları: takım elbise, tektaş, buket
+	var have := {"suit": stage.player.outfit == "suit", "ring": Game.has_ring() or stage.ring_taken, "bouquet": stage.player.bouquet}
+	var qx := 1264.0 - 3 * 36.0 - 10.0
+	Art.rrect(self, Rect2(qx - 8, 104, 3 * 36.0 + 16.0, 40), 12, Color(0.1, 0.07, 0.15, 0.55))
+	var qi := 0
+	for q in ["suit", "ring", "bouquet"]:
+		Art.quest_icon(self, q, Vector2(qx + 18 + qi * 36, 124), have[q])
+		qi += 1
 
 	var x := 18.0
 	for id in Game.CHARMS:

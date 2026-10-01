@@ -81,7 +81,7 @@ func _draw() -> void:
 
 	# kahraman (farkında değil)
 	draw_set_transform(Vector2(260, 520 - 56), 0.0, Vector2(1.3, 1.3))
-	Art.person(self, {"facing": 1.0, "phase": tt * 9.0, "swing": 1.0, "shirt": Player.SHIRT, "pants": Player.PANTS, "hair": Player.HAIR, "bouquet": true, "stripe": true})
+	Art.person(self, {"facing": 1.0, "phase": tt * 9.0, "swing": 1.0, "outfit": "suit", "hair": Player.HAIR, "bouquet": true})
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	Art.ellipse(self, Vector2(260, 522), 40, 7, Color(0, 0, 0, 0.12))
 	# sevgili
@@ -94,11 +94,13 @@ func _draw() -> void:
 	Art.text(self, Vector2(0, 208), "ŞANSSIZLIK", 96, Art.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 16, Art.INK)
 	Art.text(self, Vector2(0, 252), "Sevgiline çiçek götürmek hiç bu kadar ölümcül olmamıştı.", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 1280)
 
-	var stats := "Ölüm albümü: %d/%d   ·   Toplam ölüm: %d   ·   Kavuşma: %d" % [Game.unlocked_count(), Game.DEATHS.size(), Game.total_deaths, Game.wins]
+	var stats := "Ölüm albümü: %d/%d   ·   Toplam ölüm: %d   ·   Evlilik: %d" % [Game.unlocked_count(), Game.DEATHS.size(), Game.total_deaths, Game.wins]
 	if Game.best_run >= 0:
-		stats += "   ·   En az ölümle kavuşma: %d" % Game.best_run
+		stats += "   ·   En az ölüm: %d" % Game.best_run
+	if Game.best_time >= 0.0:
+		stats += "   ·   En iyi süre: %s" % Game.fmt_time(Game.best_time)
 	if Game.tek_wins > 0:
-		stats += "   ·   Tek canla kavuşma: %d" % Game.tek_wins
+		stats += "   ·   Tek canla evlilik: %d" % Game.tek_wins
 	var md: Dictionary = Game.MODES[mode_hint]
 	Art.text(self, Vector2(0, 630), "%s: %s" % [md["n"], md["d"]], 17, Color(Art.INK, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
 	Art.text(self, Vector2(0, 664), stats, 18, Color(Art.INK, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1280)

@@ -1,6 +1,6 @@
 extends Hazard
 ## Yukarıdan düşen şeyler. Gölge nereye düşeceğini gösterir.
-## piyano (+tabure), cop, vantilator, kaktus, gokta, yaprak (+saksı), kasa
+## piyano (+tabure), cop, vantilator, kaktus, gokta, yaprak (+saksı), kasa, manken, avize
 
 const GRAV := 2600.0
 
@@ -65,6 +65,14 @@ func _obj(k: String, tx: float, warn_t: float, from: Vector2, diag: bool) -> Dic
 			o["w"] = 60.0
 			o["h"] = 40.0
 			o["death"] = "kasa"
+		"manken":
+			o["w"] = 50.0
+			o["h"] = 100.0
+			o["death"] = "manken"
+		"avize":
+			o["w"] = 110.0
+			o["h"] = 60.0
+			o["death"] = "avize"
 	objs.append(o)
 	return o
 
@@ -123,6 +131,22 @@ func _process(delta: float) -> void:
 				var tx2 := _predict(0.45 + _fall_time(262.0))
 				_obj("kaktus", tx2, 0.45, from2, true)
 				Sfx.play("creak", 0.0, 1.4)
+		"manken":
+			if st == 0 and p > -240.0:
+				st = 1
+				var from5 := Vector2(0, -262.0)
+				var tx5 := _predict(0.55 + _fall_time(262.0))
+				_obj("manken", tx5, 0.55, from5, true)
+				Sfx.play("creak", 0.0, 1.2)
+				say("Aaa, manken!", Vector2(60.0, -330.0), 1.2)
+		"avize":
+			if st == 0 and p > -190.0:
+				st = 1
+				var from6 := Vector2(0, Stage.CEIL - Stage.GROUND + 40.0)
+				var tx6 := _predict(0.6 + _fall_time(-from6.y))
+				_obj("avize", tx6, 0.6, from6, true)
+				Sfx.play("ding", -6.0, 1.6)
+				Sfx.play("creak")
 		"kasa":
 			if st == 0 and p > -250.0:
 				st = 1
@@ -247,6 +271,12 @@ func _land(o: Dictionary) -> void:
 			stage.burst(ip + Vector2(0, -10), "splat", 8, Color("3f8a3a"))
 		"saksi", "kaktus":
 			stage.impact(ip, 6.0, Color("c8693f"))
+		"manken":
+			stage.impact(ip, 7.0, Color("e8e0d0"))
+		"avize":
+			stage.impact(ip, 9.0, Color("e0b44a"))
+			stage.burst(ip + Vector2(0, -10), "spark", 20, Color("d8f4ff"))
+			Sfx.play("crash", -6.0, 1.6)
 		"kasa":
 			stage.impact(ip, 8.0, Color("c48c5c"))
 			stage.burst(ip + Vector2(0, -10), "splat", 10, Color("f2a33a"))
@@ -277,6 +307,16 @@ func _draw() -> void:
 			_draw_crate(Vector2(cx + 31.0, -40.0 * i), 0.0)
 		if st == 0:
 			_draw_crate(Vector2(0, -160.0), 0.0)
+	if kind == "avize" and st == 0:
+		var hub2 := Vector2(sin(t * 1.5) * 4.0, Stage.CEIL - Stage.GROUND + 40.0)
+		draw_line(Vector2(0, Stage.CEIL - Stage.GROUND), hub2, Color("e0b44a"), 3.0)
+		_draw_chandelier(hub2, 0.0)
+	if kind == "manken":
+		draw_rect(Rect2(-70, -262, 140, 10), Color("e8e0d0"))
+		draw_rect(Rect2(-60, -252, 8, 24), Color("b8b0a0"))
+		draw_rect(Rect2(52, -252, 8, 24), Color("b8b0a0"))
+		if st == 0:
+			_draw_mannequin(Vector2(0, -262), 0.0)
 	if kind == "kaktus":
 		draw_rect(Rect2(-70, -262, 140, 10), Color("9b6b43"))
 		draw_rect(Rect2(-60, -252, 8, 24), Color("7a5232"))
@@ -304,6 +344,11 @@ func _draw() -> void:
 				_draw_cactus(pos, sin(float(o["wt"]) * 45.0) * 0.15)
 			elif k == "kasa":
 				_draw_crate(pos, sin(float(o["wt"]) * 45.0) * 0.12)
+			elif k == "manken":
+				_draw_mannequin(pos, sin(float(o["wt"]) * 40.0) * 0.14)
+			elif k == "avize":
+				draw_line(Vector2(0, Stage.CEIL - Stage.GROUND), pos, Color("e0b44a"), 3.0)
+				_draw_chandelier(pos, sin(float(o["wt"]) * 40.0) * 0.15)
 			elif k == "gokta":
 				var tw := 0.6 + 0.4 * sin(t * 30.0)
 				Art.circle(self, pos, 10.0 * tw, Color(1, 0.9, 0.5, 0.9))
@@ -338,6 +383,17 @@ func _draw() -> void:
 						Art.circle(self, pos + Vector2(-50 + i * 17, -6 - (i % 2) * 5), 8, Color("f2a33a"))
 				else:
 					_draw_crate(pos, rot)
+			"manken":
+				if state == 2:
+					draw_set_transform(pos + Vector2(0, -12), PI * 0.5, Vector2.ONE)
+					_draw_mannequin(Vector2(0, 40), 0.0)
+				else:
+					_draw_mannequin(pos, rot * 1.4)
+			"avize":
+				if state == 2:
+					_draw_chandelier(pos + Vector2(0, -16), 0.0, true)
+				else:
+					_draw_chandelier(pos + Vector2(0, -30), rot * 0.3)
 			"yaprak":
 				draw_set_transform(pos + Vector2(0, -8), rot, Vector2.ONE)
 				Art.ellipse(self, Vector2.ZERO, 16, 7, Color("6fae3f"))
@@ -460,4 +516,34 @@ func _draw_crate(p: Vector2, r: float) -> void:
 	draw_rect(Rect2(-30, -20, 60, 5), Color("9b6b43"))
 	for i in 3:
 		Art.circle(self, Vector2(-18 + i * 18, -42), 9, Color("f2a33a"))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_mannequin(p: Vector2, r: float) -> void:
+	draw_set_transform(p, r, Vector2.ONE)
+	draw_line(Vector2(0, -6), Vector2(0, 0), Color("8a8f99"), 4.0)
+	Art.ellipse(self, Vector2(0, 0), 18, 4, Color("8a8f99"))
+	draw_set_transform(p + Vector2(0, -62).rotated(r), r, Vector2(0.95, 0.95))
+	Art.person(self, {"facing": -1.0, "hair_style": "bald", "skin": Color("e8e0d0"), "shirt": Color("e0453a"),
+		"pants": Color("e8e0d0"), "shoe": Color("e8e0d0"), "skirt": true, "pose": "give"})
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_chandelier(p: Vector2, r: float, broken: bool = false) -> void:
+	var gold := Color("e0b44a")
+	draw_set_transform(p, r, Vector2.ONE)
+	if broken:
+		for i in 9:
+			Art.poly(self, [Vector2(-60 + i * 15, 14), Vector2(-56 + i * 15, 4 - (i % 3) * 3), Vector2(-52 + i * 15, 14)], Color("d8f4ff"))
+		Art.ellipse(self, Vector2(0, 10), 50, 8, gold.darkened(0.2))
+	else:
+		Art.circle(self, Vector2.ZERO, 10, gold)
+		for side in [-1.0, 1.0]:
+			draw_arc(Vector2(side * 26.0, 0), 26, 0.0, PI, 10, gold, 4.0, true)
+			for j in 2:
+				var cp := Vector2(side * (26.0 + j * 22.0), 10 + j * 4)
+				Art.circle(self, cp, 4, gold)
+				Art.poly(self, [cp + Vector2(-4, 4), cp + Vector2(4, 4), cp + Vector2(0, 18)], Color("d8f4ff"))
+				Art.ellipse(self, cp + Vector2(0, -10), 3, 6, Color("ffe08a"))
+		Art.poly(self, [Vector2(-6, 8), Vector2(6, 8), Vector2(0, 30)], Color("d8f4ff"))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

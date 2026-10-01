@@ -1,5 +1,5 @@
 extends Hazard
-## Yerdeki tuzaklar: lego, kablo, muz (ikincisi tam iniş noktasında), turnike.
+## Yerdeki tuzaklar: lego, kablo, muz (ikincisi tam iniş noktasında), turnike, lazer.
 
 var items: Array = []
 
@@ -15,6 +15,9 @@ func configure(k: String) -> void:
 			items = [{"x": 0.0, "used": false}]
 		"turnike":
 			seg_w = 300.0
+			items = [{"x": 0.0, "used": false}]
+		"lazer":
+			seg_w = 320.0
 			items = [{"x": 0.0, "used": false}]
 		"muz":
 			seg_w = 400.0
@@ -39,6 +42,9 @@ func _process(delta: float) -> void:
 		elif kind == "turnike":
 			x0 = -24.0
 			x1 = 24.0
+		elif kind == "lazer":
+			x0 = -40.0
+			x1 = 40.0
 		if p > x0 - 9.0 and p < x1 + 9.0:
 			it["used"] = true
 			match kind:
@@ -50,6 +56,10 @@ func _process(delta: float) -> void:
 				"muz":
 					Sfx.play("squeak")
 					hit("muz", "slip")
+				"lazer":
+					Sfx.play("alarm", 2.0)
+					say("ALARM! ALARM!", Vector2(0, -150), 1.6)
+					hit("lazer", "zap")
 				"turnike":
 					Sfx.play("clank")
 					say("BİİP! Yetersiz bakiye.", Vector2(0, -150), 1.6)
@@ -58,6 +68,16 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	match kind:
+		"lazer":
+			var hit2: bool = items[0]["used"]
+			for sx in [-46.0, 46.0]:
+				Art.rrect(self, Rect2(sx - 6, -44, 12, 44), 4, Color("8a8f99"))
+				Art.circle(self, Vector2(sx, -16), 4, Color("e0453a"))
+			var pulse := 0.6 + 0.4 * sin(t * 12.0)
+			draw_line(Vector2(-42, -16), Vector2(42, -16), Color(1, 0.2, 0.2, 0.3 * pulse), 9.0)
+			draw_line(Vector2(-42, -16), Vector2(42, -16), Color(1, 0.3, 0.3, pulse), 2.5)
+			if hit2 and int(t * 6.0) % 2 == 0:
+				Art.circle(self, Vector2(0, -120), 14, Color(1, 0.2, 0.2, 0.6))
 		"turnike":
 			var used2: bool = items[0]["used"]
 			Art.rrect(self, Rect2(-62, -96, 34, 96), 6, Color("8a8f99"))

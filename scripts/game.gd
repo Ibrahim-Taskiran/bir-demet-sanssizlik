@@ -9,15 +9,17 @@ const W := 1280.0
 const H := 720.0
 
 const STAGES := [
-	{"id": "yatak", "name": "Yatak Odası", "flavor": "Saat 07:30. Bugün onun doğum günü. Çiçek almayı unutma."},
-	{"id": "apartman", "name": "Apartman", "flavor": "Altı kat merdiven, bir kapıcı ve fazlasıyla meraklı komşular."},
-	{"id": "sokak", "name": "Sokak", "flavor": "Güneşli, sakin bir sabah. Ne ters gidebilir ki?"},
-	{"id": "pazar", "name": "Semt Pazarı", "flavor": "“Gel abla gel, bunlar bal!” Kestirme pazarın içinden geçiyor."},
+	{"id": "yatak", "name": "Yatak Odası", "flavor": "Saat 07:30. Bugün büyük gün: ona evlenme teklif edeceksin. Önce yataktan çık."},
+	{"id": "apartman", "name": "Apartman", "flavor": "Altı kat merdiven, bir kapıcı ve meraklı komşular. Sen de pijamalısın."},
+	{"id": "sokak", "name": "Sokak", "flavor": "Pijamayla sokaktasın. Herkes bakıyor. Hedef: giyim mağazası."},
+	{"id": "magaza", "name": "Giyim Mağazası", "flavor": "Büyük indirim günü. Takım elbise kabinde seni bekliyor. Kalabalık da."},
+	{"id": "pazar", "name": "Semt Pazarı", "flavor": "Takım elbiseyle pazardan geçmek. “Gel abi gel, damat mısın?”"},
 	{"id": "park", "name": "Park", "flavor": "Kestirmeden gidiyorsun. Kazlar hariç her şey huzurlu."},
-	{"id": "metro", "name": "Metro", "flavor": "Sabah trafiği. Herkes geç kalmış, herkes çok acelesi olan biri."},
+	{"id": "kuyumcu", "name": "Kuyumcu", "flavor": "Tektaş yüzük vitrinde parlıyor. Güvenlik sistemi de öyle."},
+	{"id": "metro", "name": "Metro", "flavor": "Sabah trafiği. Cebinde yüzük, kalbinde heyecan, önünde turnike."},
 	{"id": "cicekci", "name": "Çiçekçi", "flavor": "Güller, papatyalar ve şüpheli derecede aç bir bitki."},
-	{"id": "kopru", "name": "Köprü", "flavor": "Elinde buket, önünde köprü. Balıkçılar da oltalarıyla hazır."},
-	{"id": "son", "name": "Son Viraj", "flavor": "Evine sadece bir cadde kaldı. Sadece. Bir. Cadde."},
+	{"id": "kopru", "name": "Köprü", "flavor": "Elinde buket, cebinde yüzük. Balıkçılar da oltalarıyla hazır."},
+	{"id": "son", "name": "Son Viraj", "flavor": "Gün batıyor ve o seni bekliyor. Evine sadece bir cadde kaldı."},
 ]
 
 const MAX_LIVES := 5
@@ -146,6 +148,24 @@ const DEATHS := {
 	"kosucu": {"t": "Sabah Koşucusu", "c": "sosyal", "s": "kopru",
 		"d": "Koşucu kulaklığından hiçbir şey duymuyordu. Akıllı saatine göre bu sabah 10 kilometre, 2.400 kalori ve bir insan devirmişti.",
 		"h": "Arkadan ayak sesleri gelirse zıpla."},
+	"manken": {"t": "Manken", "c": "kafa", "s": "magaza",
+		"d": "Raftaki manken ona doğru eğildi. Hayatında ilk kez biri ona bu kadar ilgi göstermişti. Bu kadarı fazlaydı.",
+		"h": "Raftaki manken sallanınca gölgesinden uzak dur."},
+	"indirim": {"t": "İndirim Kalabalığı", "c": "sosyal", "s": "magaza",
+		"d": "Hoparlörden “Son 5 dakika, her şey %70 indirimli!” anonsu geldi. Teyzeler onu askılık sandı. Şu an bir vitrinde, üstünde “%70” etiketiyle duruyor.",
+		"h": "“İNDİRİM!” sesini duyunca zıpla."},
+	"aski": {"t": "Kaçak Askılık", "c": "arac", "s": "magaza",
+		"d": "Tekerlekli askılık yokuş aşağı üstüne geldi. Mağazada yokuş yoktu. Fizik bu konuda açıklama yapmadı.",
+		"h": "Tıkırtıyı duyunca zıpla."},
+	"lazer": {"t": "Güvenlik Lazeri", "c": "elektrik", "s": "kuyumcu",
+		"d": "Lazere değdiği an alarm çaldı, kapılar kilitlendi ve 14 polis aracı geldi. Yüzüğü alamadı ama bir sabıka kaydı aldı.",
+		"h": "Kırmızı ışının üstünden zıpla."},
+	"bekci": {"t": "Güvenlik Görevlisi", "c": "sosyal", "s": "kuyumcu",
+		"d": "Görevli takım elbiseli ve aceleci birini “şüpheli” diye sınıflandırdı. Ragbiyi 20 yıl önce bırakmıştı. Becerilerini bırakmamıştı.",
+		"h": "“DUR!” sesini duyunca zıpla."},
+	"avize": {"t": "Kristal Avize", "c": "kafa", "s": "kuyumcu",
+		"d": "Avize tam 4.000 kristalden oluşuyordu. Kuyumcunun sigortasına göre artık 4.001 parçadan oluşuyor.",
+		"h": "Avize sallanınca altından çekil."},
 }
 
 # n: ad, d: açıklama, c: koruduğu kategoriler, col: renk, passive: kalıcı etki
@@ -170,7 +190,9 @@ const CHARM_HINTS := {
 	"apartman": ["corap", "kask", "kulaklik", "yelek"],
 	"sokak": ["kask", "parasut", "corap", "biskuvi", "yelek"],
 	"pazar": ["terlik", "kask", "corap", "biskuvi"],
+	"magaza": ["kask", "kulaklik", "yelek", "corap"],
 	"park": ["biskuvi", "kask", "cizme", "ilac"],
+	"kuyumcu": ["cizme", "kulaklik", "kask", "corap"],
 	"metro": ["terlik", "kulaklik", "corap"],
 	"cicekci": ["ilac", "kask"],
 	"kopru": ["kask", "kulaklik", "biskuvi", "cizme", "yelek"],
@@ -191,6 +213,8 @@ var wins := 0
 var best_run := -1
 var tek_wins := 0
 var games_over := 0
+var best_time := -1.0
+var stage_best := {}
 
 # Tur durumu
 var stage_index := 0
@@ -201,12 +225,17 @@ var game_over := false
 var charms := {}
 var charms_snapshot := {}
 var run_log := {}
+var run_time := 0.0
+var last_stage_time := -1.0
+var last_stage_record := false
+var last_run_record := false
 
 # Ayarlar (ayrı dosyada)
 var settings := {"music": 0.8, "sfx": 0.9, "fullscreen": false, "shake": true}
 
 # Hata ayıklama
 var debug_auto := false
+var debug_god := false
 var shot := ""
 var force_kinds: Array = []
 
@@ -310,6 +339,11 @@ func load_save() -> void:
 	best_run = int(data.get("best", -1))
 	tek_wins = int(data.get("tek_wins", 0))
 	games_over = int(data.get("games_over", 0))
+	best_time = float(data.get("best_time", -1.0))
+	var sb = data.get("stage_best", {})
+	if typeof(sb) == TYPE_DICTIONARY:
+		for k in sb:
+			stage_best[k] = float(sb[k])
 	if MODES.has(str(data.get("mode", ""))):
 		mode = str(data.get("mode"))
 
@@ -321,7 +355,7 @@ func save() -> void:
 	if f == null:
 		return
 	f.store_string(JSON.stringify({"album": album, "total": total_deaths, "wins": wins, "best": best_run,
-		"tek_wins": tek_wins, "games_over": games_over, "mode": mode}))
+		"tek_wins": tek_wins, "games_over": games_over, "mode": mode, "best_time": best_time, "stage_best": stage_best}))
 
 
 # ---------------------------------------------------------------- ayarlar
@@ -383,6 +417,8 @@ func boot(r: Node) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "--auto":
 			debug_auto = true
+		elif a == "--god":
+			debug_god = true
 		elif a.begins_with("--shot="):
 			shot = a.substr(7)
 		elif a.begins_with("--kinds="):
@@ -425,6 +461,9 @@ func new_run(m: String = "") -> void:
 	game_over = false
 	charms = {}
 	run_log = {}
+	run_time = 0.0
+	last_stage_time = -1.0
+	last_run_record = false
 	start_stage()
 
 
@@ -438,6 +477,22 @@ func retry_stage() -> void:
 	change(load("res://scripts/stage.gd"))
 
 
+## Bölüm bitişinde çağrılır: bölüm süresini rekorla karşılaştırır.
+func record_stage_time(id: String, t: float) -> void:
+	last_stage_time = t
+	last_stage_record = not stage_best.has(id) or t < float(stage_best[id])
+	if last_stage_record:
+		stage_best[id] = t
+
+
+static func fmt_time(t: float) -> String:
+	if t < 0.0:
+		return "--:--"
+	var m := int(t) / 60
+	var s := fmod(t, 60.0)
+	return "%d:%04.1f" % [m, s]
+
+
 func stage_cleared() -> void:
 	stage_index += 1
 	if mode == "normal":
@@ -448,6 +503,9 @@ func stage_cleared() -> void:
 			tek_wins += 1
 		if best_run < 0 or run_deaths < best_run:
 			best_run = run_deaths
+		last_run_record = best_time < 0.0 or run_time < best_time
+		if last_run_record:
+			best_time = run_time
 		save()
 		change(load("res://scripts/ending.gd"))
 	else:
@@ -487,6 +545,19 @@ func unlocked_count() -> int:
 		if int(album.get(id, 0)) > 0:
 			n += 1
 	return n
+
+
+## Hikâye eşyaları: takım elbise (mağazadan sonra), tektaş (kuyumcudan sonra), buket (çiçekçiden sonra).
+func has_suit() -> bool:
+	return stage_index > stage_pos("magaza")
+
+
+func has_ring() -> bool:
+	return stage_index > stage_pos("kuyumcu")
+
+
+func has_bouquet() -> bool:
+	return stage_index > stage_pos("cicekci")
 
 
 func has_charm(id: String) -> bool:

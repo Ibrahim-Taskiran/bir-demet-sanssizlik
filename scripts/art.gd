@@ -180,6 +180,16 @@ static func _person(ci: CanvasItem, o: Dictionary) -> void:
 	var air: bool = o.get("air", false)
 	var dead: bool = o.get("dead", false)
 	var tint: Color = o.get("tint", Color.WHITE)
+	var outfit: String = o.get("outfit", "")
+	match outfit:
+		"pijama":
+			shirt = Color("8fb8e8")
+			pants = Color("8fb8e8")
+			shoe = Color("a0694a")
+		"suit":
+			shirt = Color("2c3550")
+			pants = Color("262d45")
+			shoe = Color("1a141c")
 	if tint != Color.WHITE:
 		skin *= tint
 		hair *= tint
@@ -197,6 +207,13 @@ static func _person(ci: CanvasItem, o: Dictionary) -> void:
 	var legl := 46.0
 	var fb := hip + Vector2(-2.0 * f, 0) + Vector2(sin(a_back) * f, cos(a_back)) * legl
 	var ff := hip + Vector2(2.0 * f, 0) + Vector2(sin(a_front) * f, cos(a_front)) * legl
+	# diz çökme: arka diz yerde, ön bacak 90 derece. Ayaklar y=36'da (çağıran 20 px aşağı kaydırır).
+	var kneel := pose == "kneel"
+	var kb := hip + Vector2(-2.0 * f, 26)
+	var kf := hip + Vector2(f * 22.0, 0)
+	if kneel:
+		fb = kb + Vector2(-f * 22.0, 0)
+		ff = kf + Vector2(f * 2.0, 26)
 	var sh := Vector2(0, -14)
 	var arm := 30.0
 	var hb: Vector2
@@ -208,6 +225,12 @@ static func _person(ci: CanvasItem, o: Dictionary) -> void:
 		"hug":
 			hb = sh + Vector2(f * 25.0, -4.0)
 			hf = sh + Vector2(f * 29.0, 3.0)
+		"kneel":
+			hb = sh + Vector2(f * 20.0, 4.0)
+			hf = sh + Vector2(f * 31.0, -6.0)
+		"cheeks":
+			hb = Vector2(-f * 15.0, -33.0)
+			hf = Vector2(f * 15.0, -33.0)
 		"up":
 			var wv := sin(ph * 3.0) * 4.0
 			hb = sh + Vector2(-f * 17.0, -27.0 + wv)
@@ -225,19 +248,47 @@ static func _person(ci: CanvasItem, o: Dictionary) -> void:
 	# arka kol & bacak
 	limb(ci, sh + Vector2(-3.0 * f, 0), hb, 8.0, shirt.darkened(0.2))
 	circle(ci, hb, 5.0, skin.darkened(0.1))
-	limb(ci, hip + Vector2(-2.0 * f, 0), fb, 10.0, pants.darkened(0.18))
-	ellipse(ci, fb + Vector2(4.0 * f, 1), 8.5, 5.0, shoe)
+	if kneel:
+		limb(ci, hip + Vector2(-2.0 * f, 0), kb, 10.0, pants.darkened(0.18))
+		limb(ci, kb, fb, 10.0, pants.darkened(0.18))
+		ellipse(ci, fb + Vector2(-2.0 * f, -2), 5.0, 8.0, shoe)
+	else:
+		limb(ci, hip + Vector2(-2.0 * f, 0), fb, 10.0, pants.darkened(0.18))
+		ellipse(ci, fb + Vector2(4.0 * f, 1), 8.5, 5.0, shoe)
 
 	# gövde
 	if o.get("skirt", false):
 		poly(ci, [Vector2(-12, -2), Vector2(12, -2), Vector2(21, 26), Vector2(-21, 26)], shirt.darkened(0.08))
 	rrect(ci, Rect2(-13, -24, 26, 36), 10, shirt)
-	if o.get("stripe", false):
-		ci.draw_line(Vector2(-12, -8), Vector2(12, -8), shirt.lightened(0.35), 3.0)
-	ci.draw_line(Vector2(-4 * f, -22), Vector2(-4 * f, 8), shirt.darkened(0.1), 2.0)
+	if ol <= 0.0:
+		match outfit:
+			"pijama":
+				for i in 3:
+					ci.draw_line(Vector2(-7 + i * 7, -22), Vector2(-7 + i * 7, 10), Color(1, 1, 1, 0.45) * tint, 2.0)
+				ci.draw_line(Vector2(-12, -22), Vector2(12, -22), Color("6c8ed8") * tint, 3.0)
+				for i in 3:
+					circle(ci, Vector2(f * 3.0, -14 + i * 9), 1.6, Color.WHITE * tint)
+			"suit":
+				# beyaz gömlek, kırmızı kravat, yaka
+				poly(ci, [Vector2(-6, -24), Vector2(6, -24), Vector2(0, -6)], Color.WHITE * tint)
+				poly(ci, [Vector2(-2, -22), Vector2(2, -22), Vector2(3, -10), Vector2(0, -6), Vector2(-3, -10)], Color("d6334a") * tint)
+				ci.draw_line(Vector2(-6, -24), Vector2(-1, -4), shirt.lightened(0.18), 2.0)
+				ci.draw_line(Vector2(6, -24), Vector2(1, -4), shirt.lightened(0.18), 2.0)
+				circle(ci, Vector2(0, 2), 1.6, Color("e0b44a") * tint)
+				rrect(ci, Rect2(-f * 11.0 - 3.0, -16, 6, 3), 1, Color.WHITE * tint)
+			_:
+				if o.get("stripe", false):
+					ci.draw_line(Vector2(-12, -8), Vector2(12, -8), shirt.lightened(0.35), 3.0)
+				ci.draw_line(Vector2(-4 * f, -22), Vector2(-4 * f, 8), shirt.darkened(0.1), 2.0)
 
 	# ön bacak
-	limb(ci, hip + Vector2(2.0 * f, 0), ff, 10.0, pants)
+	if kneel:
+		limb(ci, hip + Vector2(2.0 * f, 0), kf, 10.0, pants)
+		limb(ci, kf, ff, 10.0, pants)
+	else:
+		limb(ci, hip + Vector2(2.0 * f, 0), ff, 10.0, pants)
+	if outfit == "pijama" and ol <= 0.0 and not kneel:
+		ci.draw_line(hip + Vector2(2.0 * f, 0), ff, Color(1, 1, 1, 0.3) * tint, 2.0)
 	ellipse(ci, ff + Vector2(4.0 * f, 1), 8.5, 5.0, shoe)
 
 	# kafa
@@ -291,6 +342,49 @@ static func _person(ci: CanvasItem, o: Dictionary) -> void:
 	circle(ci, hf, 5.0, skin)
 	if o.get("bouquet", false):
 		bouquet(ci, hf + Vector2(f * 2.0, -2.0))
+	if o.has("ring_box"):
+		ring_box(ci, hf + Vector2(f * 6.0, -4.0), float(o["ring_box"]))
+
+
+## Yüzük kutusu. open: 0 kapalı, 1 tamamen açık (pırlanta parlar).
+static func ring_box(ci: CanvasItem, p: Vector2, open: float, s: float = 1.0) -> void:
+	var red := Color("b0243c")
+	rrect(ci, Rect2(p.x - 9 * s, p.y - 8 * s, 18 * s, 10 * s), 3 * s, red)
+	if open <= 0.05:
+		rrect(ci, Rect2(p.x - 9 * s, p.y - 14 * s, 18 * s, 7 * s), 3 * s, red.lightened(0.1))
+		return
+	rrect(ci, Rect2(p.x - 9 * s, p.y - 8 * s - 12 * s * open, 18 * s, 10 * s * open), 3 * s, red.darkened(0.2))
+	if ol > 0.0:
+		return
+	rrect(ci, Rect2(p.x - 7 * s, p.y - 8 * s, 14 * s, 4 * s), 1, Color("f5e6ea"))
+	ci.draw_arc(p + Vector2(0, -10) * s, 4.5 * s, 0.0, TAU, 14, Color("e0b44a"), 2.0 * s, true)
+	poly(ci, [p + Vector2(-3, -15) * s, p + Vector2(3, -15) * s, p + Vector2(0, -19) * s], Color("d8f4ff"))
+	var tw := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
+	sparkle(ci, p + Vector2(4, -20) * s, (3.0 + 4.0 * tw) * s * open, Color(1, 1, 1, 0.9))
+
+
+static func sparkle(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	poly(ci, [c + Vector2(0, -r), c + Vector2(r * 0.22, 0), c + Vector2(0, r), c + Vector2(-r * 0.22, 0)], col)
+	poly(ci, [c + Vector2(-r, 0), c + Vector2(0, -r * 0.22), c + Vector2(r, 0), c + Vector2(0, r * 0.22)], col)
+
+
+## Hikâye eşyası simgeleri (HUD): "suit", "ring", "bouquet".
+static func quest_icon(ci: CanvasItem, id: String, c: Vector2, have: bool) -> void:
+	var a := 1.0 if have else 0.3
+	circle(ci, c, 15, Color(INK, 0.8))
+	circle(ci, c, 13, Color(CREAM, a) if have else Color(1, 1, 1, 0.12))
+	match id:
+		"suit":
+			poly(ci, [c + Vector2(-8, -7), c + Vector2(8, -7), c + Vector2(9, 9), c + Vector2(-9, 9)], Color(Color("2c3550"), a))
+			poly(ci, [c + Vector2(-3, -7), c + Vector2(3, -7), c + Vector2(0, 1)], Color(1, 1, 1, a))
+			poly(ci, [c + Vector2(-1.5, -5), c + Vector2(1.5, -5), c + Vector2(1.5, 3), c + Vector2(-1.5, 3)], Color(Color("d6334a"), a))
+		"ring":
+			ci.draw_arc(c + Vector2(0, 3), 6.5, 0.0, TAU, 16, Color(Color("e0b44a"), a), 2.5, true)
+			poly(ci, [c + Vector2(-4, -4), c + Vector2(4, -4), c + Vector2(0, -10)], Color(Color("7cc3ff"), a))
+		"bouquet":
+			for i in 3:
+				circle(ci, c + Vector2(-5 + i * 5, -4 - (i % 2) * 3), 3.5, Color([Color("e2445c"), Color("ffd35a"), Color("f38bb3")][i], a))
+			poly(ci, [c + Vector2(-6, 0), c + Vector2(6, 0), c + Vector2(1.5, 10), c + Vector2(-1.5, 10)], Color(Color("f3cadb"), a))
 
 
 static func skeleton(ci: CanvasItem) -> void:

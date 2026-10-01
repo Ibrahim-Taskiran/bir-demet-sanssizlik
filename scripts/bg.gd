@@ -49,6 +49,10 @@ func _draw() -> void:
 			_bridge()
 		"cicekci":
 			_shop()
+		"magaza":
+			_clothing()
+		"kuyumcu":
+			_jewelry()
 		"son":
 			_street(true)
 	_exit_sign()
@@ -373,6 +377,123 @@ func _flower_shelf(p: Vector2) -> void:
 			Art.circle(self, fp, 6, [Color("e2445c"), Color("ffd35a"), Color("f38bb3"), Color.WHITE, Color("f2a33a")][(i + j) % 5])
 
 
+# ------------------------------------------------------------ giyim mağazası
+
+func _clothing() -> void:
+	_fill(0, G, Color("f4e9f0"))
+	_fill(0, 70, Color("e9d6e2"))
+	_fill(66, 72, Color("fffaf2"))
+	_fill(560, 582, Color("e0c9d6"))
+	_fill(578, G, Color("fffaf2"))
+	# tavandan sarkan indirim afişleri
+	var x := X0 + 120.0
+	while x < X1:
+		draw_line(Vector2(x - 40, 70), Vector2(x - 40, 110), Color("8a8f99"), 2.0)
+		draw_line(Vector2(x + 40, 70), Vector2(x + 40, 110), Color("8a8f99"), 2.0)
+		Art.rrect(self, Rect2(x - 70, 110, 140, 56), 8, Color("e0453a"))
+		Art.text(self, Vector2(x - 70, 150), "%70", 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 140, true)
+		x += rng.randf_range(560, 760)
+	# raflar, askılar, aynalar
+	x = X0 + 60.0
+	while x < X1:
+		var kind := rng.randi() % 3
+		if kind == 0:
+			_clothes_rail(Vector2(x, 420))
+		elif kind == 1:
+			_mirror(Vector2(x, 560))
+		else:
+			_shelf_stack(Vector2(x, 560))
+		x += rng.randf_range(220, 320)
+	_fill(G, 760, Color("e6dccf"))
+	x = X0
+	while x < X1:
+		draw_rect(Rect2(x, G, 2, 160), Color(0, 0, 0, 0.05))
+		x += 80.0
+	_fill(G, G + 3, Color(1, 1, 1, 0.5))
+
+
+func _clothes_rail(p: Vector2) -> void:
+	draw_line(p + Vector2(-90, 0), p + Vector2(90, 0), Color("8a8f99"), 4.0)
+	draw_line(p + Vector2(-86, 0), p + Vector2(-86, 162), Color("8a8f99"), 4.0)
+	draw_line(p + Vector2(86, 0), p + Vector2(86, 162), Color("8a8f99"), 4.0)
+	var cols := [Color("e0453a"), Color("6c8ed8"), Color("ffd166"), Color("5fae7e"), Color("e86fa4"), Color("2c3550")]
+	for i in 7:
+		var hx := p.x - 72 + i * 24.0
+		var col: Color = cols[rng.randi() % cols.size()]
+		draw_arc(Vector2(hx, p.y + 4), 5, PI, TAU, 6, Color("6b6b6b"), 2.0)
+		Art.poly(self, [Vector2(hx - 13, p.y + 8), Vector2(hx + 13, p.y + 8), Vector2(hx + 15, p.y + 90), Vector2(hx - 15, p.y + 90)], col)
+
+
+func _mirror(p: Vector2) -> void:
+	Art.rrect(self, Rect2(p.x - 46, p.y - 230, 92, 220), 40, Color("c9a86a"))
+	Art.rrect(self, Rect2(p.x - 38, p.y - 222, 76, 204), 34, Color("cfe7f2"))
+	draw_line(p + Vector2(-20, -190), p + Vector2(10, -150), Color(1, 1, 1, 0.6), 4.0)
+	draw_line(p + Vector2(-20, -160), p + Vector2(0, -134), Color(1, 1, 1, 0.4), 3.0)
+
+
+func _shelf_stack(p: Vector2) -> void:
+	draw_rect(Rect2(p.x - 80, p.y - 150, 160, 150), Color("c9b0a0"))
+	for r in 3:
+		var y := p.y - 140 + r * 48
+		draw_rect(Rect2(p.x - 80, y + 36, 160, 6), Color("a88a78"))
+		for i in 4:
+			var col: Color = [Color("e0453a"), Color("6c8ed8"), Color("f2efe9"), Color("5fae7e"), Color("2c3550")][rng.randi() % 5]
+			Art.rrect(self, Rect2(p.x - 72 + i * 37, y + 14, 32, 22), 4, col)
+
+
+# ------------------------------------------------------------ kuyumcu
+
+func _jewelry() -> void:
+	_fill(0, G, Color("3b2a4a"))
+	_fill(0, 70, Color("2b1f38"))
+	_fill(66, 72, Color("e0b44a"))
+	_fill(330, 336, Color("e0b44a"))
+	_fill(578, G, Color("2b1f38"))
+	# duvar deseni
+	var x := X0
+	while x < X1:
+		var y := 110.0
+		while y < 320.0:
+			Art.poly(self, [Vector2(x, y - 10), Vector2(x + 8, y), Vector2(x, y + 10), Vector2(x - 8, y)], Color(1, 0.85, 0.5, 0.08))
+			y += 60.0
+		x += 70.0
+	# vitrinler
+	x = X0 + 80.0
+	while x < X1:
+		_showcase(Vector2(x, 578))
+		x += rng.randf_range(300, 380)
+	# tavan lambaları
+	x = X0
+	while x < X1:
+		draw_line(Vector2(x, 70), Vector2(x, 100), Color("e0b44a"), 2.0)
+		Art.circle(self, Vector2(x, 106), 8, Color("ffe08a"))
+		Art.circle(self, Vector2(x, 106), 22, Color(1, 0.9, 0.5, 0.15))
+		x += 260.0
+	_fill(G, 760, Color("e9e2d6"))
+	x = X0
+	var odd := false
+	while x < X1:
+		draw_rect(Rect2(x, G, 60, 60), Color("d8cfc0") if odd else Color("efe8dc"))
+		draw_rect(Rect2(x, G + 60, 60, 60), Color("efe8dc") if odd else Color("d8cfc0"))
+		odd = not odd
+		x += 60.0
+	_fill(G, G + 3, Color(1, 1, 1, 0.6))
+
+
+func _showcase(p: Vector2) -> void:
+	draw_rect(Rect2(p.x - 80, p.y - 120, 160, 120), Color("4a3b5c"))
+	draw_rect(Rect2(p.x - 80, p.y - 124, 160, 6), Color("e0b44a"))
+	Art.rrect(self, Rect2(p.x - 76, p.y - 190, 152, 66), 4, Color(0.75, 0.9, 1.0, 0.22))
+	draw_rect(Rect2(p.x - 76, p.y - 190, 152, 3), Color(1, 1, 1, 0.5))
+	for i in 4:
+		var c := Vector2(p.x - 54 + i * 36, p.y - 140)
+		Art.ellipse(self, c + Vector2(0, 8), 14, 4, Color("2b1f38"))
+		draw_arc(c, 7, 0.0, TAU, 12, Color("e0b44a"), 2.5, true)
+		if rng.randf() < 0.6:
+			Art.poly(self, [c + Vector2(-3, -6), c + Vector2(3, -6), c + Vector2(0, -11)], Color("d8f4ff"))
+	draw_line(p + Vector2(-60, -184), p + Vector2(-30, -130), Color(1, 1, 1, 0.25), 3.0)
+
+
 # ------------------------------------------------------------ semt pazarı
 
 func _market() -> void:
@@ -552,8 +673,10 @@ func _far_bridge() -> void:
 func _exit_sign() -> void:
 	if stage.girl_x > 0.0:
 		return
-	var labels := {"yatak": "DIŞARI", "apartman": "SOKAK", "sokak": "PAZAR", "pazar": "PARK", "park": "METRO",
-		"metro": "ÇİÇEKÇİ", "cicekci": "ÇIKIŞ", "kopru": "SON VİRAJ"}
+	if stage.cabin_x > 0.0:
+		return
+	var labels := {"yatak": "DIŞARI", "apartman": "SOKAK", "sokak": "MAĞAZA", "pazar": "PARK", "park": "KUYUMCU",
+		"kuyumcu": "METRO", "metro": "ÇİÇEKÇİ", "cicekci": "ÇIKIŞ", "kopru": "SON VİRAJ"}
 	var x := stage.exit_x + 60.0
 	if stage.indoor:
 		draw_rect(Rect2(x - 55, 400, 110, 200), Color("5e3b24"))

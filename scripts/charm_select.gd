@@ -95,6 +95,14 @@ func _draw() -> void:
 	var done_name: String = Game.STAGES[Game.stage_index - 1]["name"]
 	Art.text(self, Vector2(0, 80), "%s atlatıldı!" % done_name, 44, Art.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 8, Art.INK)
 	Art.text(self, Vector2(0, 128), "Sıradaki: %s. Yanına bir şey al:" % Game.STAGES[Game.stage_index]["name"], 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	if Game.last_stage_time >= 0.0:
+		var done_id: String = Game.STAGES[Game.stage_index - 1]["id"]
+		var tl := "Bölüm süresi: %s" % Game.fmt_time(Game.last_stage_time)
+		if Game.last_stage_record:
+			tl += "   YENİ REKOR!"
+		else:
+			tl += "   (rekor %s)" % Game.fmt_time(float(Game.stage_best.get(done_id, -1.0)))
+		Art.text(self, Vector2(0, 166), tl, 20, Art.YELLOW if Game.last_stage_record else Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
 
 	for i in offers.size():
 		var id: String = offers[i]

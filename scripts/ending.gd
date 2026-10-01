@@ -1,17 +1,35 @@
 extends Node2D
-## Final: çiçeği verir, sarılırlar. Zaman çizelgesiyle oynatılır.
+## Final: gün batımında çiçeği verir, diz çöker, tektaşı açar ve evlenme teklif eder. Zaman çizelgesiyle oynatılır.
 
 const GROUND := 560.0
+const S := 1.3
+
+# zaman çizelgesi (saniye)
+const T_GIVE := 7.6
+const T_GAVE := 8.8
+const T_KNEEL := 11.0
+const T_OPEN := 11.8
+const T_ASK := 12.3
+const T_YES := 16.0
+const T_STAND := 17.2
+const T_HUG := 17.9
+const T_PANEL := 19.5
+const T_UI := 21.0
+const T_PIANO := 24.0
 
 var tt := 0.0
 var hearts: Array = []
 var gave := false
+var opened := false
+var said_yes := false
 var hugged := false
 var ui: Control
 var shown_ui := false
 var piano_y := -200.0
 var piano_done := false
 var parts: Particles
+var fw_t := 0.0
+var new_record := false
 
 
 func _ready() -> void:
@@ -37,34 +55,56 @@ func _ready() -> void:
 	menu.pressed.connect(Game.goto_title)
 	box.add_child(menu)
 	box.reset_size()
-	box.position = Vector2((1280.0 - box.size.x) * 0.5, 600)
+	box.position = Vector2((1280.0 - box.size.x) * 0.5, 620)
+	new_record = Game.last_run_record
+
+
+func _heart_burst(at: Vector2, n: int, spread: float, up: float) -> void:
+	for i in n:
+		hearts.append({"p": at, "v": Vector2(randf_range(-spread, spread), randf_range(-up, -up * 0.4)), "t": 0.0, "s": randf_range(8, 20)})
 
 
 func _process(delta: float) -> void:
 	tt += delta
-	if tt > 8.8 and not gave:
+	if tt > T_GAVE and not gave:
 		gave = true
 		Sfx.play("chime")
-		for i in 14:
-			hearts.append({"p": Vector2(760, 420), "v": Vector2(randf_range(-160, 160), randf_range(-320, -120)), "t": 0.0, "s": randf_range(8, 16)})
-	if tt > 11.0 and not hugged:
-		hugged = true
+		_heart_burst(Vector2(760, 420), 14, 160, 320)
+	if tt > T_OPEN and not opened:
+		opened = true
+		Sfx.play("ding")
+		parts.burst(Vector2(740, 470), "star", 14, Color.WHITE)
+	if tt > T_YES and not said_yes:
+		said_yes = true
 		Sfx.play("kiss")
-		parts.burst(Vector2(800, 420), "confetti", 70)
-		for i in 26:
-			hearts.append({"p": Vector2(800, 430), "v": Vector2(randf_range(-260, 260), randf_range(-420, -160)), "t": 0.0, "s": randf_range(10, 22)})
+		Sfx.play("chime", 2.0)
+		parts.burst(Vector2(800, 400), "confetti", 90)
+		_heart_burst(Vector2(800, 430), 30, 260, 420)
+	if tt > T_HUG and not hugged:
+		hugged = true
+		_heart_burst(Vector2(800, 420), 16, 200, 300)
 	if hugged and fmod(tt, 0.35) < delta:
 		hearts.append({"p": Vector2(800 + randf_range(-40, 40), 400), "v": Vector2(randf_range(-60, 60), randf_range(-160, -80)), "t": 0.0, "s": randf_range(8, 14)})
+	# havai fişek
+	if said_yes:
+		fw_t -= delta
+		if fw_t <= 0.0:
+			fw_t = randf_range(0.5, 1.0)
+			var col: Color = [Color("ffd166"), Color("ff7aa8"), Color("7cc3ff"), Color("9fe0a8")][randi() % 4]
+			var fp := Vector2(randf_range(150, 1130), randf_range(70, 230))
+			parts.burst(fp, "spark", 34, col)
+			parts.burst(fp, "star", 6, col.lightened(0.4))
+			Sfx.play("pop", -10.0, randf_range(0.6, 0.9))
 	for h in hearts:
 		h["t"] = float(h["t"]) + delta
 		h["v"] = h["v"] + Vector2(0, 60) * delta
 		h["p"] = h["p"] + h["v"] * delta
 	hearts = hearts.filter(func(h): return float(h["t"]) < 3.0)
-	if tt > 14.0 and not shown_ui:
+	if tt > T_UI and not shown_ui:
 		shown_ui = true
 		ui.visible = true
 		ui.get_child(0).get_child(0).grab_focus()
-	if tt > 17.0 and not piano_done:
+	if tt > T_PIANO and not piano_done:
 		piano_y += 1400.0 * delta
 		if piano_y >= GROUND - 170.0:
 			piano_y = GROUND - 170.0
@@ -75,8 +115,6 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if tt < 3.0 and (event.is_action_pressed("confirm") or event.is_action_pressed("jump")):
-		pass
 	if event.is_action_pressed("back"):
 		Game.goto_title()
 
@@ -87,13 +125,15 @@ func _draw() -> void:
 	var bot := Color("ffc07a")
 	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1280, 0), Vector2(1280, 320), Vector2(0, 320)]), PackedColorArray([top, top, mid, mid]))
 	draw_polygon(PackedVector2Array([Vector2(0, 320), Vector2(1280, 320), Vector2(1280, 720), Vector2(0, 720)]), PackedColorArray([mid, mid, bot, bot]))
-	Art.circle(self, Vector2(300, 400), 110, Color(1, 0.8, 0.5, 0.3))
-	Art.circle(self, Vector2(300, 400), 80, Color("ffb070"))
+	# güneş batıyor
+	var sun_y := 400.0 + minf(tt, 20.0) * 3.0
+	Art.circle(self, Vector2(300, sun_y), 110, Color(1, 0.8, 0.5, 0.3))
+	Art.circle(self, Vector2(300, sun_y), 80, Color("ffb070"))
 	for i in 20:
 		Art.circle(self, Vector2(fmod(i * 137.0, 1280.0), fmod(i * 53.0, 220.0)), 1.5, Color(1, 1, 1, 0.3 + 0.3 * sin(tt * 2.0 + i)))
 
 	# uzaktaki piyano şakası
-	if tt > 17.0:
+	if tt > T_PIANO:
 		var px := 150.0
 		draw_rect(Rect2(px - 18, piano_y - 26, 36, 22), Color("231c26"))
 		draw_rect(Rect2(px - 14, piano_y - 16, 28, 4), Color("f5f0e6"))
@@ -118,25 +158,40 @@ func _draw() -> void:
 	var girl_x := 900.0
 	if tt > 2.0:
 		girl_x = maxf(830.0, 900.0 - (tt - 2.0) * 120.0)
-	if tt > 10.2:
-		boy_x = minf(690.0 + (tt - 10.2) * 160.0, 792.0)
+	if tt > T_STAND:
+		boy_x = minf(690.0 + (tt - T_STAND) * 160.0, 792.0)
 		walking = boy_x < 792.0
+	var kneeling := tt > T_KNEEL and tt < T_STAND
 	var pose := "normal"
-	if tt > 7.6 and tt < 10.2:
+	if tt > T_GIVE and tt < T_KNEEL - 0.6:
 		pose = "give"
+	if kneeling:
+		pose = "kneel"
 	if hugged:
 		pose = "hug"
 	var girl := Stage.girl_look()
-	girl["bouquet"] = gave
-	girl["happy"] = gave
-	girl["pose"] = "hug" if hugged else ("normal" if not gave else "give")
+	girl["bouquet"] = gave and not said_yes
+	girl["happy"] = gave and (tt < T_ASK + 1.0 or said_yes)
+	girl["pose"] = "normal" if not gave else "give"
+	if tt > T_ASK + 0.6 and not said_yes:
+		girl["pose"] = "cheeks"
+		girl["shock"] = true
+	if said_yes:
+		girl["pose"] = "hug" if hugged else "up"
+		girl["bouquet"] = true
 	girl["phase"] = tt * 8.0
 	girl["swing"] = 1.0 if tt > 2.0 and girl_x > 830.0 else 0.0
-	draw_set_transform(Vector2(girl_x, GROUND - 56 * 1.3), 0.0, Vector2(1.3, 1.3))
+	var gy := GROUND - 56 * S
+	if said_yes and not hugged:
+		gy -= absf(sin((tt - T_YES) * 9.0)) * 18.0
+	draw_set_transform(Vector2(girl_x, gy), 0.0, Vector2(S, S))
 	Art.person(self, girl)
-	draw_set_transform(Vector2(boy_x, GROUND - 56 * 1.3), 0.0, Vector2(1.3, 1.3))
-	Art.person(self, {"facing": 1.0, "phase": tt * 9.0, "swing": 1.0 if walking else 0.0, "shirt": Player.SHIRT, "pants": Player.PANTS,
-		"hair": Player.HAIR, "bouquet": not gave, "pose": pose, "happy": hugged, "stripe": true})
+	var boy := {"facing": 1.0, "phase": tt * 9.0, "swing": 1.0 if walking else 0.0, "outfit": "suit",
+		"hair": Player.HAIR, "bouquet": not gave, "pose": pose, "happy": hugged}
+	if kneeling:
+		boy["ring_box"] = clampf((tt - T_OPEN) * 3.0, 0.0, 1.0)
+	draw_set_transform(Vector2(boy_x, GROUND - 56 * S + (20.0 * S if kneeling else 0.0)), 0.0, Vector2(S, S))
+	Art.person(self, boy)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	for h in hearts:
@@ -153,19 +208,29 @@ func _draw() -> void:
 		Art.bubble(self, Vector2(boy_x, GROUND - 170), line, 22)
 	if tt > 9.4 and tt < 11.0:
 		Art.bubble(self, Vector2(girl_x, GROUND - 190), "Çok güzeller!", 22)
-	if tt > 11.4 and tt < 13.6:
+	if tt > T_ASK and tt < T_ASK + 2.6:
+		Art.bubble(self, Vector2(boy_x + 20, GROUND - 150), "Benimle evlenir misin?", 24)
+	if tt > T_ASK + 2.8 and tt < T_YES:
+		Art.bubble(self, Vector2(girl_x, GROUND - 190), "...", 26)
+	if tt > T_YES and tt < T_YES + 2.0:
+		Art.bubble(self, Vector2(girl_x, GROUND - 210), "EVET! EVET! EVET!", 28)
+	if tt > T_HUG + 0.3 and tt < T_HUG + 2.4:
 		Art.bubble(self, Vector2(girl_x - 20, GROUND - 200), "İyi ki geldin.", 22)
 
-	if tt > 12.8:
-		var a2 := minf(1.0, (tt - 12.8) * 1.2)
-		Art.rrect(self, Rect2(340, 40, 600, 220), 24, Color(0.12, 0.08, 0.16, 0.7 * a2))
-		Art.text(self, Vector2(340, 118), "SON", 72, Color(Art.YELLOW, a2), HORIZONTAL_ALIGNMENT_CENTER, 600, true, 12, Color(Art.INK, a2))
+	if tt > T_PANEL:
+		var a2 := minf(1.0, (tt - T_PANEL) * 1.2)
+		Art.rrect(self, Rect2(340, 30, 600, 250), 24, Color(0.12, 0.08, 0.16, 0.72 * a2))
+		Art.text(self, Vector2(340, 104), "MUTLU SON", 64, Color(Art.YELLOW, a2), HORIZONTAL_ALIGNMENT_CENTER, 600, true, 12, Color(Art.INK, a2))
 		var lines := ["Bu turdaki ölüm: %d" % Game.run_deaths]
 		if Game.mode == "tek":
-			lines = ["TEK CANLA KAVUŞTUN! Efsanesin."]
+			lines = ["TEK CANLA EVLENDİN! Efsanesin."]
+		lines.append("Süre: %s%s" % [Game.fmt_time(Game.run_time), "   YENİ REKOR!" if new_record else ""])
 		var fav := Game.most_common_death()
 		if fav != "":
 			lines.append("En çok öldüren: %s (%d kez)" % [Game.DEATHS[fav]["t"], int(Game.run_log[fav])])
 		lines.append("Ölüm albümü: %d/%d" % [Game.unlocked_count(), Game.DEATHS.size()])
 		for i in lines.size():
-			Art.text(self, Vector2(340, 164 + i * 30), lines[i], 22, Color(1, 1, 1, a2), HORIZONTAL_ALIGNMENT_CENTER, 600)
+			var col := Color(1, 1, 1, a2)
+			if i == 1 and new_record:
+				col = Color(Art.YELLOW, a2)
+			Art.text(self, Vector2(340, 148 + i * 30), lines[i], 22, col, HORIZONTAL_ALIGNMENT_CENTER, 600)

@@ -9,16 +9,18 @@ const POOLS := {
 	"yatak": ["lego", "kedi", "dolap", "kablo", "vantilator"],
 	"apartman": ["kaygan", "teyze", "velet", "cop"],
 	"sokak": ["piyano", "rogar", "muz", "guvercin", "otobus", "scooter", "yaprak"],
+	"magaza": ["manken", "indirim", "aski", "kaygan", "kablo"],
 	"pazar": ["karpuz", "domates", "kasa", "muz", "guvercin", "scooter"],
 	"park": ["kaz", "frizbi", "yildirim", "ari"],
+	"kuyumcu": ["lazer", "bekci", "avize", "kaygan", "kedi"],
 	"metro": ["turnike", "yolcu", "kaygan", "kablo", "muz"],
 	"cicekci": ["hapsirik", "kaktus", "etobur", "kedi"],
 	"kopru": ["olta", "kosucu", "marti", "yildirim", "scooter", "gokta"],
 	"son": ["marti", "gokta", "cihuahua"],
 }
-const PICKS := {"yatak": 4, "apartman": 4, "sokak": 5, "pazar": 5, "park": 4, "metro": 4, "cicekci": 4, "kopru": 4, "son": 3}
+const PICKS := {"yatak": 4, "apartman": 4, "sokak": 5, "magaza": 4, "pazar": 5, "park": 4, "kuyumcu": 4, "metro": 4, "cicekci": 4, "kopru": 4, "son": 3}
 const FORCED := {"son": ["trafik"]}
-const INDOOR := ["yatak", "apartman", "metro", "cicekci"]
+const INDOOR := ["yatak", "apartman", "magaza", "kuyumcu", "metro", "cicekci"]
 const KIND_SCRIPT := {
 	"piyano": "falling", "cop": "falling", "vantilator": "falling", "kaktus": "falling", "gokta": "falling", "yaprak": "falling",
 	"lego": "ground_trap", "kablo": "ground_trap", "muz": "ground_trap",
@@ -30,6 +32,8 @@ const KIND_SCRIPT := {
 	"trafik": "traffic", "dolap": "wardrobe",
 	"karpuz": "charger", "domates": "charger", "yolcu": "charger", "kosucu": "charger", "olta": "charger",
 	"kasa": "falling", "turnike": "ground_trap",
+	"manken": "falling", "avize": "falling", "indirim": "charger", "aski": "charger", "bekci": "charger",
+	"lazer": "ground_trap",
 }
 
 var idx := 0
@@ -40,6 +44,7 @@ var min_x := 30.0
 var max_x := 3000.0
 var exit_x := 2800.0
 var counter_x := -1.0
+var cabin_x := -1.0
 var girl_x := -1.0
 
 var player: Player
@@ -60,11 +65,15 @@ var avoid: Array = []
 var finishing := false
 var dead := false
 var dead_at := 0
+var stage_t := 0.0
 var sleeping := false
 var sleep_t := 0.0
 var sleep_stage := 0
 var alarm_t := 0.0
 var florist_done := false
+var ring_taken := false
+var cabin_state := 0
+var cabin_shake := 0.0
 
 
 func _ready() -> void:
@@ -95,9 +104,13 @@ func _layout() -> void:
 		hazards.append(h)
 		avoid.append(Vector2(x, x + h.seg_w + 200.0))
 		x += h.seg_w + 240.0
-	if theme_id == "cicekci":
+	if theme_id == "cicekci" or theme_id == "kuyumcu":
 		counter_x = x + 160.0
 		x = counter_x + 440.0
+	if theme_id == "magaza":
+		# bölüm sonu: deneme kabini, çıkış yerine
+		cabin_x = x + 260.0
+		x = cabin_x + 120.0
 	if theme_id == "son":
 		girl_x = x + 360.0
 		x = girl_x + 260.0
@@ -126,7 +139,10 @@ func _build() -> void:
 	var npc_script: Script = load("res://scripts/npc.gd")
 	if counter_x > 0.0:
 		florist = npc_script.new()
-		florist.opts = {"facing": -1.0, "hair_style": "long", "hair": Color("c98a2b"), "shirt": Color("5fae7e"), "pants": Color("3b5b4a"), "skirt": true}
+		if theme_id == "kuyumcu":
+			florist.opts = {"facing": -1.0, "hair_style": "bald", "hair": Color("8a8f99"), "shirt": Color("4a3b5c"), "pants": Color("2b2233")}
+		else:
+			florist.opts = {"facing": -1.0, "hair_style": "long", "hair": Color("c98a2b"), "shirt": Color("5fae7e"), "pants": Color("3b5b4a"), "skirt": true}
 		florist.position = Vector2(counter_x + 110.0, GROUND - 30.0)
 		florist.z_index = -3
 		add_child(florist)
@@ -157,8 +173,8 @@ func _build() -> void:
 		player.position = Vector2(175, 518)
 	else:
 		player.position = Vector2(140, GROUND)
-	if idx > Game.stage_pos("cicekci"):
-		player.bouquet = true
+	player.bouquet = Game.has_bouquet()
+	player.outfit = "suit" if Game.has_suit() else "pijama"
 	for h in hazards:
 		h.stage = self
 		h.player = player
@@ -207,6 +223,11 @@ static func girl_look() -> Dictionary:
 # ------------------------------------------------------------ döngü
 
 func _process(delta: float) -> void:
+	# süre sayacı gerçek zamanla işler (yavaş çekimden etkilenmez); bitiş animasyonu sayılmaz
+	if not finishing:
+		var real := delta / maxf(Engine.time_scale, 0.001)
+		Game.run_time += real
+		stage_t += real
 	var tx := clampf(player.position.x + 110.0, 640.0, maxf(640.0, length - 640.0))
 	var ty := 360.0
 	if dead:
@@ -227,6 +248,9 @@ func _process(delta: float) -> void:
 		if girl_x > 0.0:
 			if player.position.x > girl_x - 150.0:
 				_reach_girl()
+		elif cabin_x > 0.0:
+			if player.position.x > cabin_x - 30.0 and player.on_ground:
+				_change_clothes()
 		elif player.position.x > exit_x:
 			_complete()
 	props.queue_redraw()
@@ -330,23 +354,80 @@ func _florist() -> void:
 	florist_done = true
 	player.control = false
 	player.vel.x = 0.0
-	say(florist.position + Vector2(0, -130), "Buyrun, en güzelinden!", 1.8)
+	var line := "Tektaş, en parlağından!" if theme_id == "kuyumcu" else "Buyrun, en güzelinden!"
+	say(florist.position + Vector2(0, -130), line, 1.8)
 	var tw := create_tween()
 	tw.tween_interval(1.0)
-	tw.tween_callback(_take_bouquet)
+	tw.tween_callback(_take_item)
 
 
-func _take_bouquet() -> void:
-	player.bouquet = true
+func _take_item() -> void:
 	player.control = true
+	Sfx.play("chime")
+	if theme_id == "kuyumcu":
+		ring_taken = true
+		burst(player.position + Vector2(20, -70), "star", 14, Color.WHITE)
+		burst(player.position + Vector2(20, -70), "spark", 12, Art.YELLOW)
+		Sfx.play("ding", -4.0)
+		float_text(player.position + Vector2(0, -150), "Tektaş alındı!", Color("bfe8ff"))
+		say(player.position + Vector2(0, -130), "Cebimde. Cebimde. Tamam, cebimde.", 1.8)
+		return
+	player.bouquet = true
 	burst(player.position + Vector2(20, -70), "star", 10, Color("ff9ec4"))
 	burst(player.position + Vector2(20, -70), "leaf", 8, Color("e2445c"))
-	Sfx.play("chime")
 	float_text(player.position + Vector2(0, -150), "Buket alındı!", Color("ff9ec4"))
+
+
+## Mağaza bölümünün sonu: kabine gir, perde kapanır, pijamalar uçar, takım elbiseyle çık.
+func _change_clothes() -> void:
+	finishing = true
+	Game.record_stage_time(theme_id, stage_t)
+	player.control = false
+	player.vel = Vector2.ZERO
+	player.position.x = cabin_x
+	var tw := create_tween()
+	tw.tween_callback(_cabin_close)
+	tw.tween_interval(0.35)
+	tw.tween_callback(say.bind(Vector2(cabin_x, GROUND - 290), "Bu pantolon dar mı?", 1.0))
+	for i in 4:
+		tw.tween_callback(_cabin_rustle.bind(i))
+		tw.tween_interval(0.3)
+	tw.tween_callback(say.bind(Vector2(cabin_x, GROUND - 290), "Tamam, oldu!", 0.9))
+	tw.tween_interval(0.45)
+	tw.tween_callback(_cabin_open)
+	tw.tween_interval(1.5)
+	tw.tween_callback(Game.stage_cleared)
+
+
+func _cabin_close() -> void:
+	player.visible = false
+	cabin_state = 1
+	Sfx.play("door")
+
+
+func _cabin_rustle(i: int) -> void:
+	cabin_shake = 1.0
+	Sfx.play("poof", -6.0, 1.0 + i * 0.1)
+	burst(Vector2(cabin_x, GROUND - 250), "debris", 4, Color("8fb8e8"))
+	burst(Vector2(cabin_x, GROUND - 250), "leaf", 3, Color.WHITE)
+
+
+func _cabin_open() -> void:
+	cabin_state = 2
+	player.outfit = "suit"
+	player.visible = true
+	player.facing = 1.0
+	player.pose = "up"
+	burst(player.position + Vector2(0, -70), "star", 16, Art.YELLOW)
+	burst(player.position + Vector2(0, -70), "confetti", 24)
+	Sfx.play("chime")
+	float_text(player.position + Vector2(0, -160), "Takım elbise giyildi!", Art.YELLOW)
+	hud.banner("Bölüm tamam!", "Artık tam bir damat adayı gibisin.", 1.6)
 
 
 func _reach_girl() -> void:
 	finishing = true
+	Game.record_stage_time(theme_id, stage_t)
 	player.control = false
 	player.vel.x = 0.0
 	say(girl.position + Vector2(0, -130), "Sonunda geldin!", 1.4)
@@ -358,6 +439,7 @@ func _reach_girl() -> void:
 
 func _complete() -> void:
 	finishing = true
+	Game.record_stage_time(theme_id, stage_t)
 	player.control = false
 	player.auto_walk = true
 	Sfx.play("pickup")
@@ -392,7 +474,7 @@ func fell_in_hole(h: Dictionary) -> void:
 func hit_player(id: String, style: String = "squash", data: Dictionary = {}) -> bool:
 	if not player.alive or finishing:
 		return false
-	if player.invuln > 0.0:
+	if player.invuln > 0.0 or Game.debug_god:
 		return false
 	var cat: String = Game.DEATHS[id]["c"]
 	var used := Game.use_charm(cat)
@@ -518,6 +600,41 @@ func _draw_props() -> void:
 		props.draw_rect(Rect2(x + 12, GROUND - 108, 206, 12), Color("c48c5c"))
 		props.draw_rect(Rect2(x + 150, GROUND - 140, 46, 32), Color("5a5f6b"))
 		props.draw_rect(Rect2(x + 156, GROUND - 136, 34, 12), Color("9fe0a8"))
-		if not florist_done:
-			Art.bouquet(props, Vector2(x + 70, GROUND - 112), 1.3)
-		Art.text(props, Vector2(x + 30, GROUND - 40), "ÇİÇEK", 22, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		if theme_id == "kuyumcu":
+			Art.rrect(props, Rect2(x + 30, GROUND - 150, 110, 42), 6, Color(0.75, 0.9, 1.0, 0.35))
+			if not ring_taken:
+				Art.ring_box(props, Vector2(x + 58, GROUND - 112), 1.0, 1.6)
+			Art.text(props, Vector2(x + 30, GROUND - 40), "KUYUMCU", 22, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		else:
+			if not florist_done:
+				Art.bouquet(props, Vector2(x + 70, GROUND - 112), 1.3)
+			Art.text(props, Vector2(x + 30, GROUND - 40), "ÇİÇEK", 22, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	if cabin_x > 0.0:
+		_draw_cabin()
+
+
+func _draw_cabin() -> void:
+	cabin_shake = maxf(0.0, cabin_shake - get_process_delta_time() * 4.0)
+	var x := cabin_x + sin(Time.get_ticks_msec() * 0.06) * 5.0 * cabin_shake
+	var top := GROUND - 260.0
+	Art.rrect(props, Rect2(x - 80, top - 40, 160, 46), 8, Color("6b4430"))
+	Art.text(props, Vector2(x - 80, top - 8), "KABİN", 24, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_CENTER, 160, true)
+	props.draw_rect(Rect2(x - 76, top + 6, 152, 254), Color("efe2d0"))
+	props.draw_rect(Rect2(x - 80, top + 6, 160, 6), Color("8a8f99"))
+	if cabin_state == 0:
+		# içeride askıda bekleyen takım elbise
+		props.draw_line(Vector2(x, top + 30), Vector2(x, top + 52), Color("8a8f99"), 2.0)
+		props.draw_set_transform(Vector2(x, top + 110), 0.0, Vector2(0.9, 0.9))
+		Art.poly(props, [Vector2(-26, -50), Vector2(26, -50), Vector2(30, 60), Vector2(-30, 60)], Color("2c3550"))
+		Art.poly(props, [Vector2(-9, -50), Vector2(9, -50), Vector2(0, -16)], Color.WHITE)
+		Art.poly(props, [Vector2(-3, -46), Vector2(3, -46), Vector2(4, -26), Vector2(0, -20), Vector2(-4, -26)], Color("d6334a"))
+		props.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var cw := 72.0 if cabin_state == 1 else 22.0
+	var cur := Color("c0392b")
+	for side in [-1.0, 1.0]:
+		var x0: float = x + side * 74.0
+		var x1: float = x0 - side * cw
+		Art.poly(props, [Vector2(x0, top + 10), Vector2(x1, top + 10), Vector2(x1 + side * 6.0, GROUND - 6), Vector2(x0, GROUND - 6)], cur)
+		for i in 3:
+			var fx: float = lerpf(x0, x1, (i + 0.5) / 3.0)
+			props.draw_line(Vector2(fx, top + 14), Vector2(fx, GROUND - 10), cur.darkened(0.2), 2.0)

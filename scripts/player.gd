@@ -17,6 +17,7 @@ var control := true
 var auto_walk := false
 var sleeping := false
 var bouquet := false
+var outfit := "pijama"
 var invuln := 0.0
 var in_hole := false
 var hole: Dictionary = {}
@@ -297,7 +298,7 @@ func _draw() -> void:
 			"bouquet": bouquet,
 			"pose": "up" if in_hole else pose,
 			"tint": tint,
-			"stripe": true,
+			"outfit": outfit,
 			"blink": alive and blink_t < 0.0 and shock <= 0.0,
 		})
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
