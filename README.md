@@ -21,20 +21,23 @@ Hikâye bölümleri arasında her zaman yolculuk bölümleri vardır. Ekranın s
   - **Tek Can:** tek bir ölüm ve her şey baştan. Sadece gerçek şanssızlar için
 - **Affedici kontroller:** coyote time ve zıplama tamponu, ani tehlikelerde erken uyarılar, ilk kez karşılaşılan tehlikelerde öğretici ipuçları
 - **Hızlı tekrar:** daha önce gördüğün bir ölümde kısa kart çıkar, R ile anında yeniden başlarsın
-- **Duraklatma menüsü ve ayarlar:** müzik/efekt sesi, tam ekran (F11), ekran sarsıntısı
+- **Duraklatma menüsü ve ayarlar:** müzik/efekt sesi, tam ekran (F11), ekran sarsıntısı, kol titreşimi
+- **Kol desteği ve tuş atama:** PS5 DualSense, PS4 ve Xbox kolları; klavye ve kol tuşları ayarlardan değiştirilebilir
 - **Her bölüme özel müzik**
 - **Sıfır dış dosya:** tüm grafikler, sesler ve müzik GDScript ile kodla üretilir
 
 ## Kontroller
 
-| Tuş | Eylem |
-| --- | --- |
-| ← → / A D | Yürü |
-| Boşluk / W / ↑ | Zıpla (basılı tut: daha yüksek) |
-| ↓ / S | Eğil |
-| R | Tekrar dene |
-| Esc | Duraklat |
-| F11 | Tam ekran |
+| Klavye | PS5 / PS4 kolu | Eylem |
+| --- | --- | --- |
+| ← → / A D | Sol çubuk / Yön tuşları | Yürü |
+| Boşluk / W / ↑ | ✕ | Zıpla (basılı tut: daha yüksek) |
+| ↓ / S | Yön ↓ / Sol çubuk aşağı | Eğil |
+| R | △ | Tekrar dene |
+| Esc | Options | Duraklat |
+| F11 | | Tam ekran |
+
+Xbox ve diğer kollar da çalışır. **Ayarlar → Kontroller** ekranından her eylem için iki klavye tuşu ve bir kol düğmesi değiştirilebilir. Kolda ölüm ve darbelerde titreşim vardır (ayarlardan kapatılabilir). Ekrandaki tuş ipuçları son kullandığın aygıta göre değişir.
 
 ## Çalıştırma
 
@@ -67,4 +70,4 @@ Headless otomatik test (oyuncu kendi kendine yürür):
 godot --headless --path . -- --auto --shot=stage3@8
 ```
 
-`--shot=` için şu değerler kullanılabilir: `stage0`–`stage10`, `title`, `charm`, `album`, `wardrobe`, `pause`, `settings`, `ending`, `death`, `gameover`. `--kinds=karpuz,kasa` belirli tehlikeleri zorlar, `--god` oyuncuyu ölümsüz yapar. `--headless` olmadan çalıştırınca ekran görüntüsü kullanıcı veri klasörüne kaydedilir (`--position -6000,-6000` pencereyi ekran dışında açar).
+`--shot=` için şu değerler kullanılabilir: `stage0`–`stage10`, `title`, `charm`, `album`, `wardrobe`, `pause`, `settings`, `controls`, `ending`, `death`, `gameover`. `--kinds=karpuz,kasa` belirli tehlikeleri zorlar, `--god` oyuncuyu ölümsüz yapar. `--headless` olmadan çalıştırınca ekran görüntüsü kullanıcı veri klasörüne kaydedilir (`--position -6000,-6000` pencereyi ekran dışında açar).

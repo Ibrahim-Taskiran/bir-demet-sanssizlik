@@ -31,11 +31,11 @@ func _ready() -> void:
 		box.position = Vector2(820, 640)
 	ui.add_child(box)
 	retry_btn = Button.new()
-	retry_btn.text = "Baştan Başla  [R]" if Game.game_over else "Tekrar Dene  [R]"
+	retry_btn.text = ("Baştan Başla  [%s]" if Game.game_over else "Tekrar Dene  [%s]") % Game.label("restart")
 	retry_btn.pressed.connect(_retry)
 	box.add_child(retry_btn)
 	menu_btn = Button.new()
-	menu_btn.text = "Ana Menü  [Esc]"
+	menu_btn.text = "Ana Menü  [%s]" % Game.label("back")
 	menu_btn.pressed.connect(Game.goto_title)
 	box.add_child(menu_btn)
 	retry_btn.disabled = true

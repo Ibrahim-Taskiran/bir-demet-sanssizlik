@@ -41,9 +41,15 @@ func _ready() -> void:
 	_slider(box, "Efektler", "sfx")
 	_toggle(box, "Tam ekran  (F11)", "fullscreen")
 	_toggle(box, "Ekran sarsıntısı", "shake")
+	_toggle(box, "Kol titreşimi", "rumble")
+
+	var ctl := Button.new()
+	ctl.text = "Kontroller (klavye ve kol)"
+	ctl.pressed.connect(_controls)
+	box.add_child(ctl)
 
 	var close := Button.new()
-	close.text = "Tamam  [Esc]"
+	close.text = "Tamam  [%s]" % Game.label("back")
 	close.pressed.connect(_close)
 	box.add_child(close)
 
@@ -97,8 +103,20 @@ func _toggle(parent: Node, label: String, key: String) -> void:
 		Game.fullscreen_changed.connect(func(on: bool): b.set_pressed_no_signal(on))
 
 
+func _controls() -> void:
+	Sfx.play("select")
+	visible = false
+	var c: CanvasLayer = load("res://scripts/controls.gd").new()
+	c.closed.connect(func():
+		visible = true
+		first.grab_focus())
+	add_sibling(c)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("back"):
+	if not visible:
+		return
+	if event.is_action_pressed("back") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close()
 

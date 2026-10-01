@@ -28,7 +28,7 @@ func _ready() -> void:
 	box = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	ui.add_child(box)
-	resume_btn = _btn("Devam Et  [Esc]", _resume)
+	resume_btn = _btn("Devam Et  [%s]" % Game.label("back"), _resume)
 	_btn("Bölümü Yeniden Başlat", _restart)
 	_btn("Ayarlar", _settings)
 	menu_btn = _btn("Ana Menü", _menu)
@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if in_settings:
 		return
-	if event.is_action_pressed("back"):
+	if event.is_action_pressed("back") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_resume()
 

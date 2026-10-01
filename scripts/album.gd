@@ -27,7 +27,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("back"):
+	if event.is_action_pressed("back") or event.is_action_pressed("ui_cancel"):
 		Game.goto_title()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -36,7 +36,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			target -= 90.0
 	elif event.is_action_pressed("duck"):
 		target += 140.0
-	elif event.is_action_pressed("jump") and not event.is_action_pressed("confirm"):
+	elif event.is_action_pressed("ui_up") or (event.is_action_pressed("jump") and not event.is_action_pressed("confirm")):
 		target -= 140.0
 
 

@@ -105,4 +105,7 @@ func _draw() -> void:
 	var md: Dictionary = Game.MODES[mode_hint]
 	Art.text(self, Vector2(0, 630), "%s: %s" % [md["n"], md["d"]], 17, Color(Art.INK, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
 	Art.text(self, Vector2(0, 664), stats, 18, Color(Art.INK, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1280)
-	Art.text(self, Vector2(0, 694), "← →  yürü     Boşluk  zıpla     ↓  eğil     R  tekrar dene     Esc  duraklat     F11  tam ekran", 17, Color(Art.INK, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	var help := "%s %s  yürü     %s  zıpla     %s  eğil     %s  tekrar dene     %s  duraklat" % [Game.label("left"), Game.label("right"), Game.label("jump"), Game.label("duck"), Game.label("restart"), Game.label("back")]
+	if not Game.using_pad:
+		help += "     F11  tam ekran"
+	Art.text(self, Vector2(0, 694), help, 17, Color(Art.INK, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 1280)

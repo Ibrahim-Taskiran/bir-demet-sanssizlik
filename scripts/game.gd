@@ -205,8 +205,8 @@ const SUITS := {"lacivert": "Lacivert Takım", "bordo": "Bordo Kadife Takım", "
 
 # Öğretici ipuçları: her biri kayıt boyunca bir kez gösterilir.
 const TIPS := {
-	"move": "← → ile yürü, Boşluk ile zıpla. Zıplama tuşunu uzun basarsan daha yükseğe çıkarsın.",
-	"duck": "Kafa hizasında bir şey geliyor! ↓ (S) ile eğil.",
+	"move": "{left} {right} ile yürü, {jump} ile zıpla. Zıplama tuşunu uzun basarsan daha yükseğe çıkarsın.",
+	"duck": "Kafa hizasında bir şey geliyor! {duck} ile eğil.",
 	"falling": "Yerde büyüyen gölge = yukarıdan bir şey düşüyor. Gölgeden uzak dur!",
 	"warn": "Ekran kenarındaki ünlem: o yönden bir şey geliyor.",
 	"pit": "Rögar kapağı ya da çukur: üstünden zıpla.",
@@ -264,7 +264,7 @@ var last_stage_record := false
 var last_run_record := false
 
 # Ayarlar (ayrı dosyada)
-var settings := {"music": 0.8, "sfx": 0.9, "fullscreen": false, "shake": true}
+var settings := {"music": 0.8, "sfx": 0.9, "fullscreen": false, "shake": true, "rumble": true, "binds": {}}
 
 # Hata ayıklama
 var debug_auto := false
@@ -290,31 +290,219 @@ func _ready() -> void:
 	fl.add_child(fade)
 
 
+# ---------------------------------------------------------------- kontroller
+
+## Ayarlardan değiştirilebilen eylemler: iki klavye tuşu + bir kol düğmesi.
+const BINDABLE := ["left", "right", "jump", "duck", "restart", "back"]
+const ACTION_NAMES := {"left": "Sola yürü", "right": "Sağa yürü", "jump": "Zıpla", "duck": "Eğil",
+	"restart": "Tekrar dene", "back": "Duraklat / Geri"}
+const DEFAULT_BINDS := {
+	"left": {"keys": [KEY_A, KEY_LEFT], "pad": JOY_BUTTON_DPAD_LEFT},
+	"right": {"keys": [KEY_D, KEY_RIGHT], "pad": JOY_BUTTON_DPAD_RIGHT},
+	"jump": {"keys": [KEY_SPACE, KEY_W], "pad": JOY_BUTTON_A},
+	"duck": {"keys": [KEY_S, KEY_DOWN], "pad": JOY_BUTTON_DPAD_DOWN},
+	"restart": {"keys": [KEY_R, KEY_NONE], "pad": JOY_BUTTON_Y},
+	"back": {"keys": [KEY_ESCAPE, KEY_NONE], "pad": JOY_BUTTON_START},
+}
+const STICK_DEADZONE := 0.35
+
+var binds := {}
+## Son kullanılan giriş aygıtı kol mu? Ekrandaki tuş ipuçları buna göre değişir.
+var using_pad := false
+
+
 func _setup_input() -> void:
-	var map := {
-		"left": [KEY_A, KEY_LEFT],
-		"right": [KEY_D, KEY_RIGHT],
-		"jump": [KEY_SPACE, KEY_W, KEY_UP],
-		"duck": [KEY_S, KEY_DOWN],
+	binds = DEFAULT_BINDS.duplicate(true)
+	# değiştirilemeyen eylemler
+	var fixed := {
 		"confirm": [KEY_ENTER, KEY_KP_ENTER],
-		"restart": [KEY_R],
-		"back": [KEY_ESCAPE],
 		"fullscreen": [KEY_F11],
 	}
-	for action in map:
+	for action in fixed:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
-		for k in map[action]:
+		for k in fixed[action]:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = k
 			InputMap.action_add_event(action, ev)
+	var pa := InputEventJoypadButton.new()
+	pa.button_index = JOY_BUTTON_A
+	InputMap.action_add_event("confirm", pa)
+	apply_binds()
+
+
+## binds sözlüğünü InputMap'e yazar. Sol analog çubuk ve ↑ ok her zaman çalışır.
+func apply_binds() -> void:
+	for action in BINDABLE:
+		if InputMap.has_action(action):
+			InputMap.action_erase_events(action)
+		else:
+			InputMap.add_action(action)
+		InputMap.action_set_deadzone(action, STICK_DEADZONE)
+		var b: Dictionary = binds[action]
+		for k in b["keys"]:
+			if int(k) != KEY_NONE:
+				var ev := InputEventKey.new()
+				ev.physical_keycode = int(k)
+				InputMap.action_add_event(action, ev)
+		if int(b["pad"]) >= 0:
+			var jb := InputEventJoypadButton.new()
+			jb.button_index = int(b["pad"])
+			InputMap.action_add_event(action, jb)
+	# sabit yedekler: analog çubuk, ↑ ile zıplama, Esc ve Options her zaman geri/duraklat
+	_add_axis("left", JOY_AXIS_LEFT_X, -1.0)
+	_add_axis("right", JOY_AXIS_LEFT_X, 1.0)
+	_add_axis("duck", JOY_AXIS_LEFT_Y, 1.0)
+	_ensure_key("jump", KEY_UP)
+	_ensure_key("back", KEY_ESCAPE)
+	var st := InputEventJoypadButton.new()
+	st.button_index = JOY_BUTTON_START
+	if not InputMap.action_has_event("back", st):
+		InputMap.action_add_event("back", st)
+
+
+func _add_axis(action: String, axis: JoyAxis, dir: float) -> void:
+	var m := InputEventJoypadMotion.new()
+	m.axis = axis
+	m.axis_value = dir
+	InputMap.action_add_event(action, m)
+
+
+func _ensure_key(action: String, k: Key) -> void:
+	for a in BINDABLE:
+		for kk in binds[a]["keys"]:
+			if int(kk) == k and a != action:
+				return
+	var ev := InputEventKey.new()
+	ev.physical_keycode = k
+	if not InputMap.action_has_event(action, ev):
+		InputMap.action_add_event(action, ev)
+
+
+## Bir tuşu/düğmeyi eyleme atar. Başka eylemde kullanılıyorsa iki eylem yer değiştirir.
+func rebind(action: String, slot: String, code: int) -> void:
+	var old: int
+	if slot == "pad":
+		old = int(binds[action]["pad"])
+		for a in BINDABLE:
+			if a != action and int(binds[a]["pad"]) == code:
+				binds[a]["pad"] = old
+		binds[action]["pad"] = code
+	else:
+		var i := int(slot)
+		old = int(binds[action]["keys"][i])
+		for a in BINDABLE:
+			for j in 2:
+				if (a != action or j != i) and int(binds[a]["keys"][j]) == code:
+					binds[a]["keys"][j] = old
+		binds[action]["keys"][i] = code
+	apply_binds()
+	settings["binds"] = binds
+	save_settings()
+
+
+func reset_binds() -> void:
+	binds = DEFAULT_BINDS.duplicate(true)
+	apply_binds()
+	settings["binds"] = binds
+	save_settings()
+
+
+func _load_binds(data) -> void:
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	for a in BINDABLE:
+		var b = data.get(a)
+		if typeof(b) != TYPE_DICTIONARY:
+			continue
+		var keys = b.get("keys", [])
+		if typeof(keys) == TYPE_ARRAY and keys.size() == 2:
+			binds[a]["keys"] = [int(keys[0]), int(keys[1])]
+		if b.has("pad"):
+			binds[a]["pad"] = int(b["pad"])
+	apply_binds()
+
+
+func key_name(code: int) -> String:
+	if code == KEY_NONE:
+		return "—"
+	match code:
+		KEY_SPACE: return "Boşluk"
+		KEY_LEFT: return "←"
+		KEY_RIGHT: return "→"
+		KEY_UP: return "↑"
+		KEY_DOWN: return "↓"
+		KEY_ESCAPE: return "Esc"
+		KEY_ENTER: return "Enter"
+		KEY_SHIFT: return "Shift"
+		KEY_CTRL: return "Ctrl"
+		KEY_ALT: return "Alt"
+		KEY_TAB: return "Tab"
+		KEY_BACKSPACE: return "Geri Sil"
+	return OS.get_keycode_string(code)
+
+
+## PlayStation kolu ise ✕ ○ □ △ adları, değilse Xbox adları.
+func pad_name(button: int) -> String:
+	if button < 0:
+		return "—"
+	var ps := true
+	var pads := Input.get_connected_joypads()
+	if not pads.is_empty():
+		var n := Input.get_joy_name(pads[0]).to_lower()
+		ps = n.contains("ps") or n.contains("dualsense") or n.contains("playstation") or n.contains("sony") or n.contains("dualshock")
+	match button:
+		JOY_BUTTON_A: return "✕" if ps else "A"
+		JOY_BUTTON_B: return "○" if ps else "B"
+		JOY_BUTTON_X: return "□" if ps else "X"
+		JOY_BUTTON_Y: return "△" if ps else "Y"
+		JOY_BUTTON_BACK: return "Create" if ps else "View"
+		JOY_BUTTON_GUIDE: return "PS" if ps else "Xbox"
+		JOY_BUTTON_START: return "Options" if ps else "Menu"
+		JOY_BUTTON_LEFT_STICK: return "L3" if ps else "LS"
+		JOY_BUTTON_RIGHT_STICK: return "R3" if ps else "RS"
+		JOY_BUTTON_LEFT_SHOULDER: return "L1" if ps else "LB"
+		JOY_BUTTON_RIGHT_SHOULDER: return "R1" if ps else "RB"
+		JOY_BUTTON_DPAD_UP: return "Yön ↑"
+		JOY_BUTTON_DPAD_DOWN: return "Yön ↓"
+		JOY_BUTTON_DPAD_LEFT: return "Yön ←"
+		JOY_BUTTON_DPAD_RIGHT: return "Yön →"
+		JOY_BUTTON_MISC1: return "Mikrofon"
+		JOY_BUTTON_TOUCHPAD: return "Dokunmatik"
+	return "Düğme %d" % button
+
+
+## Ekranda gösterilecek tuş adı: son kullanılan aygıta göre.
+func label(action: String) -> String:
+	if action == "confirm":
+		return pad_name(JOY_BUTTON_A) if using_pad else "Enter"
+	if not binds.has(action):
+		return ""
+	if using_pad:
+		return pad_name(int(binds[action]["pad"]))
+	var k := int(binds[action]["keys"][0])
+	if k == KEY_NONE:
+		k = int(binds[action]["keys"][1])
+	return key_name(k)
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		using_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		using_pad = false
 	if event.is_action_pressed("fullscreen"):
 		set_setting("fullscreen", not bool(settings["fullscreen"]))
 		save_settings()
 		get_viewport().set_input_as_handled()
+
+
+## Kol titreşimi (ayarlardan kapatılabilir).
+func rumble(weak: float, strong: float, dur: float) -> void:
+	if not settings["rumble"]:
+		return
+	for d in Input.get_connected_joypads():
+		Input.start_joy_vibration(d, clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), dur)
 
 
 func _setup_fonts() -> void:
@@ -411,6 +599,7 @@ func load_settings() -> void:
 				for k in settings:
 					if data.has(k) and typeof(data[k]) == typeof(settings[k]):
 						settings[k] = data[k]
+				_load_binds(data.get("binds"))
 	for k in settings:
 		_apply_setting(k)
 
@@ -617,6 +806,13 @@ func has_bouquet() -> bool:
 	return stage_index > stage_pos("cicekci")
 
 
+## {jump} gibi yer tutucuları güncel tuş adlarıyla doldurur.
+func fill_keys(text: String) -> String:
+	for a in BINDABLE:
+		text = text.replace("{%s}" % a, label(a))
+	return text
+
+
 func is_unlocked(id: String) -> bool:
 	for u in UNLOCKS:
 		if u["id"] == id:
@@ -696,6 +892,9 @@ func _do_shot() -> void:
 	elif what == "settings":
 		goto_title()
 		open_settings(current)
+	elif what == "controls":
+		goto_title()
+		current.add_child(load("res://scripts/controls.gd").new())
 	elif what == "death" or what == "gameover":
 		stage_index = 2
 		lives = 1 if what == "gameover" else 3

@@ -134,4 +134,4 @@ func _draw() -> void:
 	Art.text(self, Vector2(0, 590), inv_text, 20, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 1280)
 	var life_text := "Tek can modundasın. Hata yok." if Game.mode == "tek" else "Bölüm bonusu: +%d can  ·  Canın: %d/%d" % [2 if Game.has_charm("para") else 1, Game.lives, Game.MAX_LIVES]
 	Art.text(self, Vector2(0, 620), life_text, 20, Color("ff9ec4"), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
-	Art.text(self, Vector2(0, 660), "Bu turda %d kez öldün.  ←/→ seç · Enter al · ya da tıkla" % Game.run_deaths, 18, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	Art.text(self, Vector2(0, 660), "Bu turda %d kez öldün.  %s/%s seç · %s al · ya da tıkla" % [Game.run_deaths, Game.label("left"), Game.label("right"), Game.label("confirm")], 18, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 1280)

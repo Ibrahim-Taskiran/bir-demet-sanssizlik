@@ -270,7 +270,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		pause()
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
+	if (event is InputEventKey or event is InputEventJoypadButton) and event.pressed and not event.is_echo():
 		if sleeping and sleep_t > 0.4 and not dead:
 			_wake()
 			get_viewport().set_input_as_handled()
@@ -295,7 +295,7 @@ func _update_sleep(delta: float) -> void:
 	if alarm_t <= 0.0 and sleep_t > 0.8:
 		alarm_t = 1.1
 		Sfx.play("alarm", -4.0)
-	hud.prompt = "Kalkmak için bir tuşa bas"
+	hud.prompt = "Kalkmak için bir düğmeye bas" if Game.using_pad else "Kalkmak için bir tuşa bas"
 	if sleep_stage == 0 and sleep_t > 4.5:
 		sleep_stage = 1
 		say(player.position + Vector2(0, -40), "Beş dakika daha...", 2.6)
@@ -316,7 +316,7 @@ func tip(id: String) -> void:
 		return
 	Game.tips_seen[id] = true
 	Game.save()
-	hud.show_tip(Game.TIPS[id])
+	hud.show_tip(Game.fill_keys(Game.TIPS[id]))
 	if id in ["duck", "falling"]:
 		Engine.time_scale = 0.4
 		var tw := create_tween()
@@ -330,6 +330,8 @@ func tip(id: String) -> void:
 # ------------------------------------------------------------ efekt yardımcıları
 
 func shake_cam(amount: float) -> void:
+	if amount >= 8.0 and not dead:
+		Game.rumble(clampf(amount / 30.0, 0.0, 1.0), clampf(amount / 40.0, 0.0, 0.6), 0.18)
 	if not Game.settings["shake"]:
 		amount *= 0.15
 	shake = maxf(shake, amount)
@@ -511,9 +513,11 @@ func hit_player(id: String, style: String = "squash", data: Dictionary = {}) -> 
 		_flash(Color.WHITE, 0.35, 0.25)
 		float_text(player.position + Vector2(0, -150), "%s seni kurtardı!" % Game.CHARMS[used]["n"], Art.YELLOW)
 		Sfx.play("chime")
+		Game.rumble(0.5, 0.2, 0.2)
 		return false
 	player.die(style, data)
 	_death_fx(style)
+	Game.rumble(0.6, 1.0, 0.45)
 	_on_death(id)
 	return true
 

@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("back"):
+	if event.is_action_pressed("back") or event.is_action_pressed("ui_cancel"):
 		Game.goto_title()
 		return
 	var n := _options(ROWS[row]).size()
@@ -66,11 +66,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("right"):
 		col = (col + 1) % n
 		Sfx.play("select")
-	elif event.is_action_pressed("duck") or (event.is_action_pressed("jump") and event is InputEventKey and event.physical_keycode != KEY_SPACE):
+	elif event.is_action_pressed("duck") or event.is_action_pressed("ui_up"):
 		row = (row + 1) % ROWS.size()
 		col = clampi(col, 0, _options(ROWS[row]).size() - 1)
 		Sfx.play("select")
-	elif event.is_action_pressed("confirm") or (event is InputEventKey and event.pressed and event.physical_keycode == KEY_SPACE):
+	elif event.is_action_pressed("confirm") or event.is_action_pressed("jump"):
 		_pick()
 
 
@@ -154,4 +154,4 @@ func _draw() -> void:
 			Art.text(self, Vector2(x + 22, 660), "?", 26, Color(1, 1, 1, 0.3), HORIZONTAL_ALIGNMENT_CENTER, 24, true)
 			Art.text(self, Vector2(x + 66, 656), "%d farklı ölümde açılır" % int(u["need"]), 16, Color(1, 1, 1, 0.5))
 		x += w + 20.0
-	Art.text(self, Vector2(0, 714), "←/→ seç · ↓ satır değiştir · Enter giy · Esc geri", 14, Color(1, 1, 1, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	Art.text(self, Vector2(0, 714), "%s/%s seç · %s satır değiştir · %s giy · %s geri" % [Game.label("left"), Game.label("right"), Game.label("duck"), Game.label("confirm"), Game.label("back")], 14, Color(1, 1, 1, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 1280)
