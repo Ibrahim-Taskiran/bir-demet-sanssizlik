@@ -247,6 +247,9 @@ const TIPS := {
 	"lift": "Hareketli platforma bin, yukarıdaki çıkıntıya atla.",
 	"gap": "Çukura düşersen geri tırmanırsın ama zaman kaybedersin.",
 	"stomp": "Koşan hayvanların ve insanların kafasına zıplayıp basabilirsin!",
+	"stealth": "Lazerler yanıp söner: kapalıyken geç. Görevlinin fenerine yakalanma, vitrin arkasında {duck} ile saklan.",
+	"flowers": "Sevgilin papatya sever: çiçekçiye varmadan en az 5 papatya topla.",
+	"boss": "Evren'e karşı: beliren nazar boncuğunu kap! Üç boncuk onu yener.",
 	"charm": "Tılsımlar seni bir kez kurtarır. Üstte hangilerinin sende olduğu yazar.",
 }
 

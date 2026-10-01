@@ -70,6 +70,11 @@ var floors: Array = []
 var top_y := GROUND
 var room_marks: Array = []
 var clovers_got := 0
+var flowers_got := 0
+var florist_wait := 0.0
+var chase: Node2D
+var stealth: Node2D
+var boss: Node2D
 
 var finishing := false
 var dead := false
@@ -133,12 +138,29 @@ func _layout() -> void:
 		x += h.seg_w + 240.0
 		if theme_id == "apartman":
 			continue
+		if theme_id == "cicekci":
+			geo.flower(Vector2(h.position.x + h.seg_w * 0.5, GROUND - 150.0))
 		if not rooms.is_empty() and Game.force_kinds.is_empty():
 			var rk: String = rooms[i % rooms.size()]
 			room_marks.append({"x": x, "kind": rk})
 			var rw := geo.room(rk, x, i in clover_rooms)
 			avoid.append(Vector2(x, x + rw))
+			if theme_id == "cicekci":
+				geo.flower(Vector2(x + 60.0, GROUND - 170.0))
 			x += rw
+	if theme_id == "kopru" and Game.force_kinds.is_empty():
+		room_marks.append({"x": x, "kind": "bascule"})
+		x += geo.room("bascule", x, false) + 60.0
+	if theme_id == "kuyumcu":
+		stealth = load("res://scripts/stealth.gd").new()
+		stealth.position = Vector2(x + 60.0, GROUND)
+		avoid.append(Vector2(x, x + 1600.0))
+		x += 1660.0
+	if theme_id == "son":
+		boss = load("res://scripts/boss.gd").new()
+		boss.position = Vector2(x + 80.0, GROUND)
+		avoid.append(Vector2(x, x + 1400.0))
+		x += 1420.0
 	if theme_id == "apartman":
 		# her katın kütlesi ve kalan yonca yerleri
 		for fi in floors.size():
@@ -199,6 +221,20 @@ func _build() -> void:
 	props.draw.connect(_draw_props)
 	geo.z_index = -1
 	add_child(geo)
+	if stealth:
+		stealth.stage = self
+		stealth.z_index = 2
+		add_child(stealth)
+	if boss:
+		boss.stage = self
+		boss.z_index = 3
+		add_child(boss)
+		boss.setup_arena()
+	if theme_id == "magaza":
+		chase = load("res://scripts/chase.gd").new()
+		chase.stage = self
+		chase.z_index = 6
+		chase.stop_x = cabin_x - 200.0
 
 	world = Node2D.new()
 	add_child(world)
@@ -222,6 +258,8 @@ func _build() -> void:
 		player.position = Vector2(175, 518)
 	else:
 		player.position = Vector2(140, GROUND)
+	if chase:
+		add_child(chase)
 	player.bouquet = Game.has_bouquet()
 	player.outfit = "suit" if Game.has_suit() else "pijama"
 	for h in hazards:
@@ -299,8 +337,17 @@ func _process(delta: float) -> void:
 				var tip_id: String = {"tunnel": "tunnel", "wall": "wall", "bounce": "bounce", "lift": "lift", "gap": "gap"}.get(rm["kind"], "")
 				if tip_id != "":
 					tip(tip_id)
-		if counter_x > 0.0 and not florist_done and player.position.x > counter_x - 60.0:
-			_florist()
+		florist_wait = maxf(0.0, florist_wait - delta)
+		if theme_id == "cicekci" and flowers_got == 0 and player.position.x > 300.0:
+			tip("flowers")
+		if counter_x > 0.0 and not florist_done and player.position.x > counter_x - 60.0 and florist_wait <= 0.0:
+			if theme_id == "cicekci" and flowers_got < 5:
+				florist_wait = 2.0
+				player.vel.x = -420.0
+				say(florist.position + Vector2(0, -130), "Papatya getir, buketi ben yapayım! %d/5" % flowers_got, 1.8)
+				Sfx.play("ouch", -8.0)
+			else:
+				_florist()
 		if girl_x > 0.0:
 			if player.position.x > girl_x - 150.0:
 				_reach_girl()
@@ -376,6 +423,15 @@ func _cam_y() -> float:
 	if floors.is_empty():
 		return 360.0
 	return clampf(player.position.y - 230.0, top_y - 380.0, 360.0)
+
+
+func flower_taken(p: Vector2) -> void:
+	flowers_got += 1
+	Sfx.play("pickup")
+	burst(p, "star", 8, Color.WHITE)
+	float_text(p + Vector2(0, -40), "Papatya %d/5" % flowers_got, Color.WHITE)
+	if flowers_got == 1:
+		tip("flowers")
 
 
 func clover_taken(p: Vector2) -> void:

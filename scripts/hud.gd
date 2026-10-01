@@ -69,6 +69,11 @@ func _draw() -> void:
 		var got := i < stage.clovers_got
 		Art.circle(self, cc, 9, Color(0.25, 0.68, 0.37, 1.0 if got else 0.25))
 		Art.circle(self, cc + Vector2(-4, -3), 4, Color(0.6, 0.9, 0.6, 1.0 if got else 0.2))
+	if stage.theme_id == "cicekci" and not stage.florist_done:
+		Art.rrect(self, Rect2(16, 104, 150, 34), 10, Color(0.1, 0.07, 0.15, 0.55))
+		Art.circle(self, Vector2(36, 121), 9, Color.WHITE)
+		Art.circle(self, Vector2(36, 121), 4, Color("ffd35a"))
+		Art.text(self, Vector2(54, 129), "Papatya %d/5" % stage.flowers_got, 17, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	if Game.modifier != "":
 		Art.text(self, Vector2(0, 140), Game.MODIFIERS[Game.modifier]["n"], 15, Color("ffb070"), HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 4, Art.INK)
 

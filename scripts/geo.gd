@@ -11,6 +11,7 @@ var theme_id := ""
 var blocks: Array = []
 var pits: Array = []
 var clovers: Array = []
+var flowers: Array = []
 var tt := 0.0
 var rng := RandomNumberGenerator.new()
 
@@ -72,9 +73,9 @@ func bounce(x: float, w: float) -> Dictionary:
 	return b
 
 
-func mover(a: Vector2, b: Vector2, w: float, period: float) -> Dictionary:
-	var d := {"r": Rect2(a, Vector2(w, 16)), "type": "oneway", "skin": skin("plat"),
-		"mv": {"a": a, "b": b, "period": period, "t": rng.randf() * period}}
+func mover(a: Vector2, b: Vector2, w: float, period: float, t0: float = -1.0, sk: String = "") -> Dictionary:
+	var d := {"r": Rect2(a, Vector2(w, 16)), "type": "oneway", "skin": sk if sk != "" else skin("plat"),
+		"mv": {"a": a, "b": b, "period": period, "t": t0 if t0 >= 0.0 else rng.randf() * period}}
 	blocks.append(d)
 	return d
 
@@ -86,6 +87,10 @@ func pit(x0: float, x1: float) -> void:
 
 func clover(p: Vector2) -> void:
 	clovers.append({"p": p, "taken": false})
+
+
+func flower(p: Vector2) -> void:
+	flowers.append({"p": p, "taken": false})
 
 
 # ------------------------------------------------------------ odalar
@@ -134,6 +139,15 @@ func room(kind: String, x0: float, with_clover: bool) -> float:
 			if with_clover:
 				clover(Vector2(x0 + 285, G - 400))
 			return 620.0
+		"bascule":
+			# açılan köprü: iki yarı sırayla kalkar, altında tekne gidip gelir
+			pit(x0 + 100, x0 + 700)
+			mover(Vector2(x0 + 100, G - 14), Vector2(x0 + 100, G - 250), 300, 4.4, 0.0, "metal")
+			mover(Vector2(x0 + 400, G - 14), Vector2(x0 + 400, G - 250), 300, 4.4, 2.2, "metal")
+			mover(Vector2(x0 + 130, G - 20), Vector2(x0 + 560, G - 20), 110, 6.0, 1.0, "boat")
+			if with_clover:
+				clover(Vector2(x0 + 400, G - 330))
+			return 800.0
 		"lift":
 			# dikey hareketli platform ve yüksek çıkıntı
 			mover(Vector2(x0 + 160, G - 40), Vector2(x0 + 160, G - 290), 120, 3.6)
@@ -196,6 +210,10 @@ func _physics_process(delta: float) -> void:
 			if not c["taken"] and hb.grow(6).has_point(c["p"]):
 				c["taken"] = true
 				stage.clover_taken(c["p"])
+		for fl in flowers:
+			if not fl["taken"] and hb.grow(8).has_point(fl["p"]):
+				fl["taken"] = true
+				stage.flower_taken(fl["p"])
 	queue_redraw()
 
 
@@ -226,6 +244,9 @@ func _draw() -> void:
 	for c in clovers:
 		if not c["taken"]:
 			_draw_clover(c["p"] + Vector2(0, sin(tt * 3.0 + c["p"].x) * 4.0))
+	for fl in flowers:
+		if not fl["taken"]:
+			_draw_daisy(fl["p"] + Vector2(0, sin(tt * 2.5 + fl["p"].x) * 3.0))
 
 
 func _shade(r: Rect2, col: Color, rad: float = 6.0) -> void:
@@ -417,3 +438,12 @@ func _draw_clover(p: Vector2) -> void:
 		Art.circle(self, lp + Vector2(cos(a - 0.5), sin(a - 0.5)) * 3.0, 6.5, Color("3fae5f"))
 	Art.circle(self, p, 3, Color("9fe0a8"))
 	Art.sparkle(self, p + Vector2(10, -12), 4.0 + 2.0 * sin(tt * 6.0), Color(1, 1, 1, 0.9))
+
+
+func _draw_daisy(p: Vector2) -> void:
+	Art.circle(self, p, 22, Color(1, 1, 1, 0.15 + 0.08 * sin(tt * 4.0)))
+	draw_line(p + Vector2(0, 6), p + Vector2(-2, 24), Color("4f8a3a"), 3.0)
+	for i in 8:
+		var a := i * TAU / 8.0 + tt * 0.5
+		Art.ellipse(self, p + Vector2(cos(a), sin(a)) * 8.0, 6, 6, Color.WHITE)
+	Art.circle(self, p, 5.5, Color("ffd35a"))
