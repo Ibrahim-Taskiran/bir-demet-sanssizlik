@@ -3,6 +3,9 @@ extends CanvasLayer
 
 var death_id := ""
 var is_new := false
+## Daha önce görülmüş ölüm: alt kısımda küçük kart, hemen tekrar.
+var compact := false
+var ready_t := 0.9
 var t := 0.0
 var canvas: Node2D
 var retry_btn: Button
@@ -23,6 +26,9 @@ func _ready() -> void:
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override("separation", 18)
 	box.position = Vector2(540 if Game.game_over else 560, 630)
+	if compact:
+		ready_t = 0.2
+		box.position = Vector2(820, 640)
 	ui.add_child(box)
 	retry_btn = Button.new()
 	retry_btn.text = "Baştan Başla  [R]" if Game.game_over else "Tekrar Dene  [R]"
@@ -38,7 +44,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	t += delta
-	if t > 0.9 and retry_btn.disabled:
+	if t > ready_t and retry_btn.disabled:
 		retry_btn.disabled = false
 		menu_btn.disabled = false
 		retry_btn.grab_focus()
@@ -46,7 +52,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if t < 0.9:
+	if t < ready_t:
 		return
 	if event.is_action_pressed("restart"):
 		_retry()
@@ -63,6 +69,9 @@ func _retry() -> void:
 
 
 func _on_draw() -> void:
+	if compact:
+		_draw_compact()
+		return
 	var c := canvas
 	var a := clampf(t * 3.0, 0.0, 1.0)
 	c.draw_rect(Rect2(0, 0, 1280, 720), Color(0.07, 0.04, 0.11, 0.78 * a))
@@ -124,3 +133,20 @@ func _on_draw() -> void:
 			Art.text(c, Vector2(x, ly - 10), "Kalan can:", 20, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 			for i in Game.MAX_LIVES:
 				Art.heart(c, Vector2(x + 140 + i * 30, ly - 18), 10, Color("e2445c") if i < Game.lives else Color(1, 1, 1, 0.15))
+
+
+func _draw_compact() -> void:
+	var c := canvas
+	var d: Dictionary = Game.DEATHS[death_id]
+	var a := clampf(t * 5.0, 0.0, 1.0)
+	var slide := (1.0 - a) * 60.0
+	c.draw_rect(Rect2(0, 0, 1280, 720), Color(0.07, 0.04, 0.11, 0.35 * a))
+	Art.rrect(c, Rect2(40, 540 + slide, 1200, 160), 22, Color(0.1, 0.07, 0.15, 0.88 * a))
+	Art.skull(c, Vector2(92, 600 + slide), 22, Color(Art.CREAM, a))
+	Art.text(c, Vector2(134, 598 + slide), d["t"], 34, Color(Art.YELLOW, a), HORIZONTAL_ALIGNMENT_LEFT, -1, true, 6, Art.INK)
+	var tw := Art.text_width(d["t"], 34, true)
+	Art.text(c, Vector2(146 + tw, 596 + slide), "×%d" % int(Game.album.get(death_id, 0)), 22, Color(1, 1, 1, 0.6 * a), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	Art.mtext(c, Vector2(134, 636 + slide), "İpucu: " + d["h"], 19, Color(0.62, 0.85, 1.0, a), 640)
+	Art.text(c, Vector2(820, 600 + slide), "Kalan can:", 18, Color(1, 1, 1, 0.8 * a), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	for i in Game.MAX_LIVES:
+		Art.heart(c, Vector2(950 + i * 28, 592 + slide), 9, Color("e2445c") if i < Game.lives else Color(1, 1, 1, 0.15))

@@ -59,6 +59,7 @@ var avoid: Array = []
 
 var finishing := false
 var dead := false
+var dead_at := 0
 var sleeping := false
 var sleep_t := 0.0
 var sleep_stage := 0
@@ -232,6 +233,12 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# hızlı tekrar: ölüm anından kısa süre sonra R ile beklemeden yeniden başla
+	if dead and not Game.game_over and event.is_action_pressed("restart") and Time.get_ticks_msec() - dead_at > 300:
+		get_viewport().set_input_as_handled()
+		Sfx.play("select")
+		Game.retry_stage()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if sleeping and sleep_t > 0.4 and not dead:
 			_wake()
@@ -390,17 +397,20 @@ func hit_player(id: String, style: String = "squash", data: Dictionary = {}) -> 
 
 func _on_death(id: String) -> void:
 	dead = true
+	dead_at = Time.get_ticks_msec()
 	hud.prompt = ""
 	hud.banner_t = 999.0
 	var is_new := Game.register_death(id)
 	Sfx.play("scratch")
 	Sfx.duck(true)
+	# daha önce görülmüş ölüm: kısa yavaşlama ve küçük kart
+	var quick := not is_new and not Game.game_over
 	Engine.time_scale = 0.03
 	var tw := create_tween()
 	tw.set_ignore_time_scale(true)
 	tw.tween_interval(0.09)
 	tw.tween_callback(func(): Engine.time_scale = 0.3)
-	tw.tween_property(cam, "zoom", Vector2(1.35, 1.35), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(cam, "zoom", Vector2(1.35, 1.35), 0.3 if quick else 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var pt := create_tween()
 	pt.set_ignore_time_scale(true)
 	pt.set_parallel(true)
@@ -408,8 +418,8 @@ func _on_death(id: String) -> void:
 	pt.tween_method(func(v: float): post_param("vignette", v), 0.3, 0.6, 0.9)
 	pt.tween_method(func(v: float): post_param("aberration", v), 2.5, 0.0, 0.6)
 	tw.tween_callback(_slowmo_end)
-	tw.tween_interval(1.25)
-	tw.tween_callback(_show_death.bind(id, is_new))
+	tw.tween_interval(0.45 if quick else 1.25)
+	tw.tween_callback(_show_death.bind(id, is_new, quick))
 
 
 func _death_fx(style: String) -> void:
@@ -440,10 +450,11 @@ func _slowmo_end() -> void:
 	Sfx.play("sad", 2.0)
 
 
-func _show_death(id: String, is_new: bool) -> void:
+func _show_death(id: String, is_new: bool, quick: bool = false) -> void:
 	var ds: CanvasLayer = load("res://scripts/death_screen.gd").new()
 	ds.death_id = id
 	ds.is_new = is_new
+	ds.compact = quick
 	add_child(ds)
 
 

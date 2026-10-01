@@ -9,6 +9,7 @@ var ents: Array = []
 var triggered := false
 var dog_t := -1.0
 var hook_t := -1.0
+var throw_t := -1.0
 
 
 func configure(k: String) -> void:
@@ -151,11 +152,13 @@ func _process(delta: float) -> void:
 				Sfx.play("thump")
 				say("Kaçtı! Karpuz kaçtı!", Vector2(STALL_X + 30.0, -190.0), 1.4)
 		"domates":
-			if not triggered and p > -60.0:
+			# önce bağırır ve uyarı verir, domatesi biraz sonra atar
+			if not triggered and p > -200.0:
 				triggered = true
-				ents.append(_ent("domates", STALL_X - 30.0, -620.0, true))
-				Sfx.play("pop")
-				say("Hooop!", Vector2(STALL_X + 30.0, -190.0), 1.0)
+				throw_t = 0.6
+				warn(1)
+				Sfx.play("pop", -4.0, 0.8)
+				say("Hooop! Eğil abi!", Vector2(STALL_X + 30.0, -190.0), 1.2)
 		"yolcu":
 			if not triggered and p > -560.0:
 				triggered = true
@@ -166,13 +169,15 @@ func _process(delta: float) -> void:
 		"kosucu":
 			if not triggered and p > 40.0:
 				triggered = true
-				ents.append(_ent("kosucu", p - 760.0, 560.0, true))
+				ents.append(_ent("kosucu", p - 900.0, 520.0, true))
 				warn(-1)
 				Sfx.play("thump", -2.0, 1.3)
+				say("Pıt pıt pıt...", Vector2(p - 300.0, -140.0), 1.2)
 		"olta":
 			if not triggered and p > 10.0:
 				triggered = true
-				hook_t = 0.55
+				hook_t = 0.95
+				warn(-1)
 				say("Bak şimdi nasıl atıyorum!", Vector2(-60.0, -170.0), 1.2)
 	if hook_t > 0.0:
 		hook_t -= delta
@@ -181,6 +186,11 @@ func _process(delta: float) -> void:
 			warn(-1)
 			Sfx.play("whirr", 0.0, 1.6)
 			say("Vıııın!", Vector2(-60.0, -170.0), 1.0)
+	if throw_t > 0.0:
+		throw_t -= delta
+		if throw_t <= 0.0:
+			ents.append(_ent("domates", STALL_X - 30.0, -620.0, true))
+			Sfx.play("pop")
 	if dog_t > 0.0:
 		dog_t -= delta
 		if dog_t <= 0.0:

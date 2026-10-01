@@ -44,6 +44,11 @@ var anim_sq := Vector2.ONE
 var lean := 0.0
 var blink_t := 2.0
 var life_t := 0.0
+# affedici zıplama: kenardan sonra kısa süre (coyote) ve erken basılan tuşu hatırlama (buffer)
+const COYOTE := 0.1
+const BUFFER := 0.13
+var coyote_t := 0.0
+var buffer_t := 0.0
 
 
 func hitbox() -> Rect2:
@@ -101,7 +106,21 @@ func _physics_process(delta: float) -> void:
 	if dir != 0.0:
 		facing = signf(dir)
 
-	if want_jump and on_ground and not in_hole:
+	if on_ground:
+		coyote_t = COYOTE
+	else:
+		coyote_t = maxf(0.0, coyote_t - delta)
+	if want_jump:
+		buffer_t = BUFFER
+	else:
+		buffer_t = maxf(0.0, buffer_t - delta)
+	if in_hole and coyote_t > 0.0 and buffer_t > 0.0 and position.y < Stage.GROUND + 28.0:
+		# çukura yeni girdi: son anda zıplamaya izin ver
+		in_hole = false
+		hole = {}
+	if buffer_t > 0.0 and coyote_t > 0.0 and not in_hole:
+		buffer_t = 0.0
+		coyote_t = 0.0
 		vel.y = -720.0 * (1.12 if Game.has_charm("yay") else 1.0)
 		on_ground = false
 		anim_sq = Vector2(0.8, 1.22)
