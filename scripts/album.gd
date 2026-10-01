@@ -57,7 +57,7 @@ func _draw() -> void:
 		var i := 0
 		for id in Game.DEATHS:
 			var d: Dictionary = Game.DEATHS[id]
-			if int(d["s"]) != s:
+			if str(d["s"]) != Game.STAGES[s]["id"]:
 				continue
 			var r := Rect2(x0 + (i % COLS) * (CW + GAP), y + (i / COLS) * (CH + GAP), CW, CH)
 			_card(r, id, d)

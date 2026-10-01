@@ -1,10 +1,14 @@
 extends Hazard
 ## Üstüne koşan / uçan şeyler.
-## Yerdekiler (kedi, velet, scooter, köpek, chihuahua): zıpla. Baş hizasındakiler (güvercin, martı, frizbi): eğil.
+## Yerdekiler (kedi, velet, scooter, köpek, chihuahua, karpuz, yolcu, koşucu): zıpla.
+## Baş hizasındakiler (güvercin, martı, frizbi, domates, olta): eğil.
+
+const STALL_X := 420.0
 
 var ents: Array = []
 var triggered := false
 var dog_t := -1.0
+var hook_t := -1.0
 
 
 func configure(k: String) -> void:
@@ -12,8 +16,10 @@ func configure(k: String) -> void:
 	match k:
 		"guvercin", "marti":
 			seg_w = 440.0
-		"frizbi":
+		"frizbi", "domates", "karpuz":
 			seg_w = 540.0
+		"olta":
+			seg_w = 420.0
 		_:
 			seg_w = 380.0
 
@@ -71,6 +77,28 @@ func _ent(k: String, x: float, vx: float, active: bool) -> Dictionary:
 			e["h"] = 26.0
 			e["death"] = "cihuahua"
 			e["style"] = "trip"
+		"karpuz":
+			e["w"] = 46.0
+			e["h"] = 40.0
+			e["death"] = "karpuz"
+			e["style"] = "squash"
+		"domates":
+			e["w"] = 22.0
+			e["h"] = 20.0
+			e["y"] = -88.0
+			e["death"] = "domates"
+			e["style"] = "trip"
+		"yolcu", "kosucu":
+			e["w"] = 40.0
+			e["h"] = 80.0
+			e["death"] = k
+			e["style"] = "launch"
+		"olta":
+			e["w"] = 26.0
+			e["h"] = 14.0
+			e["y"] = -90.0
+			e["death"] = "olta"
+			e["style"] = "carried"
 	return e
 
 
@@ -116,6 +144,43 @@ func _process(delta: float) -> void:
 				ents.append(_ent("frizbi", p + 820.0, -560.0, true))
 				warn(1)
 				dog_t = 1.15
+		"karpuz":
+			if not triggered and p > -240.0:
+				triggered = true
+				ents.append(_ent("karpuz", STALL_X - 40.0, -540.0, true))
+				Sfx.play("thump")
+				say("Kaçtı! Karpuz kaçtı!", Vector2(STALL_X + 30.0, -190.0), 1.4)
+		"domates":
+			if not triggered and p > -60.0:
+				triggered = true
+				ents.append(_ent("domates", STALL_X - 30.0, -620.0, true))
+				Sfx.play("pop")
+				say("Hooop!", Vector2(STALL_X + 30.0, -190.0), 1.0)
+		"yolcu":
+			if not triggered and p > -560.0:
+				triggered = true
+				ents.append(_ent("yolcu", p + 820.0, -560.0, true))
+				warn(1)
+				Sfx.play("thump")
+				say("Tutun kapıyıı!", Vector2(p + 380.0, -170.0), 1.4)
+		"kosucu":
+			if not triggered and p > 40.0:
+				triggered = true
+				ents.append(_ent("kosucu", p - 760.0, 560.0, true))
+				warn(-1)
+				Sfx.play("thump", -2.0, 1.3)
+		"olta":
+			if not triggered and p > 10.0:
+				triggered = true
+				hook_t = 0.55
+				say("Bak şimdi nasıl atıyorum!", Vector2(-60.0, -170.0), 1.2)
+	if hook_t > 0.0:
+		hook_t -= delta
+		if hook_t <= 0.0:
+			ents.append(_ent("olta", -60.0, 700.0, true))
+			warn(-1)
+			Sfx.play("whirr", 0.0, 1.6)
+			say("Vıııın!", Vector2(-60.0, -170.0), 1.0)
 	if dog_t > 0.0:
 		dog_t -= delta
 		if dog_t <= 0.0:
@@ -151,12 +216,20 @@ func _process(delta: float) -> void:
 				e["vy"] = -200.0
 				if e["k"] in ["kedi", "kopek", "cihuahua"]:
 					say("*bisküvi kıtır*", Vector2(float(e["x"]), -80.0), 1.2)
+				elif e["k"] in ["yolcu", "kosucu"]:
+					say("Pardon!", Vector2(float(e["x"]), -120.0), 1.0)
+			elif e["k"] == "domates":
+				Sfx.play("splat")
 	queue_redraw()
 
 
 # ------------------------------------------------------------ çizim
 
 func _draw() -> void:
+	if kind == "karpuz" or kind == "domates":
+		_stall(Vector2(STALL_X, 0.0), kind)
+	elif kind == "olta":
+		_fisher(Vector2(-60.0, 0.0), triggered)
 	for e in ents:
 		var k: String = e["k"]
 		var pos := Vector2(float(e["x"]), float(e["y"]))
@@ -183,6 +256,18 @@ func _draw() -> void:
 				_dog(pos, f, et)
 			"cihuahua":
 				_chihuahua(pos, f, et, e["active"])
+			"karpuz":
+				_melon(pos, et)
+			"domates":
+				Art.circle(self, pos + Vector2(0, -10), 11, Color("e0453a"))
+				Art.circle(self, pos + Vector2(-3, -14), 3, Color(1, 1, 1, 0.4))
+				Art.poly(self, [pos + Vector2(-5, -20), pos + Vector2(5, -20), pos + Vector2(0, -24)], Color("4f8a3a"))
+			"yolcu":
+				_runner(pos, f, et, {"hair": Color("2b2233"), "shirt": Color("3c3f4a"), "pants": Color("2e3240"), "pose": "up"}, true)
+			"kosucu":
+				_runner(pos, f, et, {"hair": Color("e0b44a"), "hair_style": "cap", "shirt": Color("3fb8a0"), "pants": Color("e0453a")}, false)
+			"olta":
+				_hook(pos)
 
 
 func _legs(p: Vector2, et: float, col: Color, spread: float, h: float) -> void:
@@ -286,3 +371,71 @@ func _chihuahua(p: Vector2, f: float, et: float, active: bool) -> void:
 	Art.circle(self, p + Vector2(f * 17.0, -23), 3.5, Art.INK)
 	Art.circle(self, p + Vector2(f * 18.0, -24), 1.2, Color.WHITE)
 	draw_line(p + Vector2(-f * 13.0, -16), p + Vector2(-f * 20.0, -26 + sin(et * 30.0) * 4.0), tan, 3.0)
+
+
+func _stall(p: Vector2, k: String) -> void:
+	draw_rect(Rect2(p.x - 6, p.y - 190, 8, 190), Color("7a5232"))
+	draw_rect(Rect2(p.x + 150, p.y - 190, 8, 190), Color("7a5232"))
+	var aw := Rect2(p.x - 20, p.y - 206, 192, 26)
+	draw_rect(aw, Color("3fae5f"))
+	var sx := aw.position.x
+	while sx < aw.end.x - 12.0:
+		draw_rect(Rect2(sx, aw.position.y, 16, 26), Color.WHITE)
+		sx += 32.0
+	Art.rrect(self, Rect2(p.x - 14, p.y - 78, 180, 14), 4, Color("c48c5c"))
+	draw_rect(Rect2(p.x - 6, p.y - 64, 164, 64), Color("9b6b43"))
+	if k == "karpuz":
+		for i in 4:
+			Art.circle(self, p + Vector2(18 + i * 34, -92), 18, Color("3f8a3a"))
+			draw_arc(p + Vector2(18 + i * 34, -92), 12, -1.0, 1.0, 6, Color("2f6a2a"), 3.0)
+		Art.circle(self, p + Vector2(52, -122), 18, Color("3f8a3a"))
+		Art.text(self, p + Vector2(-6, -26), "KARPUZ ₺", 18, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_CENTER, 164, true)
+	else:
+		for i in 9:
+			Art.circle(self, p + Vector2(12 + (i % 5) * 32 + (i / 5) * 16, -86 - (i / 5) * 14), 12, Color("e0453a"))
+		Art.text(self, p + Vector2(-6, -26), "DOMATES", 18, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_CENTER, 164, true)
+	draw_set_transform(p + Vector2(110, -100), 0.0, Vector2(0.8, 0.8))
+	Art.person(self, {"facing": -1.0, "hair_style": "cap", "hair": Color("5a4a6a"), "shirt": Color("f2a33a"), "pants": Color("3c3f4a"),
+		"pose": "up" if triggered and t < 1.5 else "normal"})
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _melon(p: Vector2, et: float) -> void:
+	var c := p + Vector2(0, -20)
+	Art.circle(self, c, 20, Color("3f8a3a"))
+	for i in 3:
+		var a := -et * 9.0 + i * 2.1
+		draw_line(c + Vector2(cos(a), sin(a)) * 6.0, c + Vector2(cos(a), sin(a)) * 18.0, Color("2f6a2a"), 4.0)
+	Art.circle(self, c + Vector2(-6, -8), 4, Color(1, 1, 1, 0.3))
+
+
+func _runner(p: Vector2, f: float, et: float, look: Dictionary, briefcase: bool) -> void:
+	var o := {"facing": f, "phase": et * 14.0, "swing": 1.0, "shock": briefcase}
+	o.merge(look)
+	draw_set_transform(p + Vector2(0, -56.0 * 0.78), 0.0, Vector2(0.78, 0.78))
+	Art.person(self, o)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if briefcase:
+		Art.rrect(self, Rect2(p.x - f * 26.0 - 12.0, p.y - 44, 24, 18), 3, Color("6b4430"))
+	else:
+		Art.circle(self, p + Vector2(-f * 2.0, -86), 5, Art.INK)
+	for i in 3:
+		draw_line(p + Vector2(-f * (26.0 + i * 12.0), -30 - i * 14), p + Vector2(-f * (46.0 + i * 12.0), -30 - i * 14), Color(1, 1, 1, 0.6), 2.0)
+
+
+func _hook(p: Vector2) -> void:
+	draw_line(p + Vector2(0, -8), Vector2(-60, -150), Color(1, 1, 1, 0.7), 1.5)
+	draw_arc(p + Vector2(0, -2), 7, 0.0, PI * 1.3, 10, Color("8a8f99"), 3.0)
+	Art.circle(self, p + Vector2(-2, -14), 5, Color("e0453a"))
+
+
+func _fisher(p: Vector2, cast: bool) -> void:
+	draw_rect(Rect2(p.x - 26, p.y - 34, 30, 34), Color("6c8ed8"))
+	draw_set_transform(p + Vector2(-46, -56.0 * 0.85), 0.0, Vector2(0.85, 0.85))
+	Art.person(self, {"facing": -1.0, "hair_style": "cap", "hair": Color("3c3f4a"), "shirt": Color("8a7a62"), "pants": Color("3a4f7a"), "pose": "up" if cast else "normal"})
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if not cast:
+		draw_line(p + Vector2(-30, -60), p + Vector2(-150, -170), Color("5e3b24"), 3.0)
+		draw_line(p + Vector2(-150, -170), p + Vector2(-170, 0), Color(1, 1, 1, 0.5), 1.0)
+	else:
+		draw_line(p + Vector2(-30, -60), p + Vector2(0, -150), Color("5e3b24"), 3.0)

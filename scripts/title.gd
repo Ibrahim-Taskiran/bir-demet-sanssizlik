@@ -3,6 +3,8 @@ extends Node2D
 
 var tt := 0.0
 var start_btn: Button
+var tek_btn: Button
+var mode_hint := "normal"
 
 
 func _ready() -> void:
@@ -16,11 +18,17 @@ func _ready() -> void:
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override("separation", 20)
 	ui.add_child(box)
-	start_btn = _btn(box, "Yola Çık", _start)
+	start_btn = _btn(box, "Yola Çık", _start.bind("normal"))
+	tek_btn = _btn(box, "Tek Can", _start.bind("tek"))
+	tek_btn.add_theme_color_override("font_color", Color("c0392b"))
+	start_btn.focus_entered.connect(func(): mode_hint = "normal")
+	start_btn.mouse_entered.connect(func(): mode_hint = "normal")
+	tek_btn.focus_entered.connect(func(): mode_hint = "tek")
+	tek_btn.mouse_entered.connect(func(): mode_hint = "tek")
 	_btn(box, "Ölüm Albümü", Game.goto_album)
 	_btn(box, "Çıkış", get_tree().quit)
 	box.reset_size()
-	box.position = Vector2((1280.0 - box.size.x) * 0.5, 560)
+	box.position = Vector2((1280.0 - box.size.x) * 0.5, 545)
 	start_btn.grab_focus()
 
 
@@ -33,9 +41,9 @@ func _btn(parent: Node, text: String, cb: Callable) -> Button:
 	return b
 
 
-func _start() -> void:
+func _start(m: String) -> void:
 	Sfx.play("select")
-	Game.new_run()
+	Game.new_run(m)
 
 
 func _process(delta: float) -> void:
@@ -83,5 +91,9 @@ func _draw() -> void:
 	var stats := "Ölüm albümü: %d/%d   ·   Toplam ölüm: %d   ·   Kavuşma: %d" % [Game.unlocked_count(), Game.DEATHS.size(), Game.total_deaths, Game.wins]
 	if Game.best_run >= 0:
 		stats += "   ·   En az ölümle kavuşma: %d" % Game.best_run
-	Art.text(self, Vector2(0, 660), stats, 18, Color(Art.INK, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	if Game.tek_wins > 0:
+		stats += "   ·   Tek canla kavuşma: %d" % Game.tek_wins
+	var md: Dictionary = Game.MODES[mode_hint]
+	Art.text(self, Vector2(0, 630), "%s: %s" % [md["n"], md["d"]], 17, Color(Art.INK, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
+	Art.text(self, Vector2(0, 664), stats, 18, Color(Art.INK, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1280)
 	Art.text(self, Vector2(0, 694), "← →  yürü     Boşluk  zıpla     ↓  eğil     R  tekrar dene     Esc  menü", 17, Color(Art.INK, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 1280)

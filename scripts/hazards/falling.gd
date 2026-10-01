@@ -1,6 +1,6 @@
 extends Hazard
 ## Yukarıdan düşen şeyler. Gölge nereye düşeceğini gösterir.
-## piyano (+tabure), cop, vantilator, kaktus, gokta, yaprak (+saksı)
+## piyano (+tabure), cop, vantilator, kaktus, gokta, yaprak (+saksı), kasa
 
 const GRAV := 2600.0
 
@@ -61,6 +61,10 @@ func _obj(k: String, tx: float, warn_t: float, from: Vector2, diag: bool) -> Dic
 			o["w"] = 44.0
 			o["h"] = 50.0
 			o["death"] = "saksi"
+		"kasa":
+			o["w"] = 60.0
+			o["h"] = 40.0
+			o["death"] = "kasa"
 	objs.append(o)
 	return o
 
@@ -119,6 +123,14 @@ func _process(delta: float) -> void:
 				var tx2 := _predict(0.45 + _fall_time(262.0))
 				_obj("kaktus", tx2, 0.45, from2, true)
 				Sfx.play("creak", 0.0, 1.4)
+		"kasa":
+			if st == 0 and p > -250.0:
+				st = 1
+				var from4 := Vector2(0, -160.0)
+				var tx4 := _predict(0.6 + _fall_time(160.0))
+				_obj("kasa", tx4, 0.6, from4, true)
+				Sfx.play("creak", 0.0, 0.8)
+				say("Kim çekti alttakini?!", Vector2(80.0, -300.0), 1.4)
 		"gokta":
 			if not triggered and p > -380.0:
 				triggered = true
@@ -236,6 +248,13 @@ func _draw() -> void:
 		var hub := Vector2(0, Stage.CEIL - Stage.GROUND + 34.0)
 		draw_line(Vector2(0, Stage.CEIL - Stage.GROUND), hub, Color("6b6b6b"), 4.0)
 		_draw_fan(hub, fan_angle, 0.0)
+	if kind == "kasa":
+		for i in 4:
+			var cx := sin(t * 3.0 + i) * float(i) * 0.8
+			_draw_crate(Vector2(cx - 31.0, -40.0 * i), 0.0)
+			_draw_crate(Vector2(cx + 31.0, -40.0 * i), 0.0)
+		if st == 0:
+			_draw_crate(Vector2(0, -160.0), 0.0)
 	if kind == "kaktus":
 		draw_rect(Rect2(-70, -262, 140, 10), Color("9b6b43"))
 		draw_rect(Rect2(-60, -252, 8, 24), Color("7a5232"))
@@ -261,6 +280,8 @@ func _draw() -> void:
 				_draw_fan(pos, fan_angle, wob)
 			elif k == "kaktus":
 				_draw_cactus(pos, sin(float(o["wt"]) * 45.0) * 0.15)
+			elif k == "kasa":
+				_draw_crate(pos, sin(float(o["wt"]) * 45.0) * 0.12)
 			elif k == "gokta":
 				var tw := 0.6 + 0.4 * sin(t * 30.0)
 				Art.circle(self, pos, 10.0 * tw, Color(1, 0.9, 0.5, 0.9))
@@ -288,6 +309,13 @@ func _draw() -> void:
 			"saksi":
 				draw_set_transform(pos, 0.0 if state == 2 else rot, Vector2.ONE)
 				_draw_pot(Vector2.ZERO, state == 2)
+			"kasa":
+				if state == 2:
+					_draw_crate(pos + Vector2(0, 8), 0.0)
+					for i in 7:
+						Art.circle(self, pos + Vector2(-50 + i * 17, -6 - (i % 2) * 5), 8, Color("f2a33a"))
+				else:
+					_draw_crate(pos, rot)
 			"yaprak":
 				draw_set_transform(pos + Vector2(0, -8), rot, Vector2.ONE)
 				Art.ellipse(self, Vector2.ZERO, 16, 7, Color("6fae3f"))
@@ -401,3 +429,13 @@ func _draw_crater(p: Vector2, lt: float) -> void:
 		Art.circle(self, p + Vector2(sin(i * 2.3) * 30.0, -30.0 - k * 160.0), 14.0 + k * 26.0, Color(0.35, 0.33, 0.35, 0.5 * (1.0 - k)))
 	if lt < 0.4:
 		Art.circle(self, p + Vector2(0, -20), 140.0 * lt / 0.4, Color(1, 0.9, 0.6, 0.6 * (1.0 - lt / 0.4)))
+
+
+func _draw_crate(p: Vector2, r: float) -> void:
+	draw_set_transform(p, r, Vector2.ONE)
+	draw_rect(Rect2(-30, -40, 60, 40), Color("c48c5c"))
+	draw_rect(Rect2(-30, -40, 60, 6), Color("9b6b43"))
+	draw_rect(Rect2(-30, -20, 60, 5), Color("9b6b43"))
+	for i in 3:
+		Art.circle(self, Vector2(-18 + i * 18, -42), 9, Color("f2a33a"))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

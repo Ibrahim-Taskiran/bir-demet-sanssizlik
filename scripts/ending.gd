@@ -27,7 +27,7 @@ func _ready() -> void:
 	ui.add_child(box)
 	var again := Button.new()
 	again.text = "Yeniden Oyna"
-	again.pressed.connect(Game.new_run)
+	again.pressed.connect(func(): Game.new_run())
 	box.add_child(again)
 	var menu := Button.new()
 	menu.text = "Ana Menü"
@@ -156,6 +156,8 @@ func _draw() -> void:
 		Art.rrect(self, Rect2(340, 40, 600, 220), 24, Color(0.12, 0.08, 0.16, 0.7 * a2))
 		Art.text(self, Vector2(340, 118), "SON", 72, Color(Art.YELLOW, a2), HORIZONTAL_ALIGNMENT_CENTER, 600, true, 12, Color(Art.INK, a2))
 		var lines := ["Bu turdaki ölüm: %d" % Game.run_deaths]
+		if Game.mode == "tek":
+			lines = ["TEK CANLA KAVUŞTUN! Efsanesin."]
 		var fav := Game.most_common_death()
 		if fav != "":
 			lines.append("En çok öldüren: %s (%d kez)" % [Game.DEATHS[fav]["t"], int(Game.run_log[fav])])

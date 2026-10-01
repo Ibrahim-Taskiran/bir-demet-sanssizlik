@@ -39,8 +39,14 @@ func _draw() -> void:
 			_apartment()
 		"sokak":
 			_street(false)
+		"pazar":
+			_market()
 		"park":
 			_park()
+		"metro":
+			_metro()
+		"kopru":
+			_bridge()
 		"cicekci":
 			_shop()
 		"son":
@@ -367,12 +373,187 @@ func _flower_shelf(p: Vector2) -> void:
 			Art.circle(self, fp, 6, [Color("e2445c"), Color("ffd35a"), Color("f38bb3"), Color.WHITE, Color("f2a33a")][(i + j) % 5])
 
 
+# ------------------------------------------------------------ semt pazarı
+
+func _market() -> void:
+	_fill(470, G, Color("c9b79a"))
+	var cols: Array = [Color("e0453a"), Color("3fae5f"), Color("6c8ed8"), Color("f2a33a")]
+	var x := X0
+	while x < X1:
+		_back_stall(Vector2(x, 588), cols[rng.randi() % cols.size()])
+		x += rng.randf_range(250, 330)
+	# bayraklar
+	x = X0
+	while x < X1:
+		draw_line(Vector2(x, 110), Vector2(x + 300, 110), Color("6b6b6b"), 2.0)
+		for i in 10:
+			var fx := x + 10 + i * 29.0
+			Art.poly(self, [Vector2(fx, 110), Vector2(fx + 22, 110), Vector2(fx + 11, 136)], [Color("e0453a"), Color("ffd166"), Color("3fb8a0"), Color.WHITE][i % 4])
+		x += 300.0
+	_fill(582, G, Color("bfae92"))
+	_fill(G, 760, Color("d9c9a8"))
+	for i in int((X1 - X0) / 7.0):
+		var p := Vector2(rng.randf_range(X0, X1), rng.randf_range(G + 6, 715))
+		Art.ellipse(self, p, rng.randf_range(10, 16), 5, Color(0, 0, 0, 0.07))
+	_fill(G, G + 3, Color(1, 1, 1, 0.4))
+
+
+func _back_stall(p: Vector2, col: Color) -> void:
+	draw_rect(Rect2(p.x + 8, p.y - 180, 6, 180), Color("6b4430"))
+	draw_rect(Rect2(p.x + 196, p.y - 180, 6, 180), Color("6b4430"))
+	var aw := Rect2(p.x, p.y - 196, 210, 30)
+	draw_rect(aw, col)
+	var sx := aw.position.x
+	while sx < aw.end.x - 10.0:
+		draw_rect(Rect2(sx, aw.position.y, 14, 30), Color(1, 1, 1, 0.85))
+		sx += 28.0
+	for i in 7:
+		Art.poly(self, [Vector2(p.x + i * 30, p.y - 166), Vector2(p.x + i * 30 + 30, p.y - 166), Vector2(p.x + i * 30 + 15, p.y - 152)], col)
+	draw_rect(Rect2(p.x + 14, p.y - 70, 182, 70), Color("8a5a3b"))
+	draw_rect(Rect2(p.x + 8, p.y - 76, 194, 10), Color("a8744c"))
+	var fruit: Array = [Color("e0453a"), Color("f2a33a"), Color("f2d13a"), Color("5fae4f"), Color("8e5ea2")]
+	for j in 3:
+		var fc: Color = fruit[rng.randi() % fruit.size()]
+		for i in 4:
+			Art.circle(self, Vector2(p.x + 30 + j * 60 + (i % 2) * 14, p.y - 84 - (i / 2) * 10), 8, fc)
+
+
+# ------------------------------------------------------------ metro
+
+func _metro() -> void:
+	_fill(0, G, Color("ece7da"))
+	var y := 90.0
+	while y < 580.0:
+		draw_line(Vector2(X0, y), Vector2(X1, y), Color("d8d1c0"), 2.0)
+		y += 24.0
+	var x := X0
+	while x < X1:
+		draw_line(Vector2(x, 70), Vector2(x, 580), Color("d8d1c0"), 2.0)
+		x += 48.0
+	_fill(0, 70, Color("4a4f59"))
+	_fill(66, 72, Color("2e3240"))
+	x = X0 + 80.0
+	while x < X1:
+		Art.rrect(self, Rect2(x, 76, 140, 10), 4, Color("fffbe8"))
+		Art.poly(self, [Vector2(x, 86), Vector2(x + 140, 86), Vector2(x + 200, 300), Vector2(x - 60, 300)], Color(1, 1, 0.85, 0.08))
+		x += 420.0
+	_fill(250, 290, Color("e0453a"))
+	_fill(256, 260, Color(1, 1, 1, 0.5))
+	x = 560.0
+	while x < length:
+		Art.rrect(self, Rect2(x, 256, 250, 28), 6, Color("2e3240"))
+		Art.text(self, Vector2(x, 278), "ŞANSSIZLAR İSTASYONU", 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 250, true)
+		x += 900.0
+	x = 700.0
+	while x < length - 200.0:
+		if _free_at(x - 80.0, 160.0):
+			_metro_ad(Vector2(x, 340), rng.randi() % 3)
+		x += 560.0
+	# hat haritası
+	draw_rect(Rect2(120, 330, 300, 90), Color.WHITE)
+	draw_rect(Rect2(120, 330, 300, 90), Art.INK, false, 3.0)
+	draw_line(Vector2(140, 390), Vector2(400, 390), Color("e0453a"), 6.0)
+	for i in 5:
+		Art.circle(self, Vector2(150 + i * 62, 390), 7, Color.WHITE)
+		Art.ring(self, Vector2(150 + i * 62, 390), 7, Color("e0453a"), 3)
+	Art.text(self, Vector2(130, 356), "M9 · Ev → Çiçekçi → Sevgili", 14, Art.INK, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	_fill(560, G, Color("6b6f7a"))
+	_fill(G, 760, Color("9aa0aa"))
+	_fill(G, G + 16, Color("f2d13a"))
+	x = X0
+	while x < X1:
+		for i in 4:
+			Art.circle(self, Vector2(x + 8 + i * 16, G + 8), 3, Color("d9b82a"))
+		x += 64.0
+	x = X0
+	while x < X1:
+		draw_line(Vector2(x, G + 16), Vector2(x - 40, 720), Color(0, 0, 0, 0.1), 2.0)
+		x += 90.0
+
+
+func _metro_ad(p: Vector2, n: int) -> void:
+	draw_rect(Rect2(p.x - 80, p.y - 10, 160, 200), Color("2e3240"))
+	draw_rect(Rect2(p.x - 72, p.y - 2, 144, 184), [Color("ffd166"), Color("bfe6ff"), Color("f9c5d1")][n])
+	match n:
+		0:
+			Art.text(self, p + Vector2(-72, 40), "HAYAT", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144, true)
+			Art.text(self, p + Vector2(-72, 66), "SİGORTASI", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144, true)
+			Art.text(self, p + Vector2(-72, 100), "Sana özel", 15, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144)
+			Art.text(self, p + Vector2(-72, 120), "%300 zam!", 15, Color("c0392b"), HORIZONTAL_ALIGNMENT_CENTER, 144, true)
+		1:
+			Art.text(self, p + Vector2(-72, 40), "KASK AL", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144, true)
+			Art.circle(self, p + Vector2(0, 110), 34, Color("e0564a"))
+			draw_rect(Rect2(p.x - 38, p.y + 108, 76, 10), Color("bfe6ff"))
+			Art.text(self, p + Vector2(-72, 170), "Bugün lazım olur.", 13, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144)
+		2:
+			Art.heart(self, p + Vector2(0, 70), 30, Color("e2445c"))
+			Art.text(self, p + Vector2(-72, 140), "Çiçek götür,", 16, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144, true)
+			Art.text(self, p + Vector2(-72, 162), "kalbini kazan!", 16, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144, true)
+
+
+# ------------------------------------------------------------ köprü
+
+func _bridge() -> void:
+	_fill(470, G, Color("4f8fc0"))
+	for i in int((X1 - X0) / 40.0):
+		var p := Vector2(rng.randf_range(X0, X1), rng.randf_range(480, 580))
+		draw_line(p, p + Vector2(rng.randf_range(16, 40), 0), Color(1, 1, 1, 0.35), 2.0)
+	var x := X0
+	while x < X1:
+		if rng.randf() < 0.3:
+			var bp := Vector2(x, rng.randf_range(490, 520))
+			Art.poly(self, [bp + Vector2(-50, 0), bp + Vector2(50, 0), bp + Vector2(36, 16), bp + Vector2(-40, 16)], Color("f5f0e6"))
+			draw_rect(Rect2(bp.x - 14, bp.y - 20, 30, 20), Color("e0453a"))
+		x += 400.0
+	_fill(G - 6, 760, Color("8a8f99"))
+	_fill(G, 760, Color("6b6f7a"))
+	x = X0
+	while x < X1:
+		draw_rect(Rect2(x, G + 60, 50, 6), Color(1, 1, 1, 0.5))
+		x += 110.0
+	# korkuluk
+	_fill(G - 84, G - 76, Color("5f6b7a"))
+	_fill(G - 44, G - 40, Color("5f6b7a"))
+	x = X0
+	while x < X1:
+		draw_rect(Rect2(x, G - 84, 5, 84), Color("5f6b7a"))
+		x += 36.0
+	x = 300.0
+	while x < length + 400.0:
+		_lamp(x, false)
+		x += 700.0
+	x = X0
+	while x < X1:
+		Art.text(self, Vector2(x, 160 + rng.randf_range(-30, 30)), "v", 18, Color(1, 1, 1, 0.7))
+		x += rng.randf_range(220, 420)
+
+
+func _far_bridge() -> void:
+	var col := Color("b9a3c9")
+	var x := X0
+	while x < X1:
+		var w := rng.randf_range(160, 300)
+		var h := rng.randf_range(60, 120)
+		Art.ellipse(self, Vector2(x + w * 0.5, 470), w * 0.6, h, Color("a9c79a"))
+		if rng.randf() < 0.45:
+			var c := Vector2(x + w * 0.5, 470 - h - 20)
+			draw_rect(Rect2(c.x - 60, c.y, 120, 60), col)
+			Art.circle(self, c, 52, col)
+			Art.circle(self, c + Vector2(-70, 20), 26, col)
+			Art.circle(self, c + Vector2(70, 20), 26, col)
+			for mx in [c.x - 110.0, c.x + 110.0]:
+				draw_rect(Rect2(mx - 6, c.y - 90, 12, 150), col)
+				Art.poly(self, [Vector2(mx - 8, c.y - 90), Vector2(mx + 8, c.y - 90), Vector2(mx, c.y - 130)], col)
+		x += w + rng.randf_range(20, 120)
+
+
 # ------------------------------------------------------------ çıkış tabelası
 
 func _exit_sign() -> void:
 	if stage.girl_x > 0.0:
 		return
-	var labels := {"yatak": "DIŞARI", "apartman": "SOKAK", "sokak": "PARK", "park": "ÇİÇEKÇİ", "cicekci": "ÇIKIŞ"}
+	var labels := {"yatak": "DIŞARI", "apartman": "SOKAK", "sokak": "PAZAR", "pazar": "PARK", "park": "METRO",
+		"metro": "ÇİÇEKÇİ", "cicekci": "ÇIKIŞ", "kopru": "SON VİRAJ"}
 	var x := stage.exit_x + 60.0
 	if stage.indoor:
 		draw_rect(Rect2(x - 55, 400, 110, 200), Color("5e3b24"))
@@ -390,7 +571,9 @@ func _exit_sign() -> void:
 
 func _draw_far() -> void:
 	match theme_id:
-		"sokak", "son":
+		"kopru":
+			_far_bridge()
+		"sokak", "son", "pazar":
 			var evening := theme_id == "son"
 			var x := X0
 			while x < X1:

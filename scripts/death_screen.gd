@@ -22,10 +22,10 @@ func _ready() -> void:
 	add_child(ui)
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override("separation", 18)
-	box.position = Vector2(560, 610)
+	box.position = Vector2(540 if Game.game_over else 560, 630)
 	ui.add_child(box)
 	retry_btn = Button.new()
-	retry_btn.text = "Tekrar Dene  [R]"
+	retry_btn.text = "Baştan Başla  [R]" if Game.game_over else "Tekrar Dene  [R]"
 	retry_btn.pressed.connect(_retry)
 	box.add_child(retry_btn)
 	menu_btn = Button.new()
@@ -56,7 +56,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _retry() -> void:
 	Sfx.play("select")
-	Game.retry_stage()
+	if Game.game_over:
+		Game.new_run()
+	else:
+		Game.retry_stage()
 
 
 func _on_draw() -> void:
@@ -109,4 +112,15 @@ func _on_draw() -> void:
 		if pop >= 1.0:
 			Art.text(c, Vector2(x + 18, y + 28), txt, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	if t > 0.8:
-		Art.mtext(c, Vector2(x, y + 82), "İpucu: " + d["h"], 20, Color("9fd8ff"), 680)
+		Art.mtext(c, Vector2(x, y + 72), "İpucu: " + d["h"], 20, Color("9fd8ff"), 680)
+	if t > 0.9:
+		var ly := 596.0
+		if Game.game_over:
+			var msg := "TEK CAN BİTTİ!" if Game.mode == "tek" else "CANIN BİTTİ!"
+			var pulse := 1.0 + 0.04 * sin(t * 6.0)
+			Art.text(c, Vector2(x, ly - 8), msg, int(30 * pulse), Color("ff6b6b"), HORIZONTAL_ALIGNMENT_LEFT, -1, true, 6, Art.INK)
+			Art.text(c, Vector2(x + Art.text_width(msg, 30, true) + 16, ly - 10), "Yolculuk en baştan başlıyor.", 18, Color(1, 1, 1, 0.8))
+		else:
+			Art.text(c, Vector2(x, ly - 10), "Kalan can:", 20, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+			for i in Game.MAX_LIVES:
+				Art.heart(c, Vector2(x + 140 + i * 30, ly - 18), 10, Color("e2445c") if i < Game.lives else Color(1, 1, 1, 0.15))

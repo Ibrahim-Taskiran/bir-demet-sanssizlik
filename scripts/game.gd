@@ -9,109 +9,140 @@ const STAGES := [
 	{"id": "yatak", "name": "Yatak Odası", "flavor": "Saat 07:30. Bugün onun doğum günü. Çiçek almayı unutma."},
 	{"id": "apartman", "name": "Apartman", "flavor": "Altı kat merdiven, bir kapıcı ve fazlasıyla meraklı komşular."},
 	{"id": "sokak", "name": "Sokak", "flavor": "Güneşli, sakin bir sabah. Ne ters gidebilir ki?"},
+	{"id": "pazar", "name": "Semt Pazarı", "flavor": "“Gel abla gel, bunlar bal!” Kestirme pazarın içinden geçiyor."},
 	{"id": "park", "name": "Park", "flavor": "Kestirmeden gidiyorsun. Kazlar hariç her şey huzurlu."},
+	{"id": "metro", "name": "Metro", "flavor": "Sabah trafiği. Herkes geç kalmış, herkes çok acelesi olan biri."},
 	{"id": "cicekci", "name": "Çiçekçi", "flavor": "Güller, papatyalar ve şüpheli derecede aç bir bitki."},
+	{"id": "kopru", "name": "Köprü", "flavor": "Elinde buket, önünde köprü. Balıkçılar da oltalarıyla hazır."},
 	{"id": "son", "name": "Son Viraj", "flavor": "Evine sadece bir cadde kaldı. Sadece. Bir. Cadde."},
 ]
 
+const MAX_LIVES := 5
+const START_LIVES := 3
+const MODES := {
+	"normal": {"n": "Normal", "d": "3 canla başla, her bölümü bitirince +1 can (en fazla 5). Canın biterse yolculuk baştan başlar."},
+	"tek": {"n": "Tek Can", "d": "Tek bir ölüm ve her şey baştan. Tılsımlar da gider. Sadece gerçek şanssızlar için."},
+}
+
 # t: başlık, d: açıklama, c: kategori (tılsımlar buna göre korur), s: bölüm, h: ipucu
 const DEATHS := {
-	"ertele": {"t": "Ertele Tuşu", "c": "uyku", "s": 0,
+	"ertele": {"t": "Ertele Tuşu", "c": "uyku", "s": "yatak",
 		"d": "“Beş dakika daha” dedi. Gözlerini açtığında yıl 2071'di ve telefonunda 4.816 cevapsız arama vardı.",
 		"h": "Alarm çalınca herhangi bir tuşa bas."},
-	"lego": {"t": "Lego", "c": "zemin", "s": 0,
+	"lego": {"t": "Lego", "c": "zemin", "s": "yatak",
 		"d": "Karanlıkta tek bir Lego parçası. Tek ayak üstünde zıplaya zıplaya açık pencereye kadar gitti. Gerisini yerçekimi halletti.",
 		"h": "Yerdeki küçük renkli şeylerin üstünden zıpla."},
-	"kedi": {"t": "Kedi", "c": "hayvan", "s": 0,
+	"kedi": {"t": "Kedi", "c": "hayvan", "s": "yatak",
 		"d": "Kedi tam adım atacağı anda ayaklarının arasından geçti. Sonra düşüşünü tamamen tarafsız bir ifadeyle izledi.",
 		"h": "Kedi “Miyav” dediğinde zıpla."},
-	"dolap": {"t": "Dolap Çığı", "c": "kafa", "s": 0,
+	"dolap": {"t": "Dolap Çığı", "c": "kafa", "s": "yatak",
 		"d": "“Giyecek hiçbir şeyim yok” diye dolabı açtı. 347 parça kıyafetin altından bir daha çıkamadı.",
 		"h": "Dolap sallanmaya başlarsa uzak dur ve bekle."},
-	"kablo": {"t": "Şarj Kablosu", "c": "zemin", "s": 0,
+	"kablo": {"t": "Şarj Kablosu", "c": "zemin", "s": "yatak",
 		"d": "Kabloya takılıp yüz üstü düştü. Telefonun şarjı %100 oldu. Onunki %0.",
 		"h": "Kablonun üstünden zıpla."},
-	"vantilator": {"t": "Tavan Vantilatörü", "c": "kafa", "s": 0,
+	"vantilator": {"t": "Tavan Vantilatörü", "c": "kafa", "s": "yatak",
 		"d": "Vantilatör yıllardır tavana tek bir vidayla tutunuyordu. Tam bugün, tam o altından geçerken bırakmaya karar verdi.",
 		"h": "Vantilatör sallanınca gölgesinin düştüğü yere gitme."},
-	"kaygan": {"t": "Kaygan Zemin", "c": "kayma", "s": 1,
+	"kaygan": {"t": "Kaygan Zemin", "c": "kayma", "s": "apartman",
 		"d": "Levhada kocaman “DİKKAT KAYGAN ZEMİN” yazıyordu. Okudu. Anladı. Kaydı. Altı kat boyunca.",
 		"h": "Islak zeminin üstünden zıpla."},
-	"levha": {"t": "Uyarı Levhası", "c": "kafa", "s": 1,
+	"levha": {"t": "Uyarı Levhası", "c": "kafa", "s": "apartman",
 		"d": "Kaygan zeminden kurtulunca sevinmek için durdu. Uyarı levhası kafasına devrildi. Güvenlik önlemi, kazaların %100'ünü oluşturdu.",
 		"h": "Levhayı geçince durma, yürümeye devam et."},
-	"teyze": {"t": "Komşu Teyze", "c": "sosyal", "s": 1,
+	"teyze": {"t": "Komşu Teyze", "c": "sosyal", "s": "apartman",
 		"d": "“Oğlum sen kimlerdensin?” diye başlayan sohbet altı saat sürdü. Üç fincan kahve, bir fal ve teyzenin yeğeniyle bir nişanla bitti.",
 		"h": "Teyzenin üstünden zıpla ya da yakalanmadan hızla geç."},
-	"velet": {"t": "3. Kattaki Velet", "c": "arac", "s": 1,
+	"velet": {"t": "3. Kattaki Velet", "c": "arac", "s": "apartman",
 		"d": "Bisikletinin yan tekerleklerini bu sabah çıkarmışlardı. Frenlerini de.",
 		"h": "Zil sesini duyunca zıplamaya hazırlan."},
-	"cop": {"t": "Çöp Poşeti", "c": "kafa", "s": 1,
+	"cop": {"t": "Çöp Poşeti", "c": "kafa", "s": "apartman",
 		"d": "Kapıcı çöpü yine merdiven boşluğundan attı. Poşette bütün bir karpuz vardı. Kimse nedenini sormadı.",
 		"h": "Yukarıdan ses gelirse yerdeki gölgeye bak."},
-	"piyano": {"t": "Piyano", "c": "kafa", "s": 2,
+	"piyano": {"t": "Piyano", "c": "kafa", "s": "sokak",
 		"d": "Evet, bir piyano. Gerçekten. Nakliyeciler “Tuttuk abi, tuttuk” diyordu. Tutmamışlardı.",
 		"h": "Önünde büyüyen bir gölge varsa dur ya da geri çekil."},
-	"tabure": {"t": "Piyano Taburesi", "c": "kafa", "s": 2,
+	"tabure": {"t": "Piyano Taburesi", "c": "kafa", "s": "sokak",
 		"d": "Piyanodan ustaca kaçtı. Taburesini kimse hesaba katmamıştı. Hiç kimse.",
 		"h": "Piyano düştükten sonra da yukarıya dikkat et."},
-	"rogar": {"t": "Rögar Kapağı", "c": "cukur", "s": 2,
+	"rogar": {"t": "Rögar Kapağı", "c": "cukur", "s": "sokak",
 		"d": "Kapak kapalı görünüyordu. Görünüyordu.",
 		"h": "Rögar kapaklarına basma, üstünden zıpla."},
-	"muz": {"t": "Muz Kabuğu", "c": "kayma", "s": 2,
+	"muz": {"t": "Muz Kabuğu", "c": "kayma", "s": "sokak",
 		"d": "Birinci muz kabuğunu fark edip üstünden atladı. İkincisini kimse fark etmez.",
 		"h": "Muz kabuğunu atlarken nereye ineceğine bak."},
-	"guvercin": {"t": "Güvercin Sürüsü", "c": "hayvan", "s": 2,
+	"guvercin": {"t": "Güvercin Sürüsü", "c": "hayvan", "s": "sokak",
 		"d": "Cebinde yarım simit vardı. 41 güvercin onu yem olarak sınıflandırdı ve alıp götürdü.",
 		"h": "Kanat sesi duyunca eğil (↓)."},
-	"otobus": {"t": "Otobüs ve Birikinti", "c": "arac", "s": 2,
+	"otobus": {"t": "Otobüs ve Birikinti", "c": "arac", "s": "sokak",
 		"d": "Otobüs su birikintisine daldı. Oluşan dalga 4 metreydi. Şoför “Görmedim abi” dedi.",
 		"h": "Korna sesini duyunca birikintiden uzak dur."},
-	"scooter": {"t": "Elektrikli Scooter", "c": "arac", "s": 2,
+	"scooter": {"t": "Elektrikli Scooter", "c": "arac", "s": "sokak",
 		"d": "Dakikası 3,5 lira. Kaskı yok, freni yok, sürücüsü 11 yaşında.",
 		"h": "Uğultuyu duyunca zıpla."},
-	"saksi": {"t": "Saksı", "c": "kafa", "s": 2,
+	"saksi": {"t": "Saksı", "c": "kafa", "s": "sokak",
 		"d": "Düşen yaprağa güldü. Yaprağın saksısı ona gülmedi.",
 		"h": "Yaprak düştükten sonra da yukarı bak."},
-	"kaz": {"t": "Kaz", "c": "hayvan", "s": 3,
+	"kaz": {"t": "Kaz", "c": "hayvan", "s": "park",
 		"d": "Kaza bakmaması gerekiyordu. Baktı. Kaz da ona baktı. Olayın görüntüleri hâlâ parkın güvenlik kamerasında izleniyor.",
 		"h": "Kazın üstünden zıpla, sonra hiç durmadan yürü."},
-	"frizbi": {"t": "Frizbi", "c": "kafa", "s": 3,
+	"frizbi": {"t": "Frizbi", "c": "kafa", "s": "park",
 		"d": "Tam alnının ortasından. Frizbi federasyonu atışa 10 puan verdi.",
 		"h": "Havada dönen bir şey gelirse eğil."},
-	"kopek": {"t": "Golden Retriever", "c": "hayvan", "s": 3,
+	"kopek": {"t": "Golden Retriever", "c": "hayvan", "s": "park",
 		"d": "Köpek frizbiyi kaçırdı. Onu kaçırmadı. 38 kilo sevgi, saatte 40 kilometre hızla.",
 		"h": "Frizbiden sonra arkadan gelen köpeğin üstünden zıpla."},
-	"yildirim": {"t": "Yıldırım", "c": "elektrik", "s": 3,
+	"yildirim": {"t": "Yıldırım", "c": "elektrik", "s": "park",
 		"d": "Yıldırım çarpma olasılığı 1/15.000'dir. Kişisel bir bulutunuz varsa 1/1.",
 		"h": "Bulut peşindeyken asla durma."},
-	"ari": {"t": "Arı Kovanı", "c": "doga", "s": 3,
+	"ari": {"t": "Arı Kovanı", "c": "doga", "s": "park",
 		"d": "Kovana dokunmadı bile. Arılar yine de ona dokundu. Toplam 212 kez.",
 		"h": "Arılar kovalarken durma."},
-	"hapsirik": {"t": "Hapşırık", "c": "doga", "s": 4,
+	"hapsirik": {"t": "Hapşırık", "c": "doga", "s": "cicekci",
 		"d": "Polen alerjisi olduğunu çiçekçide öğrendi. Hapşırığın hızı 160 km/s'ydi. Vitrin camınınki 0.",
 		"h": "Sarı polen bulutlarına üst üste değme."},
-	"kaktus": {"t": "Kaktüs", "c": "kafa", "s": 4,
+	"kaktus": {"t": "Kaktüs", "c": "kafa", "s": "cicekci",
 		"d": "Raftaki kaktüs “Beni de al” der gibi bakıyordu. Aldı. Kafasıyla.",
 		"h": "Raftaki saksı sallanıyorsa gölgesine dikkat et."},
-	"etobur": {"t": "Etobur Bitki", "c": "doga", "s": 4,
+	"etobur": {"t": "Etobur Bitki", "c": "doga", "s": "cicekci",
 		"d": "Çiçekçi “Merak etme, sadece sinek yer” demişti. Çiçekçi yalan söylemişti.",
 		"h": "Bitki ağzını açınca eğil (↓) ya da geri çekil."},
-	"kirmizi": {"t": "Kırmızı Işık", "c": "arac", "s": 5,
+	"kirmizi": {"t": "Kırmızı Işık", "c": "arac", "s": "son",
 		"d": "Kırmızıda geçti. Kamyon ise yeşilde geçiyordu. Kural kuraldır.",
 		"h": "Yeşil ışığı bekle."},
-	"kurye": {"t": "Motokurye", "c": "arac", "s": 5,
+	"kurye": {"t": "Motokurye", "c": "arac", "s": "son",
 		"d": "Yeşilde geçti. Motokurye için kırmızı, sarı ve yeşil sadece birer renk.",
 		"h": "Yeşil yanınca arkadan gelen motorun üstünden zıpla."},
-	"gokta": {"t": "Göktaşı", "c": "kozmik", "s": 5,
+	"gokta": {"t": "Göktaşı", "c": "kozmik", "s": "son",
 		"d": "4,5 milyar yıllık bir kaya uzayı aştı, atmosferi deldi ve tam onu buldu. Kaskı olsa da bir şey değişmezdi.",
 		"h": "Gökyüzünde parlayan bir şey görürsen... koş ya da geri dön."},
-	"marti": {"t": "Martı", "c": "hayvan", "s": 5,
+	"marti": {"t": "Martı", "c": "hayvan", "s": "son",
 		"d": "Martı çiçekleri istedi. Vermedi. Martılar “hayır” cevabını kabul etmez.",
 		"h": "Martı alçaldığında eğil."},
-	"cihuahua": {"t": "Minik Köpek", "c": "hayvan", "s": 5,
+	"cihuahua": {"t": "Minik Köpek", "c": "hayvan", "s": "son",
 		"d": "Sevgilisinin iki kiloluk Chihuahua'sı onu tehdit olarak algıladı. Belki de haklıydı.",
 		"h": "Küçük olması zararsız olduğu anlamına gelmez. Zıpla."},
+	"karpuz": {"t": "Kaçak Karpuz", "c": "zemin", "s": "pazar",
+		"d": "Pazarcı “Kesmeden alana karpuz bedava!” diye bağırdı. Karpuz bunu duydu ve kaçmaya karar verdi. Kaçış rotası tam onun üstündendi.",
+		"h": "Tezgâhtan yuvarlanan karpuzun üstünden zıpla."},
+	"domates": {"t": "Çürük Domates", "c": "kafa", "s": "pazar",
+		"d": "Pazarcı çürük domatesi çöpe değil, havaya fırlattı. Nedenini kendisi de bilmiyordu. Domates çok iyi biliyordu.",
+		"h": "Pazarcı “Hooop!” diye bağırınca eğil (↓)."},
+	"kasa": {"t": "Kasa Kulesi", "c": "kafa", "s": "pazar",
+		"d": "Biri en alttaki kasadan tek bir portakal çekti. Fizik kurallarına göre üstteki 14 kasanın gidebileceği tek bir yer vardı.",
+		"h": "Kasalar sallanırsa yerdeki gölgeye bak ve geri çekil."},
+	"turnike": {"t": "Turnike", "c": "zemin", "s": "metro",
+		"d": "Kartında 1,40 lira eksik vardı. Turnike bunu şahsına yapılmış bir hakaret olarak algıladı.",
+		"h": "Turnikenin üstünden zıpla. Kart basmak kimin aklına gelir ki?"},
+	"yolcu": {"t": "Geç Kalan Yolcu", "c": "sosyal", "s": "metro",
+		"d": "Metro kapısı kapanıyordu. Takım elbiseli adam 90 kiloyu saatte 40 kilometreye çıkardı. Arada o vardı.",
+		"h": "“Tutun kapıyı!” sesini duyunca zıpla."},
+	"olta": {"t": "Olta", "c": "kafa", "s": "kopru",
+		"d": "Balıkçı oltasını geriye doğru savurdu. Günün ilk ve tek avı: 72 kilo, elinde çiçek var.",
+		"h": "Arkadan “Vıııın!” sesi gelirse eğil (↓)."},
+	"kosucu": {"t": "Sabah Koşucusu", "c": "sosyal", "s": "kopru",
+		"d": "Koşucu kulaklığından hiçbir şey duymuyordu. Akıllı saatine göre bu sabah 10 kilometre, 2.400 kalori ve bir insan devirmişti.",
+		"h": "Arkadan ayak sesleri gelirse zıpla."},
 }
 
 # n: ad, d: açıklama, c: koruduğu kategoriler, col: renk, passive: kalıcı etki
@@ -131,14 +162,17 @@ const CHARMS := {
 }
 
 # Bir sonraki bölümde işe yarayabilecek tılsımlar (seçimde öne çıkarılır)
-const CHARM_HINTS := [
-	["terlik", "kask", "biskuvi"],
-	["corap", "kask", "kulaklik", "yelek"],
-	["kask", "parasut", "corap", "biskuvi", "yelek"],
-	["biskuvi", "kask", "cizme", "ilac"],
-	["ilac", "kask"],
-	["yelek", "biskuvi", "nazar", "kask"],
-]
+const CHARM_HINTS := {
+	"yatak": ["terlik", "kask", "biskuvi"],
+	"apartman": ["corap", "kask", "kulaklik", "yelek"],
+	"sokak": ["kask", "parasut", "corap", "biskuvi", "yelek"],
+	"pazar": ["terlik", "kask", "corap", "biskuvi"],
+	"park": ["biskuvi", "kask", "cizme", "ilac"],
+	"metro": ["terlik", "kulaklik", "corap"],
+	"cicekci": ["ilac", "kask"],
+	"kopru": ["kask", "kulaklik", "biskuvi", "cizme", "yelek"],
+	"son": ["yelek", "biskuvi", "nazar", "kask"],
+}
 
 var root: Node
 var current: Node
@@ -151,10 +185,15 @@ var album := {}
 var total_deaths := 0
 var wins := 0
 var best_run := -1
+var tek_wins := 0
+var games_over := 0
 
 # Tur durumu
 var stage_index := 0
 var run_deaths := 0
+var mode := "normal"
+var lives := START_LIVES
+var game_over := false
 var charms := {}
 var charms_snapshot := {}
 var run_log := {}
@@ -162,6 +201,7 @@ var run_log := {}
 # Hata ayıklama
 var debug_auto := false
 var shot := ""
+var force_kinds: Array = []
 
 
 func _ready() -> void:
@@ -244,6 +284,10 @@ func load_save() -> void:
 	total_deaths = int(data.get("total", 0))
 	wins = int(data.get("wins", 0))
 	best_run = int(data.get("best", -1))
+	tek_wins = int(data.get("tek_wins", 0))
+	games_over = int(data.get("games_over", 0))
+	if MODES.has(str(data.get("mode", ""))):
+		mode = str(data.get("mode"))
 
 
 func save() -> void:
@@ -252,7 +296,8 @@ func save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"album": album, "total": total_deaths, "wins": wins, "best": best_run}))
+	f.store_string(JSON.stringify({"album": album, "total": total_deaths, "wins": wins, "best": best_run,
+		"tek_wins": tek_wins, "games_over": games_over, "mode": mode}))
 
 
 # ---------------------------------------------------------------- ekranlar
@@ -264,6 +309,8 @@ func boot(r: Node) -> void:
 			debug_auto = true
 		elif a.begins_with("--shot="):
 			shot = a.substr(7)
+		elif a.begins_with("--kinds="):
+			force_kinds = Array(a.substr(8).split(","))
 	if shot != "":
 		_do_shot()
 	else:
@@ -289,9 +336,13 @@ func goto_album() -> void:
 	change(load("res://scripts/album.gd"))
 
 
-func new_run() -> void:
+func new_run(m: String = "") -> void:
+	if MODES.has(m):
+		mode = m
 	stage_index = 0
 	run_deaths = 0
+	lives = 1 if mode == "tek" else START_LIVES
+	game_over = false
 	charms = {}
 	run_log = {}
 	start_stage()
@@ -309,8 +360,12 @@ func retry_stage() -> void:
 
 func stage_cleared() -> void:
 	stage_index += 1
+	if mode == "normal":
+		lives = mini(lives + 1, MAX_LIVES)
 	if stage_index >= STAGES.size():
 		wins += 1
+		if mode == "tek":
+			tek_wins += 1
 		if best_run < 0 or run_deaths < best_run:
 			best_run = run_deaths
 		save()
@@ -327,8 +382,23 @@ func register_death(id: String) -> bool:
 	total_deaths += 1
 	run_deaths += 1
 	run_log[id] = int(run_log.get(id, 0)) + 1
+	lives -= 1
+	game_over = lives <= 0
+	if game_over:
+		games_over += 1
 	save()
 	return is_new
+
+
+func stage_id() -> String:
+	return STAGES[stage_index]["id"]
+
+
+func stage_pos(id: String) -> int:
+	for i in STAGES.size():
+		if STAGES[i]["id"] == id:
+			return i
+	return -1
 
 
 func unlocked_count() -> int:
@@ -380,6 +450,7 @@ func _do_shot() -> void:
 		delay = float(parts[1])
 	if what.begins_with("stage"):
 		stage_index = int(what.substr(5))
+		lives = 3
 		charms = {"kask": 1, "biskuvi": 2, "kahve": 1}
 		run_deaths = 3
 		start_stage()
@@ -391,20 +462,21 @@ func _do_shot() -> void:
 		album = {"piyano": 2, "tabure": 5, "lego": 1, "kaz": 3, "teyze": 1, "gokta": 1}
 		goto_album()
 	elif what == "ending":
-		stage_index = 5
+		stage_index = STAGES.size() - 1
 		run_deaths = 14
 		run_log = {"tabure": 4, "kaz": 3}
 		change(load("res://scripts/ending.gd"))
-	elif what == "death":
+	elif what == "death" or what == "gameover":
 		stage_index = 2
+		lives = 1 if what == "gameover" else 3
 		start_stage()
 	else:
 		album = {"piyano": 2, "tabure": 5}
 		goto_title()
 	await get_tree().create_timer(delay, true, false, true).timeout
-	if what == "death" and current is Stage:
+	if (what == "death" or what == "gameover") and current is Stage:
 		current.hit_player("tabure", "squash")
-		await get_tree().create_timer(2.6, true, false, true).timeout
+		await get_tree().create_timer(2.6 if what == "death" else 3.6, true, false, true).timeout
 	if DisplayServer.get_name() == "headless":
 		print("SHOT ok (headless) ", what, " deaths=", run_deaths, " stage=", stage_index)
 		get_tree().quit()

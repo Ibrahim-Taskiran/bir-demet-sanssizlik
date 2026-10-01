@@ -5,16 +5,20 @@ extends Node2D
 const GROUND := 600.0
 const CEIL := 70.0
 
-const POOLS := [
-	["lego", "kedi", "dolap", "kablo", "vantilator"],
-	["kaygan", "teyze", "velet", "cop"],
-	["piyano", "rogar", "muz", "guvercin", "otobus", "scooter", "yaprak"],
-	["kaz", "frizbi", "yildirim", "ari"],
-	["hapsirik", "kaktus", "etobur"],
-	["marti", "gokta", "cihuahua"],
-]
-const PICKS := [3, 3, 4, 3, 3, 2]
-const FORCED := [[], [], [], [], [], ["trafik"]]
+const POOLS := {
+	"yatak": ["lego", "kedi", "dolap", "kablo", "vantilator"],
+	"apartman": ["kaygan", "teyze", "velet", "cop"],
+	"sokak": ["piyano", "rogar", "muz", "guvercin", "otobus", "scooter", "yaprak"],
+	"pazar": ["karpuz", "domates", "kasa", "muz", "guvercin", "scooter"],
+	"park": ["kaz", "frizbi", "yildirim", "ari"],
+	"metro": ["turnike", "yolcu", "kaygan", "kablo", "muz"],
+	"cicekci": ["hapsirik", "kaktus", "etobur", "kedi"],
+	"kopru": ["olta", "kosucu", "marti", "yildirim", "scooter", "gokta"],
+	"son": ["marti", "gokta", "cihuahua"],
+}
+const PICKS := {"yatak": 4, "apartman": 4, "sokak": 5, "pazar": 5, "park": 4, "metro": 4, "cicekci": 4, "kopru": 4, "son": 3}
+const FORCED := {"son": ["trafik"]}
+const INDOOR := ["yatak", "apartman", "metro", "cicekci"]
 const KIND_SCRIPT := {
 	"piyano": "falling", "cop": "falling", "vantilator": "falling", "kaktus": "falling", "gokta": "falling", "yaprak": "falling",
 	"lego": "ground_trap", "kablo": "ground_trap", "muz": "ground_trap",
@@ -24,6 +28,8 @@ const KIND_SCRIPT := {
 	"kaz": "goose", "kaygan": "wetfloor", "teyze": "neighbor", "otobus": "bus",
 	"yildirim": "cloud", "ari": "bees", "hapsirik": "pollen", "etobur": "flytrap",
 	"trafik": "traffic", "dolap": "wardrobe",
+	"karpuz": "charger", "domates": "charger", "yolcu": "charger", "kosucu": "charger", "olta": "charger",
+	"kasa": "falling", "turnike": "ground_trap",
 }
 
 var idx := 0
@@ -60,7 +66,7 @@ var florist_done := false
 func _ready() -> void:
 	idx = Game.stage_index
 	theme_id = Game.STAGES[idx]["id"]
-	indoor = theme_id in ["yatak", "apartman", "cicekci"]
+	indoor = theme_id in INDOOR
 	_layout()
 	_build()
 	Sfx.music("main")
@@ -69,10 +75,12 @@ func _ready() -> void:
 
 
 func _layout() -> void:
-	var pool: Array = POOLS[idx].duplicate()
+	var pool: Array = POOLS[theme_id].duplicate()
 	pool.shuffle()
-	var kinds: Array = pool.slice(0, PICKS[idx])
-	for k in FORCED[idx]:
+	var kinds: Array = pool.slice(0, PICKS[theme_id])
+	if not Game.force_kinds.is_empty():
+		kinds = Game.force_kinds.duplicate()
+	for k in FORCED.get(theme_id, []):
 		kinds.insert(randi() % (kinds.size() + 1), k)
 	var x := 720.0 if idx == 0 else 520.0
 	for k in kinds:
@@ -145,7 +153,7 @@ func _build() -> void:
 		player.position = Vector2(175, 518)
 	else:
 		player.position = Vector2(140, GROUND)
-	if idx == 5:
+	if idx > Game.stage_pos("cicekci"):
 		player.bouquet = true
 	for h in hazards:
 		h.stage = self

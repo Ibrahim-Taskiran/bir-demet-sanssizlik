@@ -1,5 +1,5 @@
 extends Hazard
-## Yerdeki tuzaklar: lego, kablo, muz (ikincisi tam iniş noktasında).
+## Yerdeki tuzaklar: lego, kablo, muz (ikincisi tam iniş noktasında), turnike.
 
 var items: Array = []
 
@@ -12,6 +12,9 @@ func configure(k: String) -> void:
 			items = [{"x": 0.0, "used": false}]
 		"kablo":
 			seg_w = 320.0
+			items = [{"x": 0.0, "used": false}]
+		"turnike":
+			seg_w = 300.0
 			items = [{"x": 0.0, "used": false}]
 		"muz":
 			seg_w = 400.0
@@ -33,6 +36,9 @@ func _process(delta: float) -> void:
 		if kind == "kablo":
 			x0 = -8.0
 			x1 = 118.0
+		elif kind == "turnike":
+			x0 = -24.0
+			x1 = 24.0
 		if p > x0 - 9.0 and p < x1 + 9.0:
 			it["used"] = true
 			match kind:
@@ -44,10 +50,24 @@ func _process(delta: float) -> void:
 				"muz":
 					Sfx.play("squeak")
 					hit("muz", "slip")
+				"turnike":
+					Sfx.play("clank")
+					say("BİİP! Yetersiz bakiye.", Vector2(0, -150), 1.6)
+					hit("turnike", "launch", {"v": Vector2(-player.facing * 220.0, -700.0), "spin": -6.0})
 
 
 func _draw() -> void:
 	match kind:
+		"turnike":
+			var used2: bool = items[0]["used"]
+			Art.rrect(self, Rect2(-62, -96, 34, 96), 6, Color("8a8f99"))
+			Art.rrect(self, Rect2(-58, -92, 26, 22), 4, Color("2b2233"))
+			Art.circle(self, Vector2(-45, -81), 5, Color("e0453a") if used2 or int(t * 2.0) % 2 == 0 else Color("3fae5f"))
+			var hub := Vector2(-28, -62)
+			for i in 3:
+				var a := (t * 6.0 if used2 else 0.0) + i * TAU / 3.0
+				draw_line(hub, hub + Vector2(cos(a) * 52.0, sin(a) * 14.0 + 10.0), Color("c9ccd4"), 6.0, true)
+			Art.circle(self, hub, 7, Color("5f6b7a"))
 		"lego":
 			var it: Dictionary = items[0]
 			if it["used"]:

@@ -16,7 +16,7 @@ var tt := 0.0
 func _ready() -> void:
 	Sfx.duck(false)
 	Sfx.play("pickup")
-	var hints: Array = Game.CHARM_HINTS[Game.stage_index].duplicate()
+	var hints: Array = Game.CHARM_HINTS.get(Game.stage_id(), []).duplicate()
 	hints.shuffle()
 	var pool: Array = []
 	for id in Game.CHARMS:
@@ -122,4 +122,6 @@ func _draw() -> void:
 			inv.append("%s ×%d" % [Game.CHARMS[id]["n"], n])
 	var inv_text := "Çantan: " + (", ".join(inv) if inv.size() > 0 else "boş")
 	Art.text(self, Vector2(0, 590), inv_text, 20, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 1280)
-	Art.text(self, Vector2(0, 640), "Bu turda %d kez öldün.  ←/→ seç · Enter al · ya da tıkla" % Game.run_deaths, 18, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	var life_text := "Tek can modundasın. Hata yok." if Game.mode == "tek" else "Bölüm bonusu: +1 can  ·  Canın: %d/%d" % [Game.lives, Game.MAX_LIVES]
+	Art.text(self, Vector2(0, 620), life_text, 20, Color("ff9ec4"), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
+	Art.text(self, Vector2(0, 660), "Bu turda %d kez öldün.  ←/→ seç · Enter al · ya da tıkla" % Game.run_deaths, 18, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 1280)

@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var label := "BÖLÜM %d/6 · %s" % [Game.stage_index + 1, Game.STAGES[Game.stage_index]["name"]]
+	var label := "BÖLÜM %d/%d · %s" % [Game.stage_index + 1, Game.STAGES.size(), Game.STAGES[Game.stage_index]["name"]]
 	var lw := Art.text_width(label, 20, true)
 	Art.rrect(self, Rect2(16, 14, lw + 32, 40), 12, Color(0.1, 0.07, 0.15, 0.6))
 	Art.text(self, Vector2(32, 42), label, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
@@ -47,6 +47,18 @@ func _draw() -> void:
 	Art.rrect(self, Rect2(1264 - dw - 70, 14, dw + 70, 40), 12, Color(0.1, 0.07, 0.15, 0.6))
 	Art.skull(self, Vector2(1264 - dw - 44, 32), 12, Color("f5f0e6"))
 	Art.text(self, Vector2(1264 - dw - 22, 43), dl, 24, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+
+	var slots := 1 if Game.mode == "tek" else Game.MAX_LIVES
+	var hw := slots * 30.0 + 20.0
+	Art.rrect(self, Rect2(1264 - hw, 62, hw, 34), 10, Color(0.1, 0.07, 0.15, 0.55))
+	for i in slots:
+		var full := i < Game.lives
+		var hc := Vector2(1264 - hw + 25 + i * 30, 80)
+		if full and Game.lives == 1 and int(tt * 3.0) % 2 == 0:
+			hc.y -= 2.0
+		Art.heart(self, hc, 10, Color("e2445c") if full else Color(1, 1, 1, 0.18))
+	if Game.mode == "tek":
+		Art.text(self, Vector2(1264 - hw - 100, 85), "TEK CAN", 15, Art.YELLOW, HORIZONTAL_ALIGNMENT_RIGHT, 90, true)
 
 	var x := 18.0
 	for id in Game.CHARMS:
