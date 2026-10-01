@@ -1,6 +1,5 @@
 # Bir Demet Şanssızlık 💐
 
-> Sevgiline çiçek götürmek hiç bu kadar ölümcül olmamıştı.
 
 **Bir Demet Şanssızlık**, Godot 4 ile yapılmış komik bir 2D roguelike-lite platform oyunu. Bugün sevgilinin doğum günü. Tek yapman gereken yataktan kalkıp çiçek almak ve ona götürmek. Ama evren başka planlar yapmış: düşen piyanolar, saldırgan kazlar, kaçak karpuzlar ve kişisel bir yıldırım bulutu seni bekliyor.
 
