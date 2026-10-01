@@ -54,13 +54,13 @@ func play(sound_name: String, vol_db: float = 0.0, pitch: float = 1.0) -> void:
 	target.play()
 
 
+## İstenen parça henüz üretilmediyse ana tema çalar; parça hazır olunca geçilir.
 func music(track: String) -> void:
 	want_track = track
-	if not tracks.has(track):
-		return
-	if music_player.stream != tracks[track] or not music_player.playing:
-		music_player.stream = tracks[track]
-		music_player.play()
+	if tracks.has(track):
+		_play_track(track)
+	elif tracks.has("main"):
+		_play_track("main")
 
 
 func duck(on: bool) -> void:
@@ -69,12 +69,21 @@ func duck(on: bool) -> void:
 	tw.tween_property(music_player, "volume_db", -34.0 if on else music_db, 0.4)
 
 
-func _music_ready(built: Dictionary) -> void:
-	tracks = built
+func _track_ready(track: String, stream: AudioStreamWAV) -> void:
+	tracks[track] = stream
+	if want_track == track or (want_track != "" and not tracks.has(want_track) and track == "main"):
+		_play_track(track)
+
+
+func _music_done() -> void:
 	if thread and thread.is_started():
 		thread.wait_to_finish()
-	if want_track != "":
-		music(want_track)
+
+
+func _play_track(track: String) -> void:
+	if music_player.stream != tracks[track] or not music_player.playing:
+		music_player.stream = tracks[track]
+		music_player.play()
 
 
 # ------------------------------------------------------------ sentez yardımcıları
@@ -284,30 +293,123 @@ func _render_song(mel: Array, bass: Array, bpm: float, lead: String, lead_vol: f
 	return wav(buf, true)
 
 
+## Her ölçü 8 adım; her ölçü için kök + beşli bas üretir (bas notası 2 adımda bir).
+func _bass(roots: Array) -> Array:
+	var out := []
+	for r in roots:
+		var f: float = r
+		out.append_array([f, f * 1.5, f, f * 1.5])
+	return out
+
+
 func _build_music() -> void:
-	# -99: sus, -98: önceki notayı uzat
-	var main_mel := [
-		4, 7, 9, 7, 4, 2, 0, 2,
-		4, -99, 0, -99, -3, 0, 4, 7,
-		5, -99, 9, -99, 12, 9, 5, 4,
-		2, -99, 7, -99, 11, 7, 5, 2,
-		12, 11, 12, 7, 4, 7, 12, -99,
-		9, 7, 4, 0, 4, 7, 9, -99,
-		5, 9, 12, 14, 12, 9, 5, 9,
-		7, -98, 5, -98, 2, -98, -99, -99,
+	# -99: sus, -98: önceki notayı uzat. Notalar Do5'e göre yarım ses.
+	const C := 130.81
+	const D := 146.83
+	const E := 164.81
+	const F_ := 87.31 * 2.0
+	const G := 98.0
+	const A := 110.0
+	const Bb := 116.54
+	const Eb := 155.56
+	var songs := [
+		["main", [
+			4, 7, 9, 7, 4, 2, 0, 2,
+			4, -99, 0, -99, -3, 0, 4, 7,
+			5, -99, 9, -99, 12, 9, 5, 4,
+			2, -99, 7, -99, 11, 7, 5, 2,
+			12, 11, 12, 7, 4, 7, 12, -99,
+			9, 7, 4, 0, 4, 7, 9, -99,
+			5, 9, 12, 14, 12, 9, 5, 9,
+			7, -98, 5, -98, 2, -98, -99, -99,
+		], _bass([C, A, F_ * 0.5, G, C, A, F_ * 0.5, G]), 132.0, "pulse", 0.1, true],
+		["love", [
+			7, -98, 4, 7, 12, -98, 11, 9,
+			7, -98, 2, 7, 11, -98, 9, 7,
+			4, -98, 0, 4, 9, -98, 7, 4,
+			5, -98, 9, 12, 11, -98, -98, -98,
+		], [130.81, 164.81, 196.0, 164.81, 98.0, 123.47, 146.83, 123.47, 110.0, 130.81, 164.81, 130.81, 87.31, 110.0, 130.81, 110.0], 84.0, "tri", 0.2, false],
+		# ev: uykulu sabah
+		["ev", [
+			0, -98, 4, 7, 12, -98, 7, 4,
+			5, -98, 9, 12, 9, -98, 5, 2,
+			4, -98, 7, 11, 14, -98, 11, 7,
+			12, -98, -98, 7, 4, -98, 2, -99,
+			0, -98, 4, 7, 12, -98, 7, 4,
+			5, -98, 9, 12, 14, -98, 12, 9,
+			7, -98, 11, 14, 12, 11, 9, 7,
+			12, -98, -98, -98, -99, -99, -99, -99,
+		], _bass([C, F_ * 0.5, G, C, C, F_ * 0.5, G, C]), 112.0, "tri", 0.16, false],
+		# mağaza: asansör müziği
+		["magaza", [
+			11, -98, 9, 7, 4, -98, 7, -99,
+			9, -98, 7, 4, 2, -98, -99, -99,
+			9, -98, 7, 5, 2, -98, 5, -99,
+			7, -98, 5, 4, 0, -98, -99, -99,
+			11, -98, 12, 14, 16, -98, 14, -99,
+			12, -98, 11, 9, 7, -98, -99, -99,
+			9, -98, 11, 12, 14, -98, 12, 11,
+			12, -98, -98, -98, -99, -99, -99, -99,
+		], _bass([C, A, D, G, C, A, D, G]), 100.0, "sine", 0.2, false],
+		# pazar: hicaz
+		["pazar", [
+			14, 12, 10, 9, 10, 9, 7, 6,
+			7, -98, 6, 3, 2, -98, -99, -99,
+			2, 3, 6, 7, 9, 10, 9, 7,
+			6, 7, 6, 3, 2, -98, -98, -99,
+			9, -98, 10, 9, 7, 6, 7, 9,
+			10, 12, 10, 9, 7, -98, -99, -99,
+			7, 6, 3, 6, 7, 9, 7, 6,
+			3, 2, 3, 6, 2, -98, -98, -98,
+		], _bass([D, D, G, D, D, G, D, D]), 140.0, "saw", 0.08, true],
+		# park: kır havası
+		["park", [
+			7, -98, 11, 14, 12, -98, 11, 9,
+			7, -98, 4, 7, 9, -98, -99, -99,
+			9, -98, 12, 16, 14, -98, 12, 11,
+			9, -98, 7, 9, 11, -98, -99, -99,
+			7, -98, 11, 14, 12, -98, 11, 9,
+			7, -98, 4, 7, 9, -98, 11, 12,
+			14, -98, 12, 11, 9, -98, 11, 9,
+			7, -98, -98, -98, -99, -99, -99, -99,
+		], _bass([G, C, D, G, G, C, D, G]), 120.0, "tri", 0.18, true],
+		# kuyumcu: kadife, lüks
+		["kuyumcu", [
+			9, -98, 12, 16, 17, -98, 16, 12,
+			14, -98, 11, 14, 12, -98, -99, -99,
+			9, -98, 12, 16, 21, -98, 19, 17,
+			16, -98, 14, 11, 9, -98, -99, -99,
+		], _bass([A, F_ * 0.5, E, A]), 92.0, "sine", 0.22, false],
+		# metro: koşturmaca
+		["metro", [
+			0, 0, 12, 0, 10, 0, 7, 0,
+			3, 3, 15, 3, 12, 3, 10, 7,
+			5, 5, 17, 5, 15, 5, 12, 5,
+			7, -98, 10, -98, 12, -98, -99, -99,
+		], _bass([C, Eb, F_ * 0.5, G]), 150.0, "square", 0.07, true],
+		# çiçekçi: tatlı
+		["cicekci", [
+			5, -98, 9, 12, 17, -98, 12, 9,
+			10, -98, 14, 17, 14, -98, -99, -99,
+			12, -98, 9, 5, 7, -98, 10, 14,
+			12, -98, 9, 7, 5, -98, -99, -99,
+		], _bass([F_ * 0.5, Bb, C, F_ * 0.5]), 108.0, "tri", 0.18, false],
+		# köprü: gün batımına doğru
+		["kopru", [
+			4, -98, 7, 9, 11, -98, 9, 7,
+			9, -98, 12, 11, 9, -98, 7, -99,
+			4, -98, 7, 9, 11, -98, 14, 16,
+			14, -98, 12, 11, 9, -98, -99, -99,
+		], _bass([E, C, D, A]), 104.0, "pulse", 0.1, true],
+		# son viraj: kararlı
+		["son", [
+			12, -98, 11, 12, 14, -98, 12, 11,
+			9, -98, 7, 9, 11, -98, 7, -99,
+			12, -98, 14, 16, 17, -98, 16, 14,
+			12, -98, 11, 12, 14, -98, -98, -99,
+		], _bass([C, A, F_ * 0.5, G]), 138.0, "square", 0.08, true],
 	]
-	var main_bass := []
-	for _r in 2:
-		main_bass.append_array([130.81, 196.0, 130.81, 196.0, 110.0, 164.81, 110.0, 164.81, 87.31, 130.81, 87.31, 130.81, 98.0, 146.83, 98.0, 146.83])
-	var love_mel := [
-		7, -98, 4, 7, 12, -98, 11, 9,
-		7, -98, 2, 7, 11, -98, 9, 7,
-		4, -98, 0, 4, 9, -98, 7, 4,
-		5, -98, 9, 12, 11, -98, -98, -98,
-	]
-	var love_bass := [130.81, 164.81, 196.0, 164.81, 98.0, 123.47, 146.83, 123.47, 110.0, 130.81, 164.81, 130.81, 87.31, 110.0, 130.81, 110.0]
-	var built := {
-		"main": _render_song(main_mel, main_bass, 132.0, "pulse", 0.1, true),
-		"love": _render_song(love_mel, love_bass, 84.0, "tri", 0.2, false),
-	}
-	call_deferred("_music_ready", built)
+	for song in songs:
+		var stream := _render_song(song[1], song[2], song[3], song[4], song[5], song[6])
+		call_deferred("_track_ready", song[0], stream)
+	call_deferred("_music_done")

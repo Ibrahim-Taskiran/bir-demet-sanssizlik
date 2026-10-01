@@ -20,6 +20,9 @@ const POOLS := {
 }
 const PICKS := {"yatak": 4, "apartman": 4, "sokak": 5, "magaza": 4, "pazar": 5, "park": 4, "kuyumcu": 4, "metro": 4, "cicekci": 4, "kopru": 4, "son": 3}
 const FORCED := {"son": ["trafik"]}
+## Bölüm teması -> müzik parçası (sfx.gd)
+const MUSIC := {"yatak": "ev", "apartman": "ev", "sokak": "main", "magaza": "magaza", "pazar": "pazar", "park": "park",
+	"kuyumcu": "kuyumcu", "metro": "metro", "cicekci": "cicekci", "kopru": "kopru", "son": "son"}
 const INDOOR := ["yatak", "apartman", "magaza", "kuyumcu", "metro", "cicekci"]
 const KIND_SCRIPT := {
 	"piyano": "falling", "cop": "falling", "vantilator": "falling", "kaktus": "falling", "gokta": "falling", "yaprak": "falling",
@@ -82,7 +85,7 @@ func _ready() -> void:
 	indoor = theme_id in INDOOR
 	_layout()
 	_build()
-	Sfx.music("main")
+	Sfx.music(MUSIC.get(theme_id, "main"))
 	Sfx.duck(false)
 	hud.banner("BÖLÜM %d · %s" % [idx + 1, Game.STAGES[idx]["name"]], Game.STAGES[idx]["flavor"])
 
