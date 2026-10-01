@@ -20,13 +20,13 @@ func configure(k: String) -> void:
 func _process(delta: float) -> void:
 	t += delta
 	var p := px()
-	if not slipped and player.alive and player.on_ground and p > 4.0 and p < WET1 - 4.0:
+	if not slipped and player.alive and on_floor() and p > 4.0 and p < WET1 - 4.0:
 		slipped = true
 		Sfx.play("squeak")
 		hit("kaygan", "slip")
 	match sign_state:
 		0:
-			if p > SX + 10.0 and player.on_ground and player.alive:
+			if p > SX + 10.0 and on_floor() and player.alive:
 				sign_state = 1
 				sw = 0.0
 		1:

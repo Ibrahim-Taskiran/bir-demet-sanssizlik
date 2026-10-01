@@ -1,0 +1,419 @@
+class_name Geo
+extends Node2D
+## Bölüm geometrisi: katı bloklar, tek yönlü ve zıplatan platformlar, hareketli platformlar,
+## ölümcül olmayan çukurlar ve uğurlu yoncalar. Odalar temaya göre kaplanır.
+
+const G := 600.0
+
+var stage: Stage
+var theme_id := ""
+## {r: Rect2, type: "solid" | "oneway" | "bounce", skin, climb?, mv?: {a, b, period, t}, squish?}
+var blocks: Array = []
+var pits: Array = []
+var clovers: Array = []
+var tt := 0.0
+var rng := RandomNumberGenerator.new()
+
+# temaya göre oda sırası ve kaplamalar
+const ROOMS := {
+	"yatak": ["bounce", "tunnel", "steps", "wall"],
+	"sokak": ["steps", "gap", "tunnel", "wall", "bounce"],
+	"magaza": ["steps", "tunnel", "bounce", "wall"],
+	"pazar": ["bounce", "steps", "gap", "tunnel", "wall"],
+	"park": ["gap", "lift", "steps", "bounce"],
+	"kuyumcu": ["steps", "tunnel", "wall", "lift"],
+	"metro": ["lift", "gap", "tunnel", "wall"],
+	"cicekci": ["steps", "bounce", "lift", "tunnel"],
+	"kopru": ["gap", "lift", "wall", "steps"],
+	"son": ["steps", "gap", "bounce", "wall"],
+}
+const SKINS := {
+	"yatak": {"block": "wood", "plat": "shelf", "bounce": "bed", "low": "bedframe"},
+	"apartman": {"block": "brick", "plat": "stair", "bounce": "cushion", "low": "pipe"},
+	"sokak": {"block": "dumpster", "plat": "scaffold", "bounce": "awning", "low": "scaffold_low"},
+	"magaza": {"block": "table", "plat": "shelf", "bounce": "cushion", "low": "rack"},
+	"pazar": {"block": "crate", "plat": "stall", "bounce": "awning", "low": "stall_low"},
+	"park": {"block": "hedge", "plat": "lily", "bounce": "tramp", "low": "slide"},
+	"kuyumcu": {"block": "case", "plat": "glass", "bounce": "cushion", "low": "velvet"},
+	"metro": {"block": "machine", "plat": "metal", "bounce": "cushion", "low": "bar"},
+	"cicekci": {"block": "planter", "plat": "shelf", "bounce": "cushion", "low": "arch"},
+	"kopru": {"block": "girder", "plat": "boat", "bounce": "tramp", "low": "girder_low"},
+	"son": {"block": "car", "plat": "scaffold", "bounce": "awning", "low": "scaffold_low"},
+}
+
+
+func setup(s: Stage) -> void:
+	stage = s
+	theme_id = s.theme_id
+	rng.seed = hash(theme_id + "geo")
+
+
+func skin(kind: String) -> String:
+	return SKINS.get(theme_id, SKINS["sokak"])[kind]
+
+
+# ------------------------------------------------------------ yapı taşları
+
+func solid(x: float, y: float, w: float, h: float, sk: String = "", climb: bool = true) -> Dictionary:
+	var b := {"r": Rect2(x, y, w, h), "type": "solid", "skin": sk if sk != "" else skin("block"), "climb": climb}
+	blocks.append(b)
+	return b
+
+
+func oneway(x: float, y: float, w: float, sk: String = "") -> Dictionary:
+	var b := {"r": Rect2(x, y, w, 14), "type": "oneway", "skin": sk if sk != "" else skin("plat")}
+	blocks.append(b)
+	return b
+
+
+func bounce(x: float, w: float) -> Dictionary:
+	var b := {"r": Rect2(x, G - 34, w, 34), "type": "bounce", "skin": skin("bounce"), "squish": 0.0}
+	blocks.append(b)
+	return b
+
+
+func mover(a: Vector2, b: Vector2, w: float, period: float) -> Dictionary:
+	var d := {"r": Rect2(a, Vector2(w, 16)), "type": "oneway", "skin": skin("plat"),
+		"mv": {"a": a, "b": b, "period": period, "t": rng.randf() * period}}
+	blocks.append(d)
+	return d
+
+
+func pit(x0: float, x1: float) -> void:
+	pits.append({"x0": x0, "x1": x1})
+	stage.add_hole(x0, x1, self)
+
+
+func clover(p: Vector2) -> void:
+	clovers.append({"p": p, "taken": false})
+
+
+# ------------------------------------------------------------ odalar
+
+## Odayı x0'dan başlayarak kurar, genişliğini döndürür. with_clover: zor bir yere yonca koy.
+func room(kind: String, x0: float, with_clover: bool) -> float:
+	match kind:
+		"steps":
+			# basamaklar ve yüksek bir raf
+			solid(x0 + 40, G - 50, 120, 50)
+			solid(x0 + 160, G - 100, 120, 100)
+			solid(x0 + 280, G - 150, 110, 150)
+			oneway(x0 + 440, G - 270, 150)
+			if with_clover:
+				clover(Vector2(x0 + 515, G - 310))
+			return 660.0
+		"gap":
+			# düşmeyen çukur: üstünde platformlar
+			pit(x0 + 120, x0 + 560)
+			oneway(x0 + 190, G - 90, 110)
+			oneway(x0 + 370, G - 150, 110)
+			if theme_id in ["park", "kopru", "metro"]:
+				mover(Vector2(x0 + 150, G - 40), Vector2(x0 + 420, G - 40), 110, 3.2)
+			if with_clover:
+				clover(Vector2(x0 + 425, G - 250))
+			return 680.0
+		"tunnel":
+			# alçak tavan: eğil ya da kay
+			solid(x0 + 120, G - 360, 320, 296, skin("low"), false)
+			if with_clover:
+				clover(Vector2(x0 + 280, G - 30))
+			return 560.0
+		"wall":
+			# baca: iki duvar arasında duvardan zıplayarak yukarı
+			solid(x0 + 120, G - 420, 40, 300)
+			solid(x0 + 300, G - 250, 90, 250)
+			oneway(x0 + 160, G - 120, 40)
+			if with_clover:
+				clover(Vector2(x0 + 345, G - 360))
+			return 520.0
+		"bounce":
+			# zıplatan minder olmadan aşılamayan duvar
+			bounce(x0 + 150, 110)
+			solid(x0 + 360, G - 270, 100, 270)
+			oneway(x0 + 230, G - 350, 110)
+			if with_clover:
+				clover(Vector2(x0 + 285, G - 400))
+			return 620.0
+		"lift":
+			# dikey hareketli platform ve yüksek çıkıntı
+			mover(Vector2(x0 + 160, G - 40), Vector2(x0 + 160, G - 290), 120, 3.6)
+			oneway(x0 + 320, G - 300, 180)
+			solid(x0 + 520, G - 170, 60, 170)
+			if with_clover:
+				clover(Vector2(x0 + 410, G - 345))
+			return 680.0
+	return 0.0
+
+
+## Apartman: katlar üst üste, merdivenler sırayla sağda ve solda. Döndürür: her katın zemin y'si.
+func apartment_floors(x0: float, width: float, floors: int) -> Array:
+	var ys := []
+	for k in floors:
+		var y := G - k * 300.0
+		ys.append(y)
+		if k == floors - 1:
+			break
+		var slab_y := y - 300.0
+		var hole_right := k % 2 == 0
+		var hole_x := x0 + width - 300.0 if hole_right else x0 + 40.0
+		# döşeme: merdiven boşluğu hariç
+		if hole_right:
+			solid(x0 - 400, slab_y, hole_x - (x0 - 400), 30, "slab", false)
+			solid(hole_x + 260, slab_y, x0 + width + 400 - (hole_x + 260), 30, "slab", false)
+		else:
+			solid(x0 - 400, slab_y, hole_x - (x0 - 400), 30, "slab", false)
+			solid(hole_x + 260, slab_y, x0 + width + 400 - (hole_x + 260), 30, "slab", false)
+		# merdiven basamakları
+		for i in 5:
+			var sx := hole_x + (i * 50.0 if hole_right else 210.0 - i * 50.0)
+			oneway(sx, y - 60.0 - i * 60.0, 70, "stair")
+	return ys
+
+
+# ------------------------------------------------------------ döngü
+
+func _physics_process(delta: float) -> void:
+	tt += delta
+	for b in blocks:
+		if b.has("squish"):
+			b["squish"] = maxf(0.0, float(b["squish"]) - delta * 4.0)
+		if not b.has("mv"):
+			continue
+		var mv: Dictionary = b["mv"]
+		mv["t"] = float(mv["t"]) + delta
+		var k := 0.5 - 0.5 * cos(float(mv["t"]) * TAU / float(mv["period"]))
+		var np: Vector2 = (mv["a"] as Vector2).lerp(mv["b"], k)
+		var r: Rect2 = b["r"]
+		var d := np - r.position
+		r.position = np
+		b["r"] = r
+		if stage.player.riding == b:
+			stage.player.position += d
+	var p: Player = stage.player
+	if p.alive:
+		var hb := p.hitbox()
+		for c in clovers:
+			if not c["taken"] and hb.grow(6).has_point(c["p"]):
+				c["taken"] = true
+				stage.clover_taken(c["p"])
+	queue_redraw()
+
+
+## Ölümcül olmayan çukur: oyuncuyu kenara geri koy.
+func on_fall() -> void:
+	var p: Player = stage.player
+	var back := float(p.hole.get("x0", p.position.x)) - 50.0
+	p.leave_hole(back, -700.0)
+	p.fell_reported = false
+	p.invuln = 1.0
+	stage.pit_penalty(Vector2(back, G - 120))
+
+
+# ------------------------------------------------------------ çizim
+
+func _draw() -> void:
+	for pt in pits:
+		_draw_pit(float(pt["x0"]), float(pt["x1"]))
+	for b in blocks:
+		var r: Rect2 = b["r"]
+		match b["type"]:
+			"solid":
+				_draw_solid(r, b["skin"])
+			"oneway":
+				_draw_plat(r, b["skin"], b.has("mv"))
+			"bounce":
+				_draw_bounce(r, b["skin"], float(b["squish"]))
+	for c in clovers:
+		if not c["taken"]:
+			_draw_clover(c["p"] + Vector2(0, sin(tt * 3.0 + c["p"].x) * 4.0))
+
+
+func _shade(r: Rect2, col: Color, rad: float = 6.0) -> void:
+	Art.rrect(self, Rect2(r.position + Vector2(5, 6), r.size), rad, Color(0, 0, 0, 0.16))
+	Art.rrect(self, r.grow(2), rad + 1, Art.INK)
+	Art.grad_rect(self, r, rad, col.lightened(0.12), col.darkened(0.14))
+	draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(r.size.x - 8, 3)), Color(1, 1, 1, 0.28))
+
+
+func _draw_solid(r: Rect2, sk: String) -> void:
+	match sk:
+		"slab":
+			draw_rect(r, Color("8a7f66"))
+			draw_rect(Rect2(r.position, Vector2(r.size.x, 6)), Color("b8ae90"))
+		"wood":
+			_shade(r, Color("a0694a"))
+			var y := r.position.y + 26.0
+			while y < r.end.y - 8.0:
+				draw_line(Vector2(r.position.x + 6, y), Vector2(r.end.x - 6, y), Color(0, 0, 0, 0.18), 2.0)
+				Art.circle(self, Vector2(r.get_center().x, y - 12), 3, Color("e0b44a"))
+				y += 34.0
+		"brick":
+			_shade(r, Color("b5534b"), 2.0)
+			var by := r.position.y + 14.0
+			var row := 0
+			while by < r.end.y:
+				draw_line(Vector2(r.position.x, by), Vector2(r.end.x, by), Color(0, 0, 0, 0.15), 2.0)
+				var bx := r.position.x + (0.0 if row % 2 == 0 else 16.0)
+				while bx < r.end.x:
+					draw_line(Vector2(bx, by - 14), Vector2(bx, by), Color(0, 0, 0, 0.15), 2.0)
+					bx += 32.0
+				by += 14.0
+				row += 1
+		"dumpster", "machine":
+			var c := Color("3f8a5a") if sk == "dumpster" else Color("6c8ed8")
+			_shade(r, c, 8.0)
+			if sk == "machine":
+				Art.rrect(self, Rect2(r.position + Vector2(10, 14), Vector2(r.size.x - 20, minf(80.0, r.size.y * 0.4))), 4, Color("cfe7f2"))
+			else:
+				draw_rect(Rect2(r.position + Vector2(-4, 0), Vector2(r.size.x + 8, 10)), c.darkened(0.3))
+		"table":
+			_shade(Rect2(r.position, Vector2(r.size.x, 18)), Color("c9a06b"))
+			draw_rect(Rect2(r.position + Vector2(8, 18), Vector2(10, r.size.y - 18)), Color("8a6a48"))
+			draw_rect(Rect2(Vector2(r.end.x - 18, r.position.y + 18), Vector2(10, r.size.y - 18)), Color("8a6a48"))
+			for i in int(r.size.x / 30.0):
+				Art.rrect(self, Rect2(r.position.x + 6 + i * 30, r.position.y - 10, 24, 10), 3, [Color("e0453a"), Color("6c8ed8"), Color("ffd166")][i % 3])
+		"crate":
+			_shade(r, Color("c48c5c"), 3.0)
+			var cy := r.position.y
+			while cy < r.end.y - 4.0:
+				draw_rect(Rect2(r.position.x + 2, cy + 2, r.size.x - 4, 4), Color("9b6b43"))
+				cy += 40.0
+			if r.size.y >= 40.0:
+				for i in int(r.size.x / 24.0):
+					Art.circle(self, Vector2(r.position.x + 12 + i * 24, r.position.y - 6), 9, Color("f2a33a"))
+		"hedge":
+			Art.rrect(self, Rect2(r.position + Vector2(5, 6), r.size), 18, Color(0, 0, 0, 0.16))
+			Art.grad_rect(self, r, 18, Color("6fbf5a"), Color("3f8a3a"))
+			for i in int(r.size.x / 22.0) + 1:
+				Art.circle(self, Vector2(r.position.x + 8 + i * 22, r.position.y + 6), 14, Color("6fbf5a"))
+		"case":
+			_shade(r, Color("4a3b5c"), 4.0)
+			Art.rrect(self, Rect2(r.position + Vector2(6, 8), Vector2(r.size.x - 12, minf(48.0, r.size.y - 12))), 4, Color(0.75, 0.9, 1.0, 0.4))
+			draw_rect(Rect2(r.position, Vector2(r.size.x, 4)), Color("e0b44a"))
+		"planter":
+			_shade(r, Color("c8693f"), 6.0)
+			for i in int(r.size.x / 26.0):
+				var fp := Vector2(r.position.x + 13 + i * 26, r.position.y - 10)
+				draw_line(fp + Vector2(0, 10), fp, Color("4f8a3a"), 3.0)
+				Art.circle(self, fp, 8, [Color("e2445c"), Color("ffd35a"), Color("f38bb3")][i % 3])
+		"girder":
+			_shade(r, Color("c0392b"), 2.0)
+			var gx := r.position.x
+			while gx < r.end.x - 10.0:
+				draw_line(Vector2(gx, r.position.y), Vector2(minf(gx + 30, r.end.x), r.end.y), Color(0, 0, 0, 0.2), 3.0)
+				gx += 30.0
+		"car":
+			_shade(r, Color("e0564a"), 14.0)
+			Art.rrect(self, Rect2(r.position + Vector2(12, 10), Vector2(r.size.x - 24, 30)), 6, Color("cfe7f2"))
+		"bedframe", "pipe", "scaffold_low", "rack", "stall_low", "slide", "velvet", "bar", "arch", "girder_low":
+			_draw_low(r, sk)
+		_:
+			_shade(r, Color("8a8f99"))
+
+
+## Alçak tavanlı geçitler: üst kısım tema nesnesi, alt kenar belirgin.
+func _draw_low(r: Rect2, sk: String) -> void:
+	var col: Color = {"bedframe": Color("8a5a3b"), "pipe": Color("8a8f99"), "scaffold_low": Color("e0b44a"), "rack": Color("b7bcc6"),
+		"stall_low": Color("e0453a"), "slide": Color("3fb8a0"), "velvet": Color("7a2238"), "bar": Color("5f6b7a"),
+		"arch": Color("5fae7e"), "girder_low": Color("c0392b")}.get(sk, Color("8a8f99"))
+	_shade(r, col, 8.0)
+	# alt kenarda uyarı şeridi
+	var y := r.end.y - 10.0
+	var x := r.position.x
+	var i := 0
+	while x < r.end.x:
+		draw_rect(Rect2(x, y, minf(20.0, r.end.x - x), 10), Art.YELLOW if i % 2 == 0 else Art.INK)
+		x += 20.0
+		i += 1
+	if sk == "bedframe":
+		Art.rrect(self, Rect2(r.position.x - 10, r.position.y - 30, r.size.x + 20, 40), 12, Color("e8e0f0"))
+		Art.rrect(self, Rect2(r.position.x + 10, r.position.y - 46, 80, 26), 10, Color.WHITE)
+	elif sk == "rack":
+		for k in int(r.size.x / 22.0):
+			Art.poly(self, [Vector2(r.position.x + 8 + k * 22, r.end.y), Vector2(r.position.x + 26 + k * 22, r.end.y), Vector2(r.position.x + 24 + k * 22, r.end.y + 30), Vector2(r.position.x + 10 + k * 22, r.end.y + 30)],
+				[Color("e0453a"), Color("6c8ed8"), Color("ffd166"), Color("5fae7e")][k % 4])
+
+
+func _draw_plat(r: Rect2, sk: String, moving: bool) -> void:
+	match sk:
+		"lily":
+			Art.ellipse(self, r.get_center() + Vector2(0, 4), r.size.x * 0.55, 12, Color("4f9a4a"))
+			Art.ellipse(self, r.get_center() + Vector2(0, 0), r.size.x * 0.5, 9, Color("6fbf5a"))
+			Art.circle(self, r.get_center() + Vector2(14, -6), 6, Color("f38bb3"))
+		"boat":
+			Art.poly(self, [r.position, Vector2(r.end.x, r.position.y), Vector2(r.end.x - 16, r.position.y + 24), Vector2(r.position.x + 16, r.position.y + 24)], Color("8a5a3b"))
+			draw_rect(Rect2(r.position, Vector2(r.size.x, 5)), Color("c48c5c"))
+		"stair":
+			_shade(r, Color("b8ae90"), 2.0)
+		"glass":
+			Art.rrect(self, r, 4, Color(0.75, 0.9, 1.0, 0.6))
+			draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), Color("e0b44a"))
+		"stall":
+			_shade(r, Color("9b6b43"), 3.0)
+			for i in int(r.size.x / 22.0):
+				Art.circle(self, Vector2(r.position.x + 11 + i * 22, r.position.y - 6), 8, [Color("e0453a"), Color("f2a33a"), Color("3fae5f")][i % 3])
+		"scaffold":
+			_shade(r, Color("e0b44a"), 2.0)
+			draw_line(Vector2(r.position.x + 10, r.end.y), Vector2(r.position.x + 10, G), Color(0.5, 0.5, 0.55, 0.6), 4.0)
+			draw_line(Vector2(r.end.x - 10, r.end.y), Vector2(r.end.x - 10, G), Color(0.5, 0.5, 0.55, 0.6), 4.0)
+		"metal":
+			_shade(r, Color("8a8f99"), 3.0)
+		_:
+			_shade(r, Color("9b6b43"), 4.0)
+			if not moving:
+				draw_line(Vector2(r.position.x + 14, r.end.y), Vector2(r.position.x + 24, r.end.y + 20), Color("7a5232"), 4.0)
+				draw_line(Vector2(r.end.x - 14, r.end.y), Vector2(r.end.x - 24, r.end.y + 20), Color("7a5232"), 4.0)
+	if moving:
+		for i in 3:
+			Art.circle(self, Vector2(r.position.x + 20 + i * (r.size.x - 40) * 0.5, r.end.y + 4), 3, Art.YELLOW)
+
+
+func _draw_bounce(r: Rect2, sk: String, squish: float) -> void:
+	var sq := r
+	sq.position.y += squish * 12.0
+	sq.size.y -= squish * 12.0
+	match sk:
+		"bed":
+			_shade(Rect2(sq.position + Vector2(0, 12), sq.size - Vector2(0, 12)), Color("8a5a3b"))
+			Art.rrect(self, Rect2(sq.position.x - 4, sq.position.y, sq.size.x + 8, 20), 10, Color("e8e0f0"))
+			Art.rrect(self, Rect2(sq.position.x + 6, sq.position.y - 10, 40, 16), 8, Color.WHITE)
+		"awning":
+			draw_line(Vector2(sq.position.x + 6, sq.end.y), Vector2(sq.position.x + 6, G), Color("6b6b6b"), 3.0)
+			draw_line(Vector2(sq.end.x - 6, sq.end.y), Vector2(sq.end.x - 6, G), Color("6b6b6b"), 3.0)
+			var x := sq.position.x
+			var i := 0
+			while x < sq.end.x:
+				Art.poly(self, [Vector2(x, sq.position.y), Vector2(minf(x + 18, sq.end.x), sq.position.y), Vector2(minf(x + 18, sq.end.x), sq.position.y + 18), Vector2(x, sq.position.y + 22)],
+					Color("e0453a") if i % 2 == 0 else Color.WHITE)
+				x += 18.0
+				i += 1
+		"tramp":
+			draw_line(Vector2(sq.position.x + 8, sq.position.y + 6), Vector2(sq.position.x + 2, G), Art.INK, 4.0)
+			draw_line(Vector2(sq.end.x - 8, sq.position.y + 6), Vector2(sq.end.x - 2, G), Art.INK, 4.0)
+			Art.rrect(self, Rect2(sq.position.x, sq.position.y, sq.size.x, 10), 5, Color("3fb8a0"))
+		_:
+			Art.rrect(self, sq.grow(2), 14, Art.INK)
+			Art.grad_rect(self, sq, 12, Color("ff9ec4"), Color("e86fa4"))
+			Art.circle(self, sq.get_center(), 4, Color("c7477f"))
+	# ok işareti: zıplatır
+	var a := 0.5 + 0.5 * sin(tt * 5.0)
+	var c := Vector2(r.get_center().x, r.position.y - 26 - a * 6.0)
+	Art.poly(self, [c + Vector2(-10, 6), c + Vector2(10, 6), c + Vector2(0, -8)], Color(Art.YELLOW, 0.5 + 0.4 * a))
+
+
+func _draw_pit(x0: float, x1: float) -> void:
+	Art.grad_rect(self, Rect2(x0, G - 2, x1 - x0, 140), 0, Color("1a141c"), Color("0a070c"))
+	draw_rect(Rect2(x0 - 4, G - 4, 8, 20), Art.YELLOW)
+	draw_rect(Rect2(x1 - 4, G - 4, 8, 20), Art.YELLOW)
+
+
+func _draw_clover(p: Vector2) -> void:
+	Art.circle(self, p, 26, Color(0.6, 1.0, 0.6, 0.18 + 0.08 * sin(tt * 4.0)))
+	draw_line(p + Vector2(0, 4), p + Vector2(4, 22), Color("2f6a2a"), 3.0)
+	for i in 4:
+		var a := i * PI * 0.5 + PI * 0.25
+		var lp := p + Vector2(cos(a), sin(a)) * 8.0
+		Art.circle(self, lp + Vector2(cos(a + 0.5), sin(a + 0.5)) * 3.0, 6.5, Color("3fae5f"))
+		Art.circle(self, lp + Vector2(cos(a - 0.5), sin(a - 0.5)) * 3.0, 6.5, Color("3fae5f"))
+	Art.circle(self, p, 3, Color("9fe0a8"))
+	Art.sparkle(self, p + Vector2(10, -12), 4.0 + 2.0 * sin(tt * 6.0), Color(1, 1, 1, 0.9))

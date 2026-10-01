@@ -27,7 +27,7 @@ func configure(k: String) -> void:
 func _process(delta: float) -> void:
 	t += delta
 	queue_redraw()
-	if not player.alive or not player.on_ground:
+	if not player.alive or not on_floor():
 		return
 	var p := px()
 	for it in items:

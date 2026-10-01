@@ -50,6 +50,18 @@ const COYOTE := 0.1
 const BUFFER := 0.13
 var coyote_t := 0.0
 var buffer_t := 0.0
+# platform hareketleri
+const SLIDE_TIME := 0.5
+const SLIDE_SPEED := 460.0
+var slide_t := 0.0
+var wall_side := 0
+var wall_dir := 0
+var wall_coyote := 0.0
+var wall_slide := false
+var wj_lock := 0.0
+var riding = null
+var stuck_t := 0.0
+var stuck_x := 0.0
 
 
 func hitbox() -> Rect2:
@@ -97,20 +109,55 @@ func _physics_process(delta: float) -> void:
 				auto_jump_t = randf_range(0.4, 1.4)
 	elif auto_walk:
 		dir = 1.0
-	ducking = control and on_ground and not in_hole and Input.is_action_pressed("duck")
+	if Game.modifier == "ters" and control:
+		dir = -dir
+	if Game.debug_auto and control:
+		# test oyuncusu: takılırsa ileri ışınla
+		stuck_t = stuck_t + delta if absf(position.x - stuck_x) < 4.0 else 0.0
+		if absf(position.x - stuck_x) >= 4.0:
+			stuck_x = position.x
+		if stuck_t > 0.7:
+			stuck_t = 0.0
+			position += Vector2(420.0, -420.0)
+			vel = Vector2.ZERO
+			in_hole = false
+			hole = {}
+
+	# kayma: koşarken eğil
+	slide_t = maxf(0.0, slide_t - delta)
+	if control and on_ground and not in_hole and slide_t <= 0.0 and absf(vel.x) > 170.0 and Input.is_action_just_pressed("duck"):
+		slide_t = SLIDE_TIME
+		vel.x = signf(vel.x) * SLIDE_SPEED
+		stage.burst(position, "dust", 8, Color.WHITE, Vector2(-signf(vel.x) * 0.6, 0))
+		Sfx.play("whirr", -10.0, 1.8)
+	var low_ceiling := not _can_stand()
+	ducking = on_ground and not in_hole and (slide_t > 0.0 or low_ceiling or (control and Input.is_action_pressed("duck")))
 
 	var spd := 270.0 * (1.15 if Game.has_charm("kahve") else 1.0)
 	if ducking:
 		spd *= 0.3
 	var acc := 2600.0 if on_ground else 1500.0
-	vel.x = move_toward(vel.x, dir * spd, acc * delta)
-	if dir != 0.0:
+	if Game.modifier == "kaygan" and on_ground:
+		acc = 700.0
+	wj_lock = maxf(0.0, wj_lock - delta)
+	if slide_t > 0.0:
+		vel.x = move_toward(vel.x, 0.0, 420.0 * delta)
+	elif wj_lock <= 0.0:
+		vel.x = move_toward(vel.x, dir * spd, acc * delta)
+	if Game.modifier == "ruzgar" and not on_ground:
+		vel.x += 260.0 * delta
+	if dir != 0.0 and wj_lock <= 0.0 and slide_t <= 0.0:
 		facing = signf(dir)
 
 	if on_ground:
 		coyote_t = COYOTE
 	else:
 		coyote_t = maxf(0.0, coyote_t - delta)
+	if wall_side != 0 and not on_ground:
+		wall_coyote = 0.12
+		wall_dir = wall_side
+	else:
+		wall_coyote = maxf(0.0, wall_coyote - delta)
 	if want_jump:
 		buffer_t = BUFFER
 	else:
@@ -119,51 +166,77 @@ func _physics_process(delta: float) -> void:
 		# çukura yeni girdi: son anda zıplamaya izin ver
 		in_hole = false
 		hole = {}
-	if buffer_t > 0.0 and coyote_t > 0.0 and not in_hole:
+	var jump_v := -720.0 * (1.12 if Game.has_charm("yay") else 1.0)
+	if Game.modifier == "hafif":
+		jump_v *= 1.12
+	if buffer_t > 0.0 and coyote_t > 0.0 and not in_hole and not low_ceiling:
 		buffer_t = 0.0
 		coyote_t = 0.0
-		vel.y = -720.0 * (1.12 if Game.has_charm("yay") else 1.0)
+		slide_t = 0.0
+		vel.y = jump_v
 		on_ground = false
+		riding = null
 		anim_sq = Vector2(0.8, 1.22)
 		stage.burst(position, "dust", 5, Color.WHITE, Vector2(-facing * 0.4, 0))
 		Sfx.play("jump")
+	elif buffer_t > 0.0 and wall_coyote > 0.0 and not on_ground and not in_hole:
+		# duvardan zıplama: duvarın tersine sek
+		buffer_t = 0.0
+		wall_coyote = 0.0
+		vel = Vector2(-wall_dir * 340.0, jump_v * 0.96)
+		facing = -wall_dir
+		wj_lock = 0.17
+		anim_sq = Vector2(0.85, 1.18)
+		stage.burst(position + Vector2(wall_dir * 14.0, -50), "dust", 6, Color.WHITE, Vector2(-wall_dir * 0.6, 0))
+		Sfx.play("jump", 0.0, 1.15)
+	var grav := GRAV * (0.8 if Game.modifier == "hafif" else 1.0)
 	if control and vel.y < 0.0 and not Input.is_action_pressed("jump") and not Game.debug_auto:
-		vel.y += GRAV * 0.9 * delta
-	vel.y += GRAV * delta
+		vel.y += grav * 0.9 * delta
+	vel.y += grav * delta
 	if Game.has_charm("pelerin") and control and vel.y > 140.0 and Input.is_action_pressed("jump"):
 		vel.y = 140.0
+	# duvarda kayarak inme
+	if wall_side != 0 and not on_ground and vel.y > 170.0 and dir == wall_side:
+		vel.y = 170.0
+		wall_slide = true
+	else:
+		wall_slide = false
 
 	var prev_y := position.y
-	position += vel * delta
+	var fall_v := vel.y
+	var was_ground := on_ground
 	var g := Stage.GROUND
+	# yatay hareket + duvarlar
+	position.x += vel.x * delta
+	position.x = clampf(position.x, stage.min_x, stage.max_x)
+	if not in_hole:
+		_collide_x()
+	# dikey hareket + platformlar
+	position.y += vel.y * delta
+	on_ground = false
+	riding = null
 	if in_hole:
 		position.x = clampf(position.x, float(hole["x0"]) + 16.0, float(hole["x1"]) - 16.0)
 		if position.y > g + 170.0 and not fell_reported:
 			fell_reported = true
 			stage.fell_in_hole(hole)
-	elif position.y >= g:
-		var h := stage.hole_at(position.x)
-		if not h.is_empty() and prev_y <= g + 2.0:
-			in_hole = true
-			hole = h
-			on_ground = false
-			fell_reported = false
-		else:
-			if not on_ground and vel.y > 400.0:
-				Sfx.play("land", -6.0)
-				var hard := clampf((vel.y - 400.0) / 900.0, 0.0, 1.0)
-				anim_sq = Vector2(1.12 + 0.18 * hard, 0.86 - 0.14 * hard)
-				stage.burst(Vector2(position.x, g), "dust", 7)
-				if vel.y > 1100.0:
-					stage.shake_cam(3.0)
-			position.y = g
-			vel.y = 0.0
-			on_ground = true
 	else:
-		on_ground = false
-	position.x = clampf(position.x, stage.min_x, stage.max_x)
+		_collide_y(prev_y)
+		if not on_ground and position.y >= g:
+			var h := stage.hole_at(position.x)
+			if not h.is_empty() and prev_y <= g + 2.0:
+				in_hole = true
+				hole = h
+				fell_reported = false
+			else:
+				position.y = g
+				vel.y = 0.0
+				on_ground = true
+	if on_ground and not was_ground:
+		_landed(fall_v)
+	_update_wall()
 
-	if on_ground and absf(vel.x) > 20.0:
+	if on_ground and absf(vel.x) > 20.0 and slide_t <= 0.0:
 		phase += delta * absf(vel.x) / 21.0
 		swing = move_toward(swing, 1.0, delta * 6.0)
 	else:
@@ -171,11 +244,116 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
-func leave_hole(x: float) -> void:
+func _landed(fall_v: float) -> void:
+	if fall_v > 400.0:
+		Sfx.play("land", -6.0)
+		var hard := clampf((fall_v - 400.0) / 900.0, 0.0, 1.0)
+		anim_sq = Vector2(1.12 + 0.18 * hard, 0.86 - 0.14 * hard)
+		stage.burst(position, "dust", 7)
+		if fall_v > 1100.0:
+			stage.shake_cam(3.0)
+
+
+## Katı bloklar: yanlardan it.
+func _collide_x() -> void:
+	var hb := hitbox()
+	for b in stage.geo.blocks:
+		if b["type"] != "solid":
+			continue
+		var r: Rect2 = b["r"]
+		if not hb.intersects(r):
+			continue
+		if hb.get_center().x < r.get_center().x:
+			position.x = r.position.x - 15.0 - 0.01
+		else:
+			position.x = r.end.x + 15.0 + 0.01
+		if signf(vel.x) == signf(r.get_center().x - position.x):
+			vel.x = 0.0
+		if slide_t > 0.0:
+			slide_t = 0.0
+		hb = hitbox()
+
+
+## Katı bloklar üstten/alttan, tek yönlü ve zıplatan platformlar sadece üstten.
+func _collide_y(prev_y: float) -> void:
+	var hb := hitbox()
+	for b in stage.geo.blocks:
+		var r: Rect2 = b["r"]
+		var top := r.position.y
+		var x_over := hb.position.x < r.end.x - 1.0 and hb.end.x > r.position.x + 1.0
+		if not x_over:
+			continue
+		if b["type"] == "solid":
+			if not hb.intersects(r):
+				continue
+			if vel.y >= 0.0 and prev_y <= top + 6.0:
+				_land_on(b, top)
+			elif vel.y < 0.0:
+				position.y = r.end.y + hb.size.y + 0.01
+				vel.y = 0.0
+			hb = hitbox()
+		else:
+			if vel.y >= 0.0 and prev_y <= top + 1.0 and position.y >= top:
+				if b["type"] == "bounce":
+					position.y = top
+					vel.y = -1150.0
+					on_ground = false
+					anim_sq = Vector2(0.75, 1.3)
+					b["squish"] = 1.0
+					Sfx.play("squeak", -2.0, 0.7)
+					stage.burst(position, "star", 5, Art.YELLOW)
+					return
+				_land_on(b, top)
+				hb = hitbox()
+
+
+func _land_on(b: Dictionary, top: float) -> void:
+	position.y = top
+	vel.y = 0.0
+	on_ground = true
+	if b.has("mv"):
+		riding = b
+
+
+func _can_stand() -> bool:
+	var r := Rect2(position.x - 14.0, position.y - 112.0, 28.0, 110.0)
+	for b in stage.geo.blocks:
+		if b["type"] == "solid" and r.intersects(b["r"]):
+			return false
+	return true
+
+
+func _update_wall() -> void:
+	wall_side = 0
+	if on_ground or in_hole:
+		return
+	var hb := hitbox()
+	var probe_r := Rect2(hb.end.x, hb.position.y + 10.0, 3.0, hb.size.y - 30.0)
+	var probe_l := Rect2(hb.position.x - 3.0, hb.position.y + 10.0, 3.0, hb.size.y - 30.0)
+	for b in stage.geo.blocks:
+		if b["type"] != "solid" or not b.get("climb", true):
+			continue
+		if probe_r.intersects(b["r"]):
+			wall_side = 1
+		elif probe_l.intersects(b["r"]):
+			wall_side = -1
+
+
+## Bir şeyin kafasına basınca sek.
+func stomp() -> void:
+	vel.y = -820.0 if Input.is_action_pressed("jump") or Game.debug_auto else -620.0
+	on_ground = false
+	anim_sq = Vector2(1.25, 0.8)
+	invuln = maxf(invuln, 0.15)
+	Sfx.play("pop", 0.0, 0.8)
+	stage.burst(position, "star", 6, Color.WHITE)
+
+
+func leave_hole(x: float, up: float = -900.0) -> void:
 	in_hole = false
 	hole = {}
 	position = Vector2(x, Stage.GROUND - 2.0)
-	vel = Vector2(0, -900)
+	vel = Vector2(0, up)
 	on_ground = false
 
 
@@ -283,6 +461,9 @@ func _draw() -> void:
 		r = lean
 	if ducking:
 		s = Vector2(1.12, 0.55)
+		if slide_t > 0.0:
+			s = Vector2(1.3, 0.48)
+			r = -facing * 0.25
 	if sleeping:
 		r = -PI * 0.5
 		by = -17.0
@@ -298,7 +479,7 @@ func _draw() -> void:
 			"sleep": sleeping,
 			"shock": shock > 0.0 or in_hole,
 			"bouquet": bouquet,
-			"pose": "up" if in_hole else pose,
+			"pose": "up" if in_hole or wall_slide else pose,
 			"tint": tint,
 			"outfit": outfit,
 			"look": Game.look[outfit] if Game.look.has(outfit) else "",

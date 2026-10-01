@@ -64,6 +64,12 @@ var girl: Node2D
 var holes: Array = []
 var hazards: Array = []
 var avoid: Array = []
+var geo: Geo
+## Apartman gibi katlı bölümlerde her katın zemin y'si (boşsa düz bölüm)
+var floors: Array = []
+var top_y := GROUND
+var room_marks: Array = []
+var clovers_got := 0
 
 var finishing := false
 var dead := false
@@ -98,15 +104,46 @@ func _layout() -> void:
 		kinds = Game.force_kinds.duplicate()
 	for k in FORCED.get(theme_id, []):
 		kinds.insert(randi() % (kinds.size() + 1), k)
+	geo = Geo.new()
+	geo.setup(self)
 	var x := 720.0 if idx == 0 else 520.0
-	for k in kinds:
+	var rooms: Array = Geo.ROOMS.get(theme_id, [])
+	var clover_rooms := [0, 1, 2]
+	var floor_y := GROUND
+	for i in kinds.size():
+		var k: String = kinds[i]
 		var script: Script = load("res://scripts/hazards/%s.gd" % KIND_SCRIPT[k])
 		var h: Hazard = script.new()
 		h.configure(k)
-		h.position = Vector2(x + 200.0, GROUND)
+		if theme_id == "apartman" and i > 0:
+			# bir kat yukarı: basamaklar, sonra yeni katın kütlesi
+			for st in 5:
+				var sy := floor_y - (st + 1) * 60.0
+				geo.solid(x + st * 50.0, sy, 50.0, GROUND - sy, "brick")
+			floor_y -= 300.0
+			x += 250.0
+			floors.append(Vector2(x, floor_y))
+		h.position = Vector2(x + 200.0, floor_y)
 		hazards.append(h)
 		avoid.append(Vector2(x, x + h.seg_w + 200.0))
 		x += h.seg_w + 240.0
+		if theme_id == "apartman":
+			continue
+		if not rooms.is_empty() and Game.force_kinds.is_empty():
+			var rk: String = rooms[i % rooms.size()]
+			room_marks.append({"x": x, "kind": rk})
+			var rw := geo.room(rk, x, i in clover_rooms)
+			avoid.append(Vector2(x, x + rw))
+			x += rw
+	if theme_id == "apartman":
+		# her katın kütlesi ve kalan yonca yerleri
+		for fi in floors.size():
+			var f: Vector2 = floors[fi]
+			var x_end: float = floors[fi + 1].x - 250.0 if fi + 1 < floors.size() else x + 600.0
+			geo.solid(f.x, f.y, x_end - f.x, GROUND - f.y, "brick", false)
+			geo.clover(Vector2(f.x + 140.0, f.y - 185.0))
+			geo.oneway(f.x + 80.0, f.y - 120.0, 120.0, "stair")
+		top_y = floor_y
 	if theme_id == "cicekci" or theme_id == "kuyumcu":
 		counter_x = x + 160.0
 		x = counter_x + 440.0
@@ -120,6 +157,9 @@ func _layout() -> void:
 	length = x + 320.0
 	exit_x = length - 230.0
 	max_x = length - 40.0
+	while geo.clovers.size() < 3:
+		geo.clover(Vector2(exit_x - 400.0 - geo.clovers.size() * 140.0, top_y - 200.0))
+		geo.oneway(exit_x - 460.0 - (geo.clovers.size() - 1) * 140.0, top_y - 140.0, 120.0)
 
 
 func _build() -> void:
@@ -153,6 +193,8 @@ func _build() -> void:
 	props.z_index = -2
 	add_child(props)
 	props.draw.connect(_draw_props)
+	geo.z_index = -1
+	add_child(geo)
 
 	world = Node2D.new()
 	add_child(world)
@@ -193,7 +235,7 @@ func _build() -> void:
 	add_child(fx)
 
 	cam = Camera2D.new()
-	cam.position = Vector2(clampf(player.position.x + 110.0, 640.0, maxf(640.0, length - 640.0)), 360.0)
+	cam.position = Vector2(clampf(player.position.x + 110.0, 640.0, maxf(640.0, length - 640.0)), _cam_y())
 	add_child(cam)
 	cam.make_current()
 
@@ -232,7 +274,7 @@ func _process(delta: float) -> void:
 		Game.run_time += real
 		stage_t += real
 	var tx := clampf(player.position.x + 110.0, 640.0, maxf(640.0, length - 640.0))
-	var ty := 360.0
+	var ty := _cam_y()
 	if dead:
 		tx = player.position.x
 		ty = clampf(player.position.y - 70.0, 250.0, 430.0)
@@ -246,6 +288,11 @@ func _process(delta: float) -> void:
 	if sleeping:
 		_update_sleep(delta)
 	if not dead and not finishing and player.alive:
+		for rm in room_marks:
+			if absf(player.position.x - float(rm["x"]) - 60.0) < 220.0:
+				var tip_id: String = {"tunnel": "tunnel", "wall": "wall", "bounce": "bounce", "lift": "lift", "gap": "gap"}.get(rm["kind"], "")
+				if tip_id != "":
+					tip(tip_id)
 		if counter_x > 0.0 and not florist_done and player.position.x > counter_x - 60.0:
 			_florist()
 		if girl_x > 0.0:
@@ -306,6 +353,30 @@ func _update_sleep(delta: float) -> void:
 		sleeping = false
 		hud.prompt = ""
 		hit_player("ertele", "sleep")
+
+
+## Katlı bölümlerde kamera oyuncuyla yükselir; düz bölümlerde sabit.
+func _cam_y() -> float:
+	if floors.is_empty():
+		return 360.0
+	return clampf(player.position.y - 230.0, top_y - 380.0, 360.0)
+
+
+func clover_taken(p: Vector2) -> void:
+	clovers_got += 1
+	Sfx.play("chime", 0.0, 1.2)
+	burst(p, "star", 14, Color("9fe0a8"))
+	burst(p, "leaf", 8, Color("3fae5f"))
+	float_text(p + Vector2(0, -40), "Uğurlu yonca! %d/3" % clovers_got, Color("9fe0a8"))
+	Game.rumble(0.3, 0.0, 0.1)
+
+
+## Ölümcül olmayan çukur: geri tırmanırsın, biraz zaman kaybedersin.
+func pit_penalty(p: Vector2) -> void:
+	Sfx.play("poof")
+	shake_cam(4.0)
+	Game.add_clock(10)
+	float_text(p + Vector2(0, -60), "Geri tırmandın! (+10 dk)", Color("ffb070"))
 
 
 # ------------------------------------------------------------ öğretici

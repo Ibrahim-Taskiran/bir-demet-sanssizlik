@@ -163,6 +163,9 @@ func _wall_deco(p: Vector2) -> void:
 # ------------------------------------------------------------ apartman
 
 func _apartment() -> void:
+	if not stage.floors.is_empty():
+		_apartment_tower()
+		return
 	_fill(0, G, Color("e8dfc4"))
 	_fill(380, 582, Color("8fa77f"))
 	_fill(376, 382, Color("6e8660"))
@@ -195,6 +198,36 @@ func _apartment() -> void:
 			_apt_door(dx, n)
 		n += 1
 		dx += 640.0
+
+
+## Katlı apartman: her katın duvarı, kapıları ve lambaları kendi aralığında.
+func _apartment_tower() -> void:
+	_fill(stage.top_y - 900.0, G, Color("e8dfc4"))
+	var segs := [Vector2(X0, G)]
+	for f in stage.floors:
+		segs.append(f)
+	for i in segs.size():
+		var s0: Vector2 = segs[i]
+		var x_end: float = (segs[i + 1] as Vector2).x - 250.0 if i + 1 < segs.size() else X1
+		var dy := s0.y - G
+		draw_set_transform(Vector2(0, dy))
+		draw_rect(Rect2(s0.x, 380, x_end - s0.x, 202), Color("8fa77f"))
+		draw_rect(Rect2(s0.x, 376, x_end - s0.x, 6), Color("6e8660"))
+		Art.text(self, Vector2(s0.x + 40, 150), "KAT %d" % (i + 1), 40, Color(0, 0, 0, 0.12), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		var dx := s0.x + 320.0
+		var n := i * 4 + 1
+		while dx < x_end - 160.0:
+			if _free_at(dx - 60.0, 120.0) or i > 0:
+				_apt_door(dx, n)
+			n += 1
+			dx += 560.0
+		var lx := s0.x + 200.0
+		while lx < x_end:
+			draw_rect(Rect2(lx, 330 - 300 + 300 - 270, 60, 10), Color("f5f5f0"))
+			lx += 520.0
+	draw_set_transform(Vector2.ZERO)
+	_fill(G, 760, Color("cdbb9f"))
+	_fill(G, G + 4, Color("a8987c"))
 
 
 func _apt_door(x: float, n: int) -> void:
@@ -678,6 +711,7 @@ func _exit_sign() -> void:
 	var labels := {"yatak": "DIŞARI", "apartman": "SOKAK", "sokak": "MAĞAZA", "pazar": "PARK", "park": "KUYUMCU",
 		"kuyumcu": "METRO", "metro": "ÇİÇEKÇİ", "cicekci": "ÇIKIŞ", "kopru": "SON VİRAJ"}
 	var x := stage.exit_x + 60.0
+	draw_set_transform(Vector2(0, stage.top_y - G))
 	if stage.indoor:
 		draw_rect(Rect2(x - 55, 400, 110, 200), Color("5e3b24"))
 		draw_rect(Rect2(x - 47, 408, 94, 192), Color("a8d8e8") if theme_id != "yatak" else Color("8a5a3b"))
@@ -688,6 +722,7 @@ func _exit_sign() -> void:
 		draw_rect(Rect2(x - 4, 420, 8, 180), Color("7a5232"))
 		Art.poly(self, [Vector2(x - 70, 420), Vector2(x + 60, 420), Vector2(x + 84, 444), Vector2(x + 60, 468), Vector2(x - 70, 468)], Color("f2d13a"))
 		Art.text(self, Vector2(x - 66, 452), labels.get(theme_id, "→"), 20, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 130, true)
+	draw_set_transform(Vector2.ZERO)
 
 
 # ------------------------------------------------------------ uzak katman

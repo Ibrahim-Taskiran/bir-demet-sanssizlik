@@ -29,6 +29,24 @@ func prect() -> Rect2:
 	return r
 
 
+## Oyuncu bu tehlikenin bulunduğu zeminde mi duruyor?
+func on_floor() -> bool:
+	return player.on_ground and absf(player.position.y - position.y) < 4.0
+
+
+## Kafaya basma: düşen oyuncu, yerel dikdörtgenin üst kenarına yakınsa sekip kurtulur.
+func stomp_check(r: Rect2) -> bool:
+	if player.vel.y < 60.0 or not player.alive:
+		return false
+	var pr := prect()
+	if pr.end.y > r.position.y + 22.0 or pr.end.y < r.position.y - 10.0:
+		return false
+	if pr.end.x < r.position.x or pr.position.x > r.end.x:
+		return false
+	player.stomp()
+	return true
+
+
 func hit(id: String, style: String = "squash", data: Dictionary = {}) -> bool:
 	return stage.hit_player(id, style, data)
 

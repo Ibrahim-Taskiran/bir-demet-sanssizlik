@@ -15,6 +15,31 @@ static var ol := 0.0
 static var ol_col := INK
 
 
+## Dikey degrade dolgulu yuvarlak dikdörtgen (üst açık, alt koyu).
+static func grad_rect(ci: CanvasItem, r: Rect2, rad: float, top: Color, bottom: Color) -> void:
+	rad = minf(rad, minf(r.size.x, r.size.y) * 0.5)
+	var pts := PackedVector2Array()
+	if rad <= 0.5:
+		pts = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	else:
+		var cs := [
+			Vector2(r.end.x - rad, r.position.y + rad), Vector2(r.end.x - rad, r.end.y - rad),
+			Vector2(r.position.x + rad, r.end.y - rad), Vector2(r.position.x + rad, r.position.y + rad),
+		]
+		for k in 4:
+			var c: Vector2 = cs[k]
+			var a0 := -PI * 0.5 + k * PI * 0.5
+			for i in 5:
+				var a := a0 + PI * 0.5 * float(i) / 4.0
+				pts.append(c + Vector2(cos(a), sin(a)) * rad)
+	var cols := PackedColorArray()
+	for q in pts:
+		cols.append(top.lerp(bottom, clampf((q.y - r.position.y) / maxf(r.size.y, 1.0), 0.0, 1.0)))
+	if Geometry2D.triangulate_polygon(pts).is_empty():
+		return
+	ci.draw_polygon(pts, cols)
+
+
 static func fill(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 	# Ardışık tekrar eden noktaları at, üçgenlenemeyen (dejenere) çokgeni çizme.
 	var clean := PackedVector2Array()

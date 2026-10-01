@@ -4,6 +4,7 @@ extends Hazard
 ## Baş hizasındakiler (güvercin, martı, frizbi, domates, olta): eğil.
 
 const STALL_X := 420.0
+const STOMPABLE := ["kedi", "velet", "scooter", "kopek", "cihuahua", "karpuz", "yolcu", "kosucu", "indirim", "aski", "bekci"]
 
 var ents: Array = []
 var triggered := false
@@ -255,6 +256,15 @@ func _process(delta: float) -> void:
 		var w: float = e["w"]
 		var h: float = e["h"]
 		var r := Rect2(float(e["x"]) - w * 0.5, float(e["y"]) - h, w, h)
+		if e["k"] in STOMPABLE and stomp_check(r):
+			e["hit"] = true
+			e["flee"] = true
+			e["vy"] = -150.0
+			say(["Ay!", "Hey!", "Kafam!", "Pardon?!"][randi() % 4], Vector2(float(e["x"]), -110.0), 0.9)
+			stage.burst(position + Vector2(float(e["x"]), float(e["y"]) - h), "star", 6, Art.YELLOW)
+			continue
+		if float(e["t"]) > 0.3 and float(e["y"]) > -40.0 and e["k"] in STOMPABLE:
+			tip("stomp")
 		if r.intersects(pr):
 			e["hit"] = true
 			var hp := position + Vector2(float(e["x"]), float(e["y"]) - h * 0.5)

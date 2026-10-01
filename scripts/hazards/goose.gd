@@ -43,6 +43,11 @@ func _process(delta: float) -> void:
 		3:
 			vx = move_toward(vx, 0.0, 500.0 * delta)
 			gx += vx * delta
+	if (st == 1 or st == 2) and not hitdone and player.alive and stomp_check(Rect2(gx - 26, -52, 52, 52)):
+		hitdone = true
+		st = 3
+		vx = 200.0 * signf(p - gx)
+		say("HONK?!", Vector2(gx, -80), 1.0)
 	if (st == 1 or st == 2) and not hitdone and player.alive:
 		if Rect2(gx - 26, -52, 52, 52).intersects(prect()):
 			hitdone = true

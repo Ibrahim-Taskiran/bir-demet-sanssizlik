@@ -210,6 +210,12 @@ const TIPS := {
 	"falling": "Yerde büyüyen gölge = yukarıdan bir şey düşüyor. Gölgeden uzak dur!",
 	"warn": "Ekran kenarındaki ünlem: o yönden bir şey geliyor.",
 	"pit": "Rögar kapağı ya da çukur: üstünden zıpla.",
+	"tunnel": "Alçak geçit! {duck} ile eğil, koşarken {duck}'e basarsan kayarsın.",
+	"wall": "Yüksek duvar: iki duvar arasında {jump} ile duvardan duvara zıpla.",
+	"bounce": "Zıplatan minder: üstüne zıpla, seni yükseğe fırlatır.",
+	"lift": "Hareketli platforma bin, yukarıdaki çıkıntıya atla.",
+	"gap": "Çukura düşersen geri tırmanırsın ama zaman kaybedersin.",
+	"stomp": "Koşan hayvanların ve insanların kafasına zıplayıp basabilirsin!",
 	"charm": "Tılsımlar seni bir kez kurtarır. Üstte hangilerinin sende olduğu yazar.",
 }
 
@@ -247,6 +253,10 @@ var stage_best := {}
 var tips_seen := {}
 var look := {"pijama": "mavi", "suit": "lacivert"}
 var just_unlocked: Array = []
+## Kötü gün değiştiricisi ("" = normal gün)
+var modifier := ""
+## Oyun içi saat (dakika). 07:30 = 450, gün batımı 19:00 = 1140.
+var clock := 450.0
 var insured := false
 
 # Tur durumu
@@ -713,6 +723,15 @@ func retry_stage() -> void:
 
 
 ## Bölüm bitişinde çağrılır: bölüm süresini rekorla karşılaştırır.
+func add_clock(minutes: float) -> void:
+	clock += minutes
+
+
+static func fmt_clock(m: float) -> String:
+	var mm := int(m) % (24 * 60)
+	return "%02d:%02d" % [mm / 60, mm % 60]
+
+
 func record_stage_time(id: String, t: float) -> void:
 	last_stage_time = t
 	last_stage_record = not stage_best.has(id) or t < float(stage_best[id])

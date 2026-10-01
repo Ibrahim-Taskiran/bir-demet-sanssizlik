@@ -17,7 +17,7 @@ func _process(delta: float) -> void:
 		ft += delta
 	if px() > -320.0 and px() < 0.0:
 		tip("pit")
-	if not flipped and player.alive and player.on_ground and absf(px()) < 40.0:
+	if not flipped and player.alive and on_floor() and absf(px()) < 40.0:
 		flipped = true
 		Sfx.play("clank")
 		stage.add_hole(position.x - 48.0, position.x + 48.0, self)
