@@ -11,11 +11,14 @@ var ui: Control
 var shown_ui := false
 var piano_y := -200.0
 var piano_done := false
+var parts: Particles
 
 
 func _ready() -> void:
 	Sfx.duck(false)
 	Sfx.music("love")
+	parts = Particles.new()
+	add_child(parts)
 	ui = Control.new()
 	ui.theme = Game.ui_theme
 	ui.size = Vector2(1280, 720)
@@ -47,6 +50,7 @@ func _process(delta: float) -> void:
 	if tt > 11.0 and not hugged:
 		hugged = true
 		Sfx.play("kiss")
+		parts.burst(Vector2(800, 420), "confetti", 70)
 		for i in 26:
 			hearts.append({"p": Vector2(800, 430), "v": Vector2(randf_range(-260, 260), randf_range(-420, -160)), "t": 0.0, "s": randf_range(10, 22)})
 	if hugged and fmod(tt, 0.35) < delta:
@@ -66,6 +70,7 @@ func _process(delta: float) -> void:
 			piano_y = GROUND - 170.0
 			piano_done = true
 			Sfx.play("crash", -14.0)
+			parts.burst(Vector2(150, piano_y), "dust", 8)
 	queue_redraw()
 
 

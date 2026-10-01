@@ -47,6 +47,9 @@ var cam: Camera2D
 var hud: Control
 var world: Node2D
 var fx: Node2D
+var parts: Particles
+var post: ColorRect
+var shake := 0.0
 var props: Node2D
 var florist: Node2D
 var girl: Node2D
@@ -161,6 +164,10 @@ func _build() -> void:
 		world.add_child(h)
 		h.setup()
 
+	parts = Particles.new()
+	parts.z_index = 19
+	add_child(parts)
+
 	fx = Node2D.new()
 	fx.z_index = 20
 	add_child(fx)
@@ -169,6 +176,19 @@ func _build() -> void:
 	cam.position = Vector2(clampf(player.position.x + 110.0, 640.0, maxf(640.0, length - 640.0)), 360.0)
 	add_child(cam)
 	cam.make_current()
+
+	var pl := CanvasLayer.new()
+	pl.layer = 4
+	add_child(pl)
+	post = ColorRect.new()
+	post.set_anchors_preset(Control.PRESET_FULL_RECT)
+	post.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/post.gdshader")
+	mat.set_shader_parameter("vignette", 0.32 if indoor else 0.24)
+	mat.set_shader_parameter("warmth", 1.0 if theme_id in ["kopru", "son"] else 0.0)
+	post.material = mat
+	pl.add_child(post)
 
 	var hl := CanvasLayer.new()
 	hl.layer = 5
@@ -193,6 +213,10 @@ func _process(delta: float) -> void:
 		ty = clampf(player.position.y - 70.0, 250.0, 430.0)
 	var k := 1.0 - exp(-7.0 * delta)
 	cam.position = cam.position.lerp(Vector2(tx, ty), k)
+	shake *= exp(-9.0 * delta)
+	if shake < 0.3:
+		shake = 0.0
+	cam.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake
 
 	if sleeping:
 		_update_sleep(delta)
@@ -235,6 +259,36 @@ func _update_sleep(delta: float) -> void:
 		hit_player("ertele", "sleep")
 
 
+# ------------------------------------------------------------ efekt yardımcıları
+
+func shake_cam(amount: float) -> void:
+	shake = maxf(shake, amount)
+
+
+func burst(pos: Vector2, preset: String, n: int = 10, col: Color = Color.WHITE, dir: Vector2 = Vector2.ZERO) -> void:
+	parts.burst(pos, preset, n, col, dir)
+
+
+## Yere çarpan ağır bir şey: sarsıntı + toz + isteğe bağlı enkaz.
+func impact(pos: Vector2, strength: float, debris_col: Color = Color(0, 0, 0, 0)) -> void:
+	shake_cam(strength)
+	burst(pos, "dust", int(4 + strength * 0.8))
+	if debris_col.a > 0.0:
+		burst(pos + Vector2(0, -10), "debris", int(4 + strength * 0.5), debris_col)
+
+
+func post_param(param: String, value) -> void:
+	var mat: ShaderMaterial = post.material
+	mat.set_shader_parameter(param, value)
+
+
+func _flash(col: Color, a: float, dur: float) -> void:
+	post_param("flash", Color(col, a))
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_method(func(v: float): post_param("flash", Color(col, v)), a, 0.0, dur)
+
+
 func _wake() -> void:
 	sleeping = false
 	hud.prompt = ""
@@ -243,6 +297,7 @@ func _wake() -> void:
 	player.position = Vector2(260, 520)
 	player.vel = Vector2(260, -420)
 	player.on_ground = false
+	burst(Vector2(180, 520), "dust", 10, Color(1, 1, 1, 0.8))
 	Sfx.play("wake")
 	say(player.position + Vector2(40, -120), "Günaydın dünya!", 1.6)
 
@@ -260,6 +315,8 @@ func _florist() -> void:
 func _take_bouquet() -> void:
 	player.bouquet = true
 	player.control = true
+	burst(player.position + Vector2(20, -70), "star", 10, Color("ff9ec4"))
+	burst(player.position + Vector2(20, -70), "leaf", 8, Color("e2445c"))
 	Sfx.play("chime")
 	float_text(player.position + Vector2(0, -150), "Buket alındı!", Color("ff9ec4"))
 
@@ -269,6 +326,7 @@ func _reach_girl() -> void:
 	player.control = false
 	player.vel.x = 0.0
 	say(girl.position + Vector2(0, -130), "Sonunda geldin!", 1.4)
+	burst(girl.position + Vector2(-70, -120), "confetti", 40)
 	var tw := create_tween()
 	tw.tween_interval(1.2)
 	tw.tween_callback(Game.stage_cleared)
@@ -279,6 +337,7 @@ func _complete() -> void:
 	player.control = false
 	player.auto_walk = true
 	Sfx.play("pickup")
+	burst(player.position + Vector2(0, -80), "confetti", 34, Color.WHITE, Vector2(0.4, 0))
 	hud.banner("Bölüm tamam!", "Hâlâ hayattasın. Şimdilik.", 1.6)
 	var tw := create_tween()
 	tw.tween_interval(1.4)
@@ -316,10 +375,15 @@ func hit_player(id: String, style: String = "squash", data: Dictionary = {}) -> 
 	if used != "":
 		player.invuln = 1.5
 		player.shock = 0.8
+		var cc: Color = Game.CHARMS[used]["col"]
+		burst(player.position + Vector2(0, -70), "star", 12, cc.lightened(0.3))
+		shake_cam(5.0)
+		_flash(Color.WHITE, 0.35, 0.25)
 		float_text(player.position + Vector2(0, -150), "%s seni kurtardı!" % Game.CHARMS[used]["n"], Art.YELLOW)
 		Sfx.play("chime")
 		return false
 	player.die(style, data)
+	_death_fx(style)
 	_on_death(id)
 	return true
 
@@ -331,13 +395,44 @@ func _on_death(id: String) -> void:
 	var is_new := Game.register_death(id)
 	Sfx.play("scratch")
 	Sfx.duck(true)
-	Engine.time_scale = 0.3
+	Engine.time_scale = 0.03
 	var tw := create_tween()
 	tw.set_ignore_time_scale(true)
+	tw.tween_interval(0.09)
+	tw.tween_callback(func(): Engine.time_scale = 0.3)
 	tw.tween_property(cam, "zoom", Vector2(1.35, 1.35), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var pt := create_tween()
+	pt.set_ignore_time_scale(true)
+	pt.set_parallel(true)
+	pt.tween_method(func(v: float): post_param("sat", v), 1.0, 0.3, 0.9)
+	pt.tween_method(func(v: float): post_param("vignette", v), 0.3, 0.6, 0.9)
+	pt.tween_method(func(v: float): post_param("aberration", v), 2.5, 0.0, 0.6)
 	tw.tween_callback(_slowmo_end)
 	tw.tween_interval(1.25)
 	tw.tween_callback(_show_death.bind(id, is_new))
+
+
+func _death_fx(style: String) -> void:
+	var c := player.position + Vector2(0, -50)
+	shake_cam(14.0)
+	_flash(Color.WHITE, 0.55, 0.3)
+	match style:
+		"squash":
+			burst(player.position, "dust", 18)
+			burst(c, "star", 8)
+		"burn", "zap":
+			burst(c, "spark", 26)
+			burst(c, "smoke", 12)
+		"slip", "trip":
+			burst(player.position, "dust", 12)
+			burst(c + Vector2(0, -20), "star", 7)
+		"launch", "sneeze":
+			burst(c, "star", 10)
+			burst(player.position, "dust", 10)
+		"fall":
+			burst(player.position, "dust", 14)
+		_:
+			burst(c, "star", 8)
 
 
 func _slowmo_end() -> void:

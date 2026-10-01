@@ -209,6 +209,17 @@ func _process(delta: float) -> void:
 		var r := Rect2(float(e["x"]) - w * 0.5, float(e["y"]) - h, w, h)
 		if r.intersects(pr):
 			e["hit"] = true
+			var hp := position + Vector2(float(e["x"]), float(e["y"]) - h * 0.5)
+			match e["k"]:
+				"domates":
+					stage.burst(hp, "splat", 18, Color("e0453a"))
+				"karpuz":
+					stage.burst(hp, "splat", 16, Color("e85a5a"))
+					stage.burst(hp, "debris", 6, Color("3f8a3a"))
+				"guvercin", "marti":
+					stage.burst(hp, "leaf", 6, Color("e6e8ee"))
+				_:
+					stage.burst(hp, "dust", 8)
 			var dir := signf(float(e["vx"]))
 			var data := {"v": Vector2(dir * 520.0, -820.0), "spin": dir * 9.0}
 			if not hit(e["death"], e["style"], data):

@@ -88,6 +88,7 @@ func _physics_process(delta: float) -> void:
 	if want_jump and on_ground and not in_hole:
 		vel.y = -720.0 * (1.12 if Game.has_charm("yay") else 1.0)
 		on_ground = false
+		stage.burst(position, "dust", 5, Color.WHITE, Vector2(-facing * 0.4, 0))
 		Sfx.play("jump")
 	if control and vel.y < 0.0 and not Input.is_action_pressed("jump") and not Game.debug_auto:
 		vel.y += GRAV * 0.9 * delta
@@ -111,6 +112,9 @@ func _physics_process(delta: float) -> void:
 		else:
 			if not on_ground and vel.y > 400.0:
 				Sfx.play("land", -6.0)
+				stage.burst(Vector2(position.x, g), "dust", 7)
+				if vel.y > 1100.0:
+					stage.shake_cam(3.0)
 			position.y = g
 			vel.y = 0.0
 			on_ground = true

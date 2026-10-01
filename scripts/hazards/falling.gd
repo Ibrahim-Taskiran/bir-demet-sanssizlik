@@ -232,6 +232,28 @@ func _land(o: Dictionary) -> void:
 			Sfx.play("crash")
 		_:
 			Sfx.play("thud")
+	var ip: Vector2 = position + o["pos"]
+	match k:
+		"piyano":
+			stage.impact(ip, 16.0, Color("231c26"))
+			stage.burst(ip + Vector2(0, -20), "debris", 6, Color("f5f0e6"))
+		"gokta":
+			stage.impact(ip, 26.0, Color("6b4430"))
+			stage.burst(ip + Vector2(0, -20), "spark", 30, Color("ffb050"))
+			stage.burst(ip, "smoke", 14)
+		"cop":
+			stage.impact(ip, 6.0)
+			stage.burst(ip + Vector2(0, -10), "splat", 16, Color("e04a5a"))
+			stage.burst(ip + Vector2(0, -10), "splat", 8, Color("3f8a3a"))
+		"saksi", "kaktus":
+			stage.impact(ip, 6.0, Color("c8693f"))
+		"kasa":
+			stage.impact(ip, 8.0, Color("c48c5c"))
+			stage.burst(ip + Vector2(0, -10), "splat", 10, Color("f2a33a"))
+		"yaprak":
+			stage.burst(ip, "leaf", 3)
+		_:
+			stage.impact(ip, 7.0, Color("8a8f99"))
 	if not o["harmless"] and not o["hit"]:
 		var x: float = o["pos"].x
 		var r := float(o["w"]) * 0.5 + 15.0
