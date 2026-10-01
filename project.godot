@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Bir Demet Şanssızlık"
-config/description="Sevgiline çiçek götürmek hiç bu kadar ölümcül olmamıştı."
+config/description="Evlenme teklif etmek hiç bu kadar ölümcül olmamıştı."
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"

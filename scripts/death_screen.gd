@@ -122,6 +122,15 @@ func _on_draw() -> void:
 			Art.text(c, Vector2(x + 18, y + 28), txt, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	if t > 0.8:
 		Art.mtext(c, Vector2(x, y + 72), "İpucu: " + d["h"], 20, Color("9fd8ff"), 680)
+	if t > 1.0:
+		var uy := y + 130.0
+		if Game.insured:
+			Art.text(c, Vector2(x, uy), "Sigorta ödedi: can gitmedi!", 20, Color("7cc3ff"), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+			uy += 30.0
+		for u in Game.just_unlocked:
+			var pulse2 := 0.75 + 0.25 * sin(t * 6.0)
+			Art.text(c, Vector2(x, uy), "AÇILDI: %s" % Game.unlock_name(u), 22, Color(Art.YELLOW, pulse2), HORIZONTAL_ALIGNMENT_LEFT, -1, true, 5, Art.INK)
+			uy += 30.0
 	if t > 0.9:
 		var ly := 596.0
 		if Game.game_over:
@@ -147,6 +156,8 @@ func _draw_compact() -> void:
 	var tw := Art.text_width(d["t"], 34, true)
 	Art.text(c, Vector2(146 + tw, 596 + slide), "×%d" % int(Game.album.get(death_id, 0)), 22, Color(1, 1, 1, 0.6 * a), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	Art.mtext(c, Vector2(134, 636 + slide), "İpucu: " + d["h"], 19, Color(0.62, 0.85, 1.0, a), 640)
+	if Game.insured:
+		Art.text(c, Vector2(820, 636 + slide), "Sigorta ödedi: can gitmedi!", 17, Color(0.5, 0.76, 1.0, a), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	Art.text(c, Vector2(820, 600 + slide), "Kalan can:", 18, Color(1, 1, 1, 0.8 * a), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	for i in Game.MAX_LIVES:
 		Art.heart(c, Vector2(950 + i * 28, 592 + slide), 9, Color("e2445c") if i < Game.lives else Color(1, 1, 1, 0.15))

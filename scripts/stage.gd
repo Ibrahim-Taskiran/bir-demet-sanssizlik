@@ -305,6 +305,25 @@ func _update_sleep(delta: float) -> void:
 		hit_player("ertele", "sleep")
 
 
+# ------------------------------------------------------------ öğretici
+
+## İpucunu ilk seferde gösterir. Önemli olanlarda zaman kısa süre yavaşlar ki oyuncu okuyabilsin.
+func tip(id: String) -> void:
+	if Game.tips_seen.has(id) or Game.debug_auto or dead:
+		return
+	Game.tips_seen[id] = true
+	Game.save()
+	hud.show_tip(Game.TIPS[id])
+	if id in ["duck", "falling"]:
+		Engine.time_scale = 0.4
+		var tw := create_tween()
+		tw.set_ignore_time_scale(true)
+		tw.tween_interval(1.1)
+		tw.tween_callback(func():
+			if not dead:
+				Engine.time_scale = 1.0)
+
+
 # ------------------------------------------------------------ efekt yardımcıları
 
 func shake_cam(amount: float) -> void:
@@ -348,6 +367,7 @@ func _wake() -> void:
 	burst(Vector2(180, 520), "dust", 10, Color(1, 1, 1, 0.8))
 	Sfx.play("wake")
 	say(player.position + Vector2(40, -120), "Günaydın dünya!", 1.6)
+	tip("move")
 
 
 func _florist() -> void:
@@ -479,6 +499,7 @@ func hit_player(id: String, style: String = "squash", data: Dictionary = {}) -> 
 	var cat: String = Game.DEATHS[id]["c"]
 	var used := Game.use_charm(cat)
 	if used != "":
+		tip("charm")
 		player.invuln = 1.5
 		player.shock = 0.8
 		var cc: Color = Game.CHARMS[used]["col"]

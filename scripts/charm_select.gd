@@ -22,6 +22,8 @@ func _ready() -> void:
 	for id in Game.CHARMS:
 		if Game.CHARMS[id].get("passive", false) and Game.has_charm(id):
 			continue
+		if not Game.is_unlocked(id):
+			continue
 		pool.append(id)
 	pool.shuffle()
 	for id in hints:
@@ -130,6 +132,6 @@ func _draw() -> void:
 			inv.append("%s ×%d" % [Game.CHARMS[id]["n"], n])
 	var inv_text := "Çantan: " + (", ".join(inv) if inv.size() > 0 else "boş")
 	Art.text(self, Vector2(0, 590), inv_text, 20, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 1280)
-	var life_text := "Tek can modundasın. Hata yok." if Game.mode == "tek" else "Bölüm bonusu: +1 can  ·  Canın: %d/%d" % [Game.lives, Game.MAX_LIVES]
+	var life_text := "Tek can modundasın. Hata yok." if Game.mode == "tek" else "Bölüm bonusu: +%d can  ·  Canın: %d/%d" % [2 if Game.has_charm("para") else 1, Game.lives, Game.MAX_LIVES]
 	Art.text(self, Vector2(0, 620), life_text, 20, Color("ff9ec4"), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
 	Art.text(self, Vector2(0, 660), "Bu turda %d kez öldün.  ←/→ seç · Enter al · ya da tıkla" % Game.run_deaths, 18, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 1280)

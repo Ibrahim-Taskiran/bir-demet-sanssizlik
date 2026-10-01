@@ -182,6 +182,35 @@ const CHARMS := {
 	"nazar": {"n": "Nazar Boncuğu", "d": "Neredeyse her ölümü bir kez engeller. Neredeyse.", "c": [], "col": Color("2f6fd6")},
 	"kahve": {"n": "Duble Kahve", "d": "Kalıcı: %15 daha hızlı yürürsün.", "c": [], "col": Color("7a4b2c"), "passive": true},
 	"yay": {"n": "Yaylı Ayakkabı", "d": "Kalıcı: daha yükseğe zıplarsın.", "c": [], "col": Color("5fae4f"), "passive": true},
+	# albümle açılan tılsımlar
+	"sigorta": {"n": "Sigorta Poliçesi", "d": "Bir ölümde can kaybetmezsin. Ölürsün ama sigorta öder.", "c": [], "col": Color("4a8ad6")},
+	"pelerin": {"n": "Süper Pelerin", "d": "Kalıcı: havada zıplama tuşunu basılı tut, yavaşça süzül.", "c": [], "col": Color("d6334a"), "passive": true},
+	"para": {"n": "Uğurlu Para", "d": "Kalıcı: bölüm sonlarında +1 yerine +2 can.", "c": [], "col": Color("e0b44a"), "passive": true},
+}
+
+# Ölüm albümünde farklı ölüm sayısı arttıkça açılan şeyler.
+# type: charm (tılsım havuzuna girer), pijama / suit (gardıropta seçilir)
+const UNLOCKS := [
+	{"id": "sigorta", "type": "charm", "need": 5},
+	{"id": "kalp", "type": "pijama", "need": 8, "n": "Kalpli Pijama"},
+	{"id": "pelerin", "type": "charm", "need": 12},
+	{"id": "bordo", "type": "suit", "need": 16, "n": "Bordo Kadife Takım"},
+	{"id": "para", "type": "charm", "need": 22},
+	{"id": "yildiz", "type": "pijama", "need": 28, "n": "Yıldızlı Pijama"},
+	{"id": "beyaz", "type": "suit", "need": 36, "n": "Beyaz Damatlık"},
+	{"id": "altin", "type": "pijama", "need": 45, "n": "Altın Pijama"},
+]
+const PIJAMAS := {"mavi": "Çizgili Mavi Pijama", "kalp": "Kalpli Pijama", "yildiz": "Yıldızlı Pijama", "altin": "Altın Pijama"}
+const SUITS := {"lacivert": "Lacivert Takım", "bordo": "Bordo Kadife Takım", "beyaz": "Beyaz Damatlık"}
+
+# Öğretici ipuçları: her biri kayıt boyunca bir kez gösterilir.
+const TIPS := {
+	"move": "← → ile yürü, Boşluk ile zıpla. Zıplama tuşunu uzun basarsan daha yükseğe çıkarsın.",
+	"duck": "Kafa hizasında bir şey geliyor! ↓ (S) ile eğil.",
+	"falling": "Yerde büyüyen gölge = yukarıdan bir şey düşüyor. Gölgeden uzak dur!",
+	"warn": "Ekran kenarındaki ünlem: o yönden bir şey geliyor.",
+	"pit": "Rögar kapağı ya da çukur: üstünden zıpla.",
+	"charm": "Tılsımlar seni bir kez kurtarır. Üstte hangilerinin sende olduğu yazar.",
 }
 
 # Bir sonraki bölümde işe yarayabilecek tılsımlar (seçimde öne çıkarılır)
@@ -215,6 +244,10 @@ var tek_wins := 0
 var games_over := 0
 var best_time := -1.0
 var stage_best := {}
+var tips_seen := {}
+var look := {"pijama": "mavi", "suit": "lacivert"}
+var just_unlocked: Array = []
+var insured := false
 
 # Tur durumu
 var stage_index := 0
@@ -340,6 +373,15 @@ func load_save() -> void:
 	tek_wins = int(data.get("tek_wins", 0))
 	games_over = int(data.get("games_over", 0))
 	best_time = float(data.get("best_time", -1.0))
+	var lk = data.get("look", {})
+	if typeof(lk) == TYPE_DICTIONARY:
+		if PIJAMAS.has(str(lk.get("pijama", ""))):
+			look["pijama"] = str(lk["pijama"])
+		if SUITS.has(str(lk.get("suit", ""))):
+			look["suit"] = str(lk["suit"])
+	var ts = data.get("tips", {})
+	if typeof(ts) == TYPE_DICTIONARY:
+		tips_seen = ts
 	var sb = data.get("stage_best", {})
 	if typeof(sb) == TYPE_DICTIONARY:
 		for k in sb:
@@ -355,7 +397,7 @@ func save() -> void:
 	if f == null:
 		return
 	f.store_string(JSON.stringify({"album": album, "total": total_deaths, "wins": wins, "best": best_run,
-		"tek_wins": tek_wins, "games_over": games_over, "mode": mode, "best_time": best_time, "stage_best": stage_best}))
+		"tek_wins": tek_wins, "games_over": games_over, "mode": mode, "best_time": best_time, "stage_best": stage_best, "tips": tips_seen, "look": look}))
 
 
 # ---------------------------------------------------------------- ayarlar
@@ -452,6 +494,10 @@ func goto_album() -> void:
 	change(load("res://scripts/album.gd"))
 
 
+func goto_wardrobe() -> void:
+	change(load("res://scripts/wardrobe.gd"))
+
+
 func new_run(m: String = "") -> void:
 	if MODES.has(m):
 		mode = m
@@ -496,7 +542,7 @@ static func fmt_time(t: float) -> String:
 func stage_cleared() -> void:
 	stage_index += 1
 	if mode == "normal":
-		lives = mini(lives + 1, MAX_LIVES)
+		lives = mini(lives + (2 if has_charm("para") else 1), MAX_LIVES)
 	if stage_index >= STAGES.size():
 		wins += 1
 		if mode == "tek":
@@ -516,10 +562,21 @@ func stage_cleared() -> void:
 
 func register_death(id: String) -> bool:
 	var is_new := int(album.get(id, 0)) == 0
+	var before := unlocked_count()
 	album[id] = int(album.get(id, 0)) + 1
 	total_deaths += 1
 	run_deaths += 1
 	run_log[id] = int(run_log.get(id, 0)) + 1
+	just_unlocked = []
+	for u in UNLOCKS:
+		if int(u["need"]) > before and int(u["need"]) <= unlocked_count():
+			just_unlocked.append(u)
+	# sigorta: can gitmez. Tekrar denemede geri gelmesin diye anlık görüntüden de düşülür.
+	insured = has_charm("sigorta")
+	if insured:
+		charms["sigorta"] = int(charms["sigorta"]) - 1
+		charms_snapshot["sigorta"] = maxi(0, int(charms_snapshot.get("sigorta", 0)) - 1)
+		lives += 1
 	lives -= 1
 	game_over = lives <= 0
 	if game_over:
@@ -558,6 +615,19 @@ func has_ring() -> bool:
 
 func has_bouquet() -> bool:
 	return stage_index > stage_pos("cicekci")
+
+
+func is_unlocked(id: String) -> bool:
+	for u in UNLOCKS:
+		if u["id"] == id:
+			return unlocked_count() >= int(u["need"])
+	return true
+
+
+func unlock_name(u: Dictionary) -> String:
+	if u["type"] == "charm":
+		return "Tılsım: " + str(CHARMS[u["id"]]["n"])
+	return str(u["n"])
 
 
 func has_charm(id: String) -> bool:
@@ -617,6 +687,9 @@ func _do_shot() -> void:
 		run_deaths = 14
 		run_log = {"tabure": 4, "kaz": 3}
 		change(load("res://scripts/ending.gd"))
+	elif what == "wardrobe":
+		album = {"piyano": 2, "tabure": 5, "lego": 1, "kaz": 3, "teyze": 1, "gokta": 1, "muz": 1, "kedi": 1, "olta": 2}
+		goto_wardrobe()
 	elif what == "pause":
 		stage_index = 2
 		start_stage()

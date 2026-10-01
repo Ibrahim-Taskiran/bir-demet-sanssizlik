@@ -9,6 +9,8 @@ var banner_sub := ""
 var prompt := ""
 var warns: Array = []
 var tt := 0.0
+var tip_text := ""
+var tip_t := 99.0
 
 
 func _ready() -> void:
@@ -23,6 +25,11 @@ func banner(title: String, sub: String, dur: float = 3.2) -> void:
 	banner_t = 0.0
 
 
+func show_tip(text: String) -> void:
+	tip_text = text
+	tip_t = 0.0
+
+
 func warn(side: int) -> void:
 	warns.append({"side": side, "t": 0.0})
 
@@ -30,6 +37,7 @@ func warn(side: int) -> void:
 func _process(delta: float) -> void:
 	tt += delta
 	banner_t += delta
+	tip_t += delta / maxf(Engine.time_scale, 0.001)
 	for w in warns:
 		w["t"] = float(w["t"]) + delta
 	warns = warns.filter(func(w): return float(w["t"]) < 1.1)
@@ -107,6 +115,16 @@ func _draw() -> void:
 		Art.rrect(self, Rect2(240, 190 + slide, 800, 130), 22, Color(0.1, 0.07, 0.15, 0.7 * a))
 		Art.text(self, Vector2(240, 250 + slide), banner_title, 44, Color(Art.YELLOW, a), HORIZONTAL_ALIGNMENT_CENTER, 800, true, 8, Color(Art.INK, a))
 		Art.text(self, Vector2(240, 296 + slide), banner_sub, 22, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 800)
+
+	if tip_t < 4.5:
+		var ta := clampf(minf(tip_t * 4.0, (4.5 - tip_t) * 2.0), 0.0, 1.0)
+		var w := minf(Art.text_width(tip_text, 22, true) + 90.0, 1180.0)
+		var r := Rect2(640 - w * 0.5, 600 + (1.0 - ta) * 20.0, w, 54)
+		Art.rrect(self, r.grow(3), 18, Color(Art.YELLOW, ta))
+		Art.rrect(self, r, 16, Color(0.1, 0.07, 0.15, 0.92 * ta))
+		Art.circle(self, r.position + Vector2(30, 27), 14, Color(Art.YELLOW, ta))
+		Art.text(self, r.position + Vector2(16, 37), "?", 24, Color(Art.INK, ta), HORIZONTAL_ALIGNMENT_CENTER, 28, true)
+		Art.text(self, r.position + Vector2(56, 35), tip_text, 22, Color(1, 1, 1, ta), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 
 	if prompt != "":
 		var pa := 0.55 + 0.45 * sin(tt * 5.0)

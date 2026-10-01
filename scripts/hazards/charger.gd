@@ -250,6 +250,8 @@ func _process(delta: float) -> void:
 			e["y"] = -absf(sin(float(e["t"]) * 14.0)) * 14.0
 		if e["hit"] or e["flee"]:
 			continue
+		if float(e["y"]) < -60.0 and float(e["t"]) > 0.25:
+			tip("duck")
 		var w: float = e["w"]
 		var h: float = e["h"]
 		var r := Rect2(float(e["x"]) - w * 0.5, float(e["y"]) - h, w, h)

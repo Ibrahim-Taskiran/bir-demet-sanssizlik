@@ -171,6 +171,8 @@ func _process(delta: float) -> void:
 				"saksi":
 					_drop("saksi", 0.4, 700.0)
 					Sfx.play("whistle", 0.0, 1.4)
+	if not objs.is_empty():
+		tip("falling")
 	for o in objs:
 		_update_obj(o, delta)
 	queue_redraw()

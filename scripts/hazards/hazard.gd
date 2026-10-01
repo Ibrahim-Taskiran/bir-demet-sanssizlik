@@ -39,6 +39,11 @@ func say(text: String, local_pos: Vector2, dur: float = 1.6) -> void:
 
 func warn(side: int) -> void:
 	stage.hud.warn(side)
+	stage.tip("warn")
+
+
+func tip(id: String) -> void:
+	stage.tip(id)
 
 
 func shadow(x: float, w: float, k: float) -> void:

@@ -15,6 +15,8 @@ func _process(delta: float) -> void:
 	t += delta
 	if flipped:
 		ft += delta
+	if px() > -320.0 and px() < 0.0:
+		tip("pit")
 	if not flipped and player.alive and player.on_ground and absf(px()) < 40.0:
 		flipped = true
 		Sfx.play("clank")

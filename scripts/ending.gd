@@ -186,7 +186,7 @@ func _draw() -> void:
 		gy -= absf(sin((tt - T_YES) * 9.0)) * 18.0
 	draw_set_transform(Vector2(girl_x, gy), 0.0, Vector2(S, S))
 	Art.person(self, girl)
-	var boy := {"facing": 1.0, "phase": tt * 9.0, "swing": 1.0 if walking else 0.0, "outfit": "suit",
+	var boy := {"facing": 1.0, "phase": tt * 9.0, "swing": 1.0 if walking else 0.0, "outfit": "suit", "look": Game.look["suit"],
 		"hair": Player.HAIR, "bouquet": not gave, "pose": pose, "happy": hugged}
 	if kneeling:
 		boy["ring_box"] = clampf((tt - T_OPEN) * 3.0, 0.0, 1.0)

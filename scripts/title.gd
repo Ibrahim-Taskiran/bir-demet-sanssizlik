@@ -16,7 +16,7 @@ func _ready() -> void:
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ui)
 	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 20)
+	box.add_theme_constant_override("separation", 12)
 	ui.add_child(box)
 	start_btn = _btn(box, "Yola Çık", _start.bind("normal"))
 	tek_btn = _btn(box, "Tek Can", _start.bind("tek"))
@@ -26,6 +26,7 @@ func _ready() -> void:
 	tek_btn.focus_entered.connect(func(): mode_hint = "tek")
 	tek_btn.mouse_entered.connect(func(): mode_hint = "tek")
 	_btn(box, "Ölüm Albümü", Game.goto_album)
+	_btn(box, "Gardırop", Game.goto_wardrobe)
 	_btn(box, "Ayarlar", _open_settings)
 	_btn(box, "Çıkış", get_tree().quit)
 	box.reset_size()
@@ -36,7 +37,7 @@ func _ready() -> void:
 func _btn(parent: Node, text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.add_theme_font_size_override("font_size", 26)
+	b.add_theme_font_size_override("font_size", 23)
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
@@ -81,7 +82,7 @@ func _draw() -> void:
 
 	# kahraman (farkında değil)
 	draw_set_transform(Vector2(260, 520 - 56), 0.0, Vector2(1.3, 1.3))
-	Art.person(self, {"facing": 1.0, "phase": tt * 9.0, "swing": 1.0, "outfit": "suit", "hair": Player.HAIR, "bouquet": true})
+	Art.person(self, {"facing": 1.0, "phase": tt * 9.0, "swing": 1.0, "outfit": "suit", "look": Game.look["suit"], "hair": Player.HAIR, "bouquet": true})
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	Art.ellipse(self, Vector2(260, 522), 40, 7, Color(0, 0, 0, 0.12))
 	# sevgili
@@ -92,7 +93,7 @@ func _draw() -> void:
 
 	Art.text(self, Vector2(0, 118), "Bir Demet", 44, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 10, Art.INK)
 	Art.text(self, Vector2(0, 208), "ŞANSSIZLIK", 96, Art.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 16, Art.INK)
-	Art.text(self, Vector2(0, 252), "Sevgiline çiçek götürmek hiç bu kadar ölümcül olmamıştı.", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	Art.text(self, Vector2(0, 252), "Evlenme teklif etmek hiç bu kadar ölümcül olmamıştı.", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 1280)
 
 	var stats := "Ölüm albümü: %d/%d   ·   Toplam ölüm: %d   ·   Evlilik: %d" % [Game.unlocked_count(), Game.DEATHS.size(), Game.total_deaths, Game.wins]
 	if Game.best_run >= 0:

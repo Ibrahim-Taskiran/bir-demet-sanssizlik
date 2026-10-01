@@ -7,6 +7,9 @@ const SKIN := Color("f2c29b")
 const CREAM := Color("fff4e6")
 const YELLOW := Color("ffd166")
 
+const PIJAMA_COL := {"mavi": Color("8fb8e8"), "kalp": Color("f5a5c0"), "yildiz": Color("33407a"), "altin": Color("e8c050")}
+const SUIT_COL := {"lacivert": Color("2c3550"), "bordo": Color("7a2238"), "beyaz": Color("eeeae2")}
+
 ## Kontur geçişi: 0'dan büyükse şekiller bu kadar büyütülüp mürekkep rengiyle çizilir.
 static var ol := 0.0
 static var ol_col := INK
@@ -181,15 +184,16 @@ static func _person(ci: CanvasItem, o: Dictionary) -> void:
 	var dead: bool = o.get("dead", false)
 	var tint: Color = o.get("tint", Color.WHITE)
 	var outfit: String = o.get("outfit", "")
+	var lk: String = o.get("look", "")
 	match outfit:
 		"pijama":
-			shirt = Color("8fb8e8")
-			pants = Color("8fb8e8")
+			shirt = PIJAMA_COL.get(lk, PIJAMA_COL["mavi"])
+			pants = shirt
 			shoe = Color("a0694a")
 		"suit":
-			shirt = Color("2c3550")
-			pants = Color("262d45")
-			shoe = Color("1a141c")
+			shirt = SUIT_COL.get(lk, SUIT_COL["lacivert"])
+			pants = shirt.darkened(0.12)
+			shoe = Color("1a141c") if lk != "beyaz" else Color("8a5a3b")
 	if tint != Color.WHITE:
 		skin *= tint
 		hair *= tint
@@ -244,6 +248,9 @@ static func _person(ci: CanvasItem, o: Dictionary) -> void:
 
 	if style == "long":
 		rrect(ci, Rect2(-20, -58, 40, 56), 17, hair.darkened(0.08))
+	if o.get("cape", false) and not dead:
+		var fl := sin(ph * 0.5) * 4.0 * sw + (10.0 if air else 0.0)
+		poly(ci, [Vector2(-8 * f, -24), Vector2(8 * f, -24), Vector2(-f * (20.0 + fl), 20.0), Vector2(-f * (8.0 + fl * 0.4), 24.0)], Color("d6334a").darkened(0.1) * tint)
 
 	# arka kol & bacak
 	limb(ci, sh + Vector2(-3.0 * f, 0), hb, 8.0, shirt.darkened(0.2))
@@ -263,9 +270,21 @@ static func _person(ci: CanvasItem, o: Dictionary) -> void:
 	if ol <= 0.0:
 		match outfit:
 			"pijama":
-				for i in 3:
-					ci.draw_line(Vector2(-7 + i * 7, -22), Vector2(-7 + i * 7, 10), Color(1, 1, 1, 0.45) * tint, 2.0)
-				ci.draw_line(Vector2(-12, -22), Vector2(12, -22), Color("6c8ed8") * tint, 3.0)
+				match lk:
+					"kalp":
+						for hp in [Vector2(-6, -14), Vector2(5, -6), Vector2(-4, 4)]:
+							heart(ci, hp, 3.0, Color("e2445c") * tint)
+					"yildiz":
+						for sp in [Vector2(-6, -15), Vector2(6, -8), Vector2(-3, 3)]:
+							sparkle(ci, sp, 4.0, Color("ffd166") * tint)
+					"altin":
+						for i in 3:
+							ci.draw_line(Vector2(-7 + i * 7, -22), Vector2(-7 + i * 7, 10), Color(1, 1, 0.8, 0.55) * tint, 2.0)
+						sparkle(ci, Vector2(6, -14), 4.0, Color.WHITE * tint)
+					_:
+						for i in 3:
+							ci.draw_line(Vector2(-7 + i * 7, -22), Vector2(-7 + i * 7, 10), Color(1, 1, 1, 0.45) * tint, 2.0)
+				ci.draw_line(Vector2(-12, -22), Vector2(12, -22), shirt.darkened(0.25), 3.0)
 				for i in 3:
 					circle(ci, Vector2(f * 3.0, -14 + i * 9), 1.6, Color.WHITE * tint)
 			"suit":
@@ -503,6 +522,18 @@ static func charm_icon(ci: CanvasItem, id: String, c: Vector2, r: float) -> void
 			ci.draw_rect(Rect2(-12, -4, 20, 5), col)
 			for x in [-6, 2]:
 				ci.draw_line(Vector2(x, -10), Vector2(x + 3, -20), Color(1, 1, 1, 0.8), 2.0)
+		"sigorta":
+			rrect(ci, Rect2(-16, -20, 32, 40), 4, Color.WHITE)
+			for i in 4:
+				ci.draw_line(Vector2(-10, -10 + i * 7), Vector2(10, -10 + i * 7), Color(INK, 0.5), 2.0)
+			circle(ci, Vector2(8, 12), 7.0, col)
+		"pelerin":
+			poly(ci, [Vector2(-10, -18), Vector2(10, -18), Vector2(20, 20), Vector2(-20, 20)], col)
+			circle(ci, Vector2(0, -18), 5.0, YELLOW)
+		"para":
+			circle(ci, Vector2.ZERO, 20.0, col.darkened(0.2))
+			circle(ci, Vector2.ZERO, 16.0, col)
+			ci.draw_string(Game.font_title, Vector2(-8, 10), "₺", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col.darkened(0.45))
 		"yay":
 			var pts := PackedVector2Array()
 			for i in 9:

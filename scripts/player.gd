@@ -130,6 +130,8 @@ func _physics_process(delta: float) -> void:
 	if control and vel.y < 0.0 and not Input.is_action_pressed("jump") and not Game.debug_auto:
 		vel.y += GRAV * 0.9 * delta
 	vel.y += GRAV * delta
+	if Game.has_charm("pelerin") and control and vel.y > 140.0 and Input.is_action_pressed("jump"):
+		vel.y = 140.0
 
 	var prev_y := position.y
 	position += vel * delta
@@ -299,6 +301,8 @@ func _draw() -> void:
 			"pose": "up" if in_hole else pose,
 			"tint": tint,
 			"outfit": outfit,
+			"look": Game.look[outfit] if Game.look.has(outfit) else "",
+			"cape": Game.has_charm("pelerin"),
 			"blink": alive and blink_t < 0.0 and shock <= 0.0,
 		})
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
