@@ -1,0 +1,87 @@
+extends Node2D
+## Ana menü.
+
+var tt := 0.0
+var start_btn: Button
+
+
+func _ready() -> void:
+	Sfx.music("main")
+	Sfx.duck(false)
+	var ui := Control.new()
+	ui.theme = Game.ui_theme
+	ui.size = Vector2(1280, 720)
+	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(ui)
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 20)
+	ui.add_child(box)
+	start_btn = _btn(box, "Yola Çık", _start)
+	_btn(box, "Ölüm Albümü", Game.goto_album)
+	_btn(box, "Çıkış", get_tree().quit)
+	box.reset_size()
+	box.position = Vector2((1280.0 - box.size.x) * 0.5, 560)
+	start_btn.grab_focus()
+
+
+func _btn(parent: Node, text: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_size_override("font_size", 26)
+	b.pressed.connect(cb)
+	parent.add_child(b)
+	return b
+
+
+func _start() -> void:
+	Sfx.play("select")
+	Game.new_run()
+
+
+func _process(delta: float) -> void:
+	tt += delta
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1280, 0), Vector2(1280, 720), Vector2(0, 720)]),
+		PackedColorArray([Color("ff9a8b"), Color("ffcf8b"), Color("ffe9c9"), Color("ffb8c6")]))
+	for i in 12:
+		var k := fmod(tt * 0.08 + i * 0.083, 1.0)
+		Art.heart(self, Vector2(fmod(i * 173.0, 1280.0), 720.0 - k * 800.0), 8 + (i % 3) * 4, Color(1, 1, 1, 0.35))
+	Art.ellipse(self, Vector2(640, 520), 700, 60, Color("f2a5a0"))
+	draw_rect(Rect2(0, 520, 1280, 200), Color("f2a5a0"))
+
+	# sallanan piyano
+	var sway := sin(tt * 1.6) * 0.12
+	var top := Vector2(250, -10)
+	var pp := top + Vector2(sin(sway), cos(sway)) * 300.0
+	draw_line(top, pp, Color("6b4430"), 3.0)
+	draw_set_transform(pp, -sway, Vector2(0.8, 0.8))
+	Art.rrect(self, Rect2(-65, 0, 130, 75), 8, Color("231c26"))
+	draw_rect(Rect2(-70, -6, 140, 12), Color("3a2f40"))
+	draw_rect(Rect2(-58, 32, 116, 16), Color("f5f0e6"))
+	for i in 9:
+		draw_rect(Rect2(-52 + i * 12, 32, 6, 9), Color("1a141c"))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# kahraman (farkında değil)
+	draw_set_transform(Vector2(260, 520 - 56), 0.0, Vector2(1.3, 1.3))
+	Art.person(self, {"facing": 1.0, "phase": tt * 9.0, "swing": 1.0, "shirt": Player.SHIRT, "pants": Player.PANTS, "hair": Player.HAIR, "bouquet": true, "stripe": true})
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.ellipse(self, Vector2(260, 522), 40, 7, Color(0, 0, 0, 0.12))
+	# sevgili
+	draw_set_transform(Vector2(900, 520 - 56), 0.0, Vector2(1.3, 1.3))
+	Art.person(self, Stage.girl_look())
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.heart(self, Vector2(900, 330 + sin(tt * 3.0) * 6.0), 14, Color("e2445c"))
+
+	Art.text(self, Vector2(0, 118), "Bir Demet", 44, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 10, Art.INK)
+	Art.text(self, Vector2(0, 208), "ŞANSSIZLIK", 96, Art.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 16, Art.INK)
+	Art.text(self, Vector2(0, 252), "Sevgiline çiçek götürmek hiç bu kadar ölümcül olmamıştı.", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 1280)
+
+	var stats := "Ölüm albümü: %d/%d   ·   Toplam ölüm: %d   ·   Kavuşma: %d" % [Game.unlocked_count(), Game.DEATHS.size(), Game.total_deaths, Game.wins]
+	if Game.best_run >= 0:
+		stats += "   ·   En az ölümle kavuşma: %d" % Game.best_run
+	Art.text(self, Vector2(0, 660), stats, 18, Color(Art.INK, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	Art.text(self, Vector2(0, 694), "← →  yürü     Boşluk  zıpla     ↓  eğil     R  tekrar dene     Esc  menü", 17, Color(Art.INK, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 1280)

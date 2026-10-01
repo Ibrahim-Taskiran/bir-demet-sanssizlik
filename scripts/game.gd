@@ -1,0 +1,417 @@
+extends Node
+## Oyunun merkezi: kayıt, tur durumu, ölüm albümü, tılsımlar ve ekran geçişleri.
+
+const SAVE_PATH := "user://kayit.json"
+const W := 1280.0
+const H := 720.0
+
+const STAGES := [
+	{"id": "yatak", "name": "Yatak Odası", "flavor": "Saat 07:30. Bugün onun doğum günü. Çiçek almayı unutma."},
+	{"id": "apartman", "name": "Apartman", "flavor": "Altı kat merdiven, bir kapıcı ve fazlasıyla meraklı komşular."},
+	{"id": "sokak", "name": "Sokak", "flavor": "Güneşli, sakin bir sabah. Ne ters gidebilir ki?"},
+	{"id": "park", "name": "Park", "flavor": "Kestirmeden gidiyorsun. Kazlar hariç her şey huzurlu."},
+	{"id": "cicekci", "name": "Çiçekçi", "flavor": "Güller, papatyalar ve şüpheli derecede aç bir bitki."},
+	{"id": "son", "name": "Son Viraj", "flavor": "Evine sadece bir cadde kaldı. Sadece. Bir. Cadde."},
+]
+
+# t: başlık, d: açıklama, c: kategori (tılsımlar buna göre korur), s: bölüm, h: ipucu
+const DEATHS := {
+	"ertele": {"t": "Ertele Tuşu", "c": "uyku", "s": 0,
+		"d": "“Beş dakika daha” dedi. Gözlerini açtığında yıl 2071'di ve telefonunda 4.816 cevapsız arama vardı.",
+		"h": "Alarm çalınca herhangi bir tuşa bas."},
+	"lego": {"t": "Lego", "c": "zemin", "s": 0,
+		"d": "Karanlıkta tek bir Lego parçası. Tek ayak üstünde zıplaya zıplaya açık pencereye kadar gitti. Gerisini yerçekimi halletti.",
+		"h": "Yerdeki küçük renkli şeylerin üstünden zıpla."},
+	"kedi": {"t": "Kedi", "c": "hayvan", "s": 0,
+		"d": "Kedi tam adım atacağı anda ayaklarının arasından geçti. Sonra düşüşünü tamamen tarafsız bir ifadeyle izledi.",
+		"h": "Kedi “Miyav” dediğinde zıpla."},
+	"dolap": {"t": "Dolap Çığı", "c": "kafa", "s": 0,
+		"d": "“Giyecek hiçbir şeyim yok” diye dolabı açtı. 347 parça kıyafetin altından bir daha çıkamadı.",
+		"h": "Dolap sallanmaya başlarsa uzak dur ve bekle."},
+	"kablo": {"t": "Şarj Kablosu", "c": "zemin", "s": 0,
+		"d": "Kabloya takılıp yüz üstü düştü. Telefonun şarjı %100 oldu. Onunki %0.",
+		"h": "Kablonun üstünden zıpla."},
+	"vantilator": {"t": "Tavan Vantilatörü", "c": "kafa", "s": 0,
+		"d": "Vantilatör yıllardır tavana tek bir vidayla tutunuyordu. Tam bugün, tam o altından geçerken bırakmaya karar verdi.",
+		"h": "Vantilatör sallanınca gölgesinin düştüğü yere gitme."},
+	"kaygan": {"t": "Kaygan Zemin", "c": "kayma", "s": 1,
+		"d": "Levhada kocaman “DİKKAT KAYGAN ZEMİN” yazıyordu. Okudu. Anladı. Kaydı. Altı kat boyunca.",
+		"h": "Islak zeminin üstünden zıpla."},
+	"levha": {"t": "Uyarı Levhası", "c": "kafa", "s": 1,
+		"d": "Kaygan zeminden kurtulunca sevinmek için durdu. Uyarı levhası kafasına devrildi. Güvenlik önlemi, kazaların %100'ünü oluşturdu.",
+		"h": "Levhayı geçince durma, yürümeye devam et."},
+	"teyze": {"t": "Komşu Teyze", "c": "sosyal", "s": 1,
+		"d": "“Oğlum sen kimlerdensin?” diye başlayan sohbet altı saat sürdü. Üç fincan kahve, bir fal ve teyzenin yeğeniyle bir nişanla bitti.",
+		"h": "Teyzenin üstünden zıpla ya da yakalanmadan hızla geç."},
+	"velet": {"t": "3. Kattaki Velet", "c": "arac", "s": 1,
+		"d": "Bisikletinin yan tekerleklerini bu sabah çıkarmışlardı. Frenlerini de.",
+		"h": "Zil sesini duyunca zıplamaya hazırlan."},
+	"cop": {"t": "Çöp Poşeti", "c": "kafa", "s": 1,
+		"d": "Kapıcı çöpü yine merdiven boşluğundan attı. Poşette bütün bir karpuz vardı. Kimse nedenini sormadı.",
+		"h": "Yukarıdan ses gelirse yerdeki gölgeye bak."},
+	"piyano": {"t": "Piyano", "c": "kafa", "s": 2,
+		"d": "Evet, bir piyano. Gerçekten. Nakliyeciler “Tuttuk abi, tuttuk” diyordu. Tutmamışlardı.",
+		"h": "Önünde büyüyen bir gölge varsa dur ya da geri çekil."},
+	"tabure": {"t": "Piyano Taburesi", "c": "kafa", "s": 2,
+		"d": "Piyanodan ustaca kaçtı. Taburesini kimse hesaba katmamıştı. Hiç kimse.",
+		"h": "Piyano düştükten sonra da yukarıya dikkat et."},
+	"rogar": {"t": "Rögar Kapağı", "c": "cukur", "s": 2,
+		"d": "Kapak kapalı görünüyordu. Görünüyordu.",
+		"h": "Rögar kapaklarına basma, üstünden zıpla."},
+	"muz": {"t": "Muz Kabuğu", "c": "kayma", "s": 2,
+		"d": "Birinci muz kabuğunu fark edip üstünden atladı. İkincisini kimse fark etmez.",
+		"h": "Muz kabuğunu atlarken nereye ineceğine bak."},
+	"guvercin": {"t": "Güvercin Sürüsü", "c": "hayvan", "s": 2,
+		"d": "Cebinde yarım simit vardı. 41 güvercin onu yem olarak sınıflandırdı ve alıp götürdü.",
+		"h": "Kanat sesi duyunca eğil (↓)."},
+	"otobus": {"t": "Otobüs ve Birikinti", "c": "arac", "s": 2,
+		"d": "Otobüs su birikintisine daldı. Oluşan dalga 4 metreydi. Şoför “Görmedim abi” dedi.",
+		"h": "Korna sesini duyunca birikintiden uzak dur."},
+	"scooter": {"t": "Elektrikli Scooter", "c": "arac", "s": 2,
+		"d": "Dakikası 3,5 lira. Kaskı yok, freni yok, sürücüsü 11 yaşında.",
+		"h": "Uğultuyu duyunca zıpla."},
+	"saksi": {"t": "Saksı", "c": "kafa", "s": 2,
+		"d": "Düşen yaprağa güldü. Yaprağın saksısı ona gülmedi.",
+		"h": "Yaprak düştükten sonra da yukarı bak."},
+	"kaz": {"t": "Kaz", "c": "hayvan", "s": 3,
+		"d": "Kaza bakmaması gerekiyordu. Baktı. Kaz da ona baktı. Olayın görüntüleri hâlâ parkın güvenlik kamerasında izleniyor.",
+		"h": "Kazın üstünden zıpla, sonra hiç durmadan yürü."},
+	"frizbi": {"t": "Frizbi", "c": "kafa", "s": 3,
+		"d": "Tam alnının ortasından. Frizbi federasyonu atışa 10 puan verdi.",
+		"h": "Havada dönen bir şey gelirse eğil."},
+	"kopek": {"t": "Golden Retriever", "c": "hayvan", "s": 3,
+		"d": "Köpek frizbiyi kaçırdı. Onu kaçırmadı. 38 kilo sevgi, saatte 40 kilometre hızla.",
+		"h": "Frizbiden sonra arkadan gelen köpeğin üstünden zıpla."},
+	"yildirim": {"t": "Yıldırım", "c": "elektrik", "s": 3,
+		"d": "Yıldırım çarpma olasılığı 1/15.000'dir. Kişisel bir bulutunuz varsa 1/1.",
+		"h": "Bulut peşindeyken asla durma."},
+	"ari": {"t": "Arı Kovanı", "c": "doga", "s": 3,
+		"d": "Kovana dokunmadı bile. Arılar yine de ona dokundu. Toplam 212 kez.",
+		"h": "Arılar kovalarken durma."},
+	"hapsirik": {"t": "Hapşırık", "c": "doga", "s": 4,
+		"d": "Polen alerjisi olduğunu çiçekçide öğrendi. Hapşırığın hızı 160 km/s'ydi. Vitrin camınınki 0.",
+		"h": "Sarı polen bulutlarına üst üste değme."},
+	"kaktus": {"t": "Kaktüs", "c": "kafa", "s": 4,
+		"d": "Raftaki kaktüs “Beni de al” der gibi bakıyordu. Aldı. Kafasıyla.",
+		"h": "Raftaki saksı sallanıyorsa gölgesine dikkat et."},
+	"etobur": {"t": "Etobur Bitki", "c": "doga", "s": 4,
+		"d": "Çiçekçi “Merak etme, sadece sinek yer” demişti. Çiçekçi yalan söylemişti.",
+		"h": "Bitki ağzını açınca eğil (↓) ya da geri çekil."},
+	"kirmizi": {"t": "Kırmızı Işık", "c": "arac", "s": 5,
+		"d": "Kırmızıda geçti. Kamyon ise yeşilde geçiyordu. Kural kuraldır.",
+		"h": "Yeşil ışığı bekle."},
+	"kurye": {"t": "Motokurye", "c": "arac", "s": 5,
+		"d": "Yeşilde geçti. Motokurye için kırmızı, sarı ve yeşil sadece birer renk.",
+		"h": "Yeşil yanınca arkadan gelen motorun üstünden zıpla."},
+	"gokta": {"t": "Göktaşı", "c": "kozmik", "s": 5,
+		"d": "4,5 milyar yıllık bir kaya uzayı aştı, atmosferi deldi ve tam onu buldu. Kaskı olsa da bir şey değişmezdi.",
+		"h": "Gökyüzünde parlayan bir şey görürsen... koş ya da geri dön."},
+	"marti": {"t": "Martı", "c": "hayvan", "s": 5,
+		"d": "Martı çiçekleri istedi. Vermedi. Martılar “hayır” cevabını kabul etmez.",
+		"h": "Martı alçaldığında eğil."},
+	"cihuahua": {"t": "Minik Köpek", "c": "hayvan", "s": 5,
+		"d": "Sevgilisinin iki kiloluk Chihuahua'sı onu tehdit olarak algıladı. Belki de haklıydı.",
+		"h": "Küçük olması zararsız olduğu anlamına gelmez. Zıpla."},
+}
+
+# n: ad, d: açıklama, c: koruduğu kategoriler, col: renk, passive: kalıcı etki
+const CHARMS := {
+	"kask": {"n": "Bisiklet Kaskı", "d": "Kafana düşen ya da çarpan bir şeyi bir kez durdurur.", "c": ["kafa"], "col": Color("e0564a")},
+	"terlik": {"n": "Kalın Terlik", "d": "Yerdeki bir tuzağı (Lego, kablo) bir kez affeder.", "c": ["zemin"], "col": Color("a0694a")},
+	"corap": {"n": "Kaymaz Çorap", "d": "Bir kez kaymanı engeller.", "c": ["kayma"], "col": Color("6c8ed8")},
+	"parasut": {"n": "Cep Paraşütü", "d": "Bir çukura düşersen seni geri fırlatır. Nasıl? Sorma.", "c": ["cukur"], "col": Color("9b6ad6")},
+	"biskuvi": {"n": "Köpek Bisküvisi", "d": "Saldıran bir hayvanı bir kez oyalar.", "c": ["hayvan"], "col": Color("d9a35b")},
+	"kulaklik": {"n": "Kulaklık", "d": "Bir sohbeti hiç duymamış gibi yapmanı sağlar.", "c": ["sosyal"], "col": Color("3fb8a0")},
+	"yelek": {"n": "Reflektörlü Yelek", "d": "Bir araç seni son anda fark eder.", "c": ["arac"], "col": Color("f2a33a")},
+	"ilac": {"n": "Antihistaminik", "d": "Polen, arı ya da bitki saldırısına karşı bir kez korur.", "c": ["doga"], "col": Color("e86fa4")},
+	"cizme": {"n": "Lastik Çizme", "d": "Bir yıldırımı güvenle toprağa aktarır.", "c": ["elektrik"], "col": Color("f2d13a")},
+	"nazar": {"n": "Nazar Boncuğu", "d": "Neredeyse her ölümü bir kez engeller. Neredeyse.", "c": [], "col": Color("2f6fd6")},
+	"kahve": {"n": "Duble Kahve", "d": "Kalıcı: %15 daha hızlı yürürsün.", "c": [], "col": Color("7a4b2c"), "passive": true},
+	"yay": {"n": "Yaylı Ayakkabı", "d": "Kalıcı: daha yükseğe zıplarsın.", "c": [], "col": Color("5fae4f"), "passive": true},
+}
+
+# Bir sonraki bölümde işe yarayabilecek tılsımlar (seçimde öne çıkarılır)
+const CHARM_HINTS := [
+	["terlik", "kask", "biskuvi"],
+	["corap", "kask", "kulaklik", "yelek"],
+	["kask", "parasut", "corap", "biskuvi", "yelek"],
+	["biskuvi", "kask", "cizme", "ilac"],
+	["ilac", "kask"],
+	["yelek", "biskuvi", "nazar", "kask"],
+]
+
+var root: Node
+var current: Node
+var font_title: Font
+var font_body: Font
+var ui_theme: Theme
+
+# Kalıcı kayıt
+var album := {}
+var total_deaths := 0
+var wins := 0
+var best_run := -1
+
+# Tur durumu
+var stage_index := 0
+var run_deaths := 0
+var charms := {}
+var charms_snapshot := {}
+var run_log := {}
+
+# Hata ayıklama
+var debug_auto := false
+var shot := ""
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	randomize()
+	_setup_input()
+	_setup_fonts()
+	load_save()
+
+
+func _setup_input() -> void:
+	var map := {
+		"left": [KEY_A, KEY_LEFT],
+		"right": [KEY_D, KEY_RIGHT],
+		"jump": [KEY_SPACE, KEY_W, KEY_UP],
+		"duck": [KEY_S, KEY_DOWN],
+		"confirm": [KEY_ENTER, KEY_KP_ENTER],
+		"restart": [KEY_R],
+		"back": [KEY_ESCAPE],
+	}
+	for action in map:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		for k in map[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(action, ev)
+
+
+func _setup_fonts() -> void:
+	var t := SystemFont.new()
+	t.font_names = PackedStringArray(["Segoe UI Black", "Arial Black", "Segoe UI"])
+	t.font_weight = 900
+	font_title = t
+	var b := SystemFont.new()
+	b.font_names = PackedStringArray(["Segoe UI Semibold", "Segoe UI", "Arial"])
+	b.font_weight = 600
+	font_body = b
+
+	ui_theme = Theme.new()
+	ui_theme.default_font = font_body
+	ui_theme.default_font_size = 22
+	ui_theme.set_stylebox("normal", "Button", _box(Color("fff4e6")))
+	ui_theme.set_stylebox("hover", "Button", _box(Color("ffd166")))
+	ui_theme.set_stylebox("pressed", "Button", _box(Color("f4a259")))
+	ui_theme.set_stylebox("disabled", "Button", _box(Color("8a8491")))
+	ui_theme.set_stylebox("focus", "Button", _box(Color(0, 0, 0, 0), Color("ffffff"), 4))
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color", "font_disabled_color"]:
+		ui_theme.set_color(c, "Button", Color("2b2233"))
+
+
+func _box(bg: Color, border: Color = Color("2b2233"), bw: int = 3) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(bw)
+	s.set_corner_radius_all(16)
+	s.content_margin_left = 26
+	s.content_margin_right = 26
+	s.content_margin_top = 10
+	s.content_margin_bottom = 10
+	return s
+
+
+# ---------------------------------------------------------------- kayıt
+
+func load_save() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var data = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	var a = data.get("album", {})
+	if typeof(a) == TYPE_DICTIONARY:
+		for k in a:
+			album[k] = int(a[k])
+	total_deaths = int(data.get("total", 0))
+	wins = int(data.get("wins", 0))
+	best_run = int(data.get("best", -1))
+
+
+func save() -> void:
+	if shot != "":
+		return
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify({"album": album, "total": total_deaths, "wins": wins, "best": best_run}))
+
+
+# ---------------------------------------------------------------- ekranlar
+
+func boot(r: Node) -> void:
+	root = r
+	for a in OS.get_cmdline_user_args():
+		if a == "--auto":
+			debug_auto = true
+		elif a.begins_with("--shot="):
+			shot = a.substr(7)
+	if shot != "":
+		_do_shot()
+	else:
+		goto_title()
+
+
+func change(script: Script) -> Node:
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	if current and is_instance_valid(current):
+		current.queue_free()
+	var n: Node = script.new()
+	current = n
+	root.add_child(n)
+	return n
+
+
+func goto_title() -> void:
+	change(load("res://scripts/title.gd"))
+
+
+func goto_album() -> void:
+	change(load("res://scripts/album.gd"))
+
+
+func new_run() -> void:
+	stage_index = 0
+	run_deaths = 0
+	charms = {}
+	run_log = {}
+	start_stage()
+
+
+func start_stage() -> void:
+	charms_snapshot = charms.duplicate()
+	change(load("res://scripts/stage.gd"))
+
+
+func retry_stage() -> void:
+	charms = charms_snapshot.duplicate()
+	change(load("res://scripts/stage.gd"))
+
+
+func stage_cleared() -> void:
+	stage_index += 1
+	if stage_index >= STAGES.size():
+		wins += 1
+		if best_run < 0 or run_deaths < best_run:
+			best_run = run_deaths
+		save()
+		change(load("res://scripts/ending.gd"))
+	else:
+		change(load("res://scripts/charm_select.gd"))
+
+
+# ---------------------------------------------------------------- ölüm & tılsım
+
+func register_death(id: String) -> bool:
+	var is_new := int(album.get(id, 0)) == 0
+	album[id] = int(album.get(id, 0)) + 1
+	total_deaths += 1
+	run_deaths += 1
+	run_log[id] = int(run_log.get(id, 0)) + 1
+	save()
+	return is_new
+
+
+func unlocked_count() -> int:
+	var n := 0
+	for id in DEATHS:
+		if int(album.get(id, 0)) > 0:
+			n += 1
+	return n
+
+
+func has_charm(id: String) -> bool:
+	return int(charms.get(id, 0)) > 0
+
+
+func add_charm(id: String) -> void:
+	charms[id] = int(charms.get(id, 0)) + 1
+
+
+func use_charm(cat: String) -> String:
+	if cat == "uyku" or cat == "kozmik":
+		return ""
+	for id in charms:
+		if int(charms[id]) > 0 and cat in CHARMS[id]["c"]:
+			charms[id] = int(charms[id]) - 1
+			return id
+	if has_charm("nazar"):
+		charms["nazar"] = int(charms["nazar"]) - 1
+		return "nazar"
+	return ""
+
+
+func most_common_death() -> String:
+	var best := ""
+	var n := 0
+	for id in run_log:
+		if int(run_log[id]) > n:
+			n = int(run_log[id])
+			best = id
+	return best
+
+
+# ---------------------------------------------------------------- ekran görüntüsü (test)
+
+func _do_shot() -> void:
+	var parts := shot.split("@")
+	var what := parts[0]
+	var delay := 2.5
+	if parts.size() > 1:
+		delay = float(parts[1])
+	if what.begins_with("stage"):
+		stage_index = int(what.substr(5))
+		charms = {"kask": 1, "biskuvi": 2, "kahve": 1}
+		run_deaths = 3
+		start_stage()
+	elif what == "charm":
+		stage_index = 2
+		charms = {"kask": 1}
+		change(load("res://scripts/charm_select.gd"))
+	elif what == "album":
+		album = {"piyano": 2, "tabure": 5, "lego": 1, "kaz": 3, "teyze": 1, "gokta": 1}
+		goto_album()
+	elif what == "ending":
+		stage_index = 5
+		run_deaths = 14
+		run_log = {"tabure": 4, "kaz": 3}
+		change(load("res://scripts/ending.gd"))
+	elif what == "death":
+		stage_index = 2
+		start_stage()
+	else:
+		album = {"piyano": 2, "tabure": 5}
+		goto_title()
+	await get_tree().create_timer(delay, true, false, true).timeout
+	if what == "death" and current is Stage:
+		current.hit_player("tabure", "squash")
+		await get_tree().create_timer(2.6, true, false, true).timeout
+	if DisplayServer.get_name() == "headless":
+		print("SHOT ok (headless) ", what, " deaths=", run_deaths, " stage=", stage_index)
+		get_tree().quit()
+		return
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	var path := OS.get_user_data_dir() + "/shot_" + what + ".png"
+	img.save_png(path)
+	print("SHOT ", path)
+	get_tree().quit()

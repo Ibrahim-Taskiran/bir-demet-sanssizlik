@@ -1,0 +1,125 @@
+extends Node2D
+## Bölüm arası: 3 tılsımdan birini seç.
+
+const CW := 330.0
+const CH := 320.0
+const GAP := 40.0
+const Y := 190.0
+
+var offers: Array = []
+var sel := 0
+var hover := -1
+var picked := -1
+var tt := 0.0
+
+
+func _ready() -> void:
+	Sfx.duck(false)
+	Sfx.play("pickup")
+	var hints: Array = Game.CHARM_HINTS[Game.stage_index].duplicate()
+	hints.shuffle()
+	var pool: Array = []
+	for id in Game.CHARMS:
+		if Game.CHARMS[id].get("passive", false) and Game.has_charm(id):
+			continue
+		pool.append(id)
+	pool.shuffle()
+	for id in hints:
+		if offers.size() >= 2:
+			break
+		if id in pool and not id in offers:
+			offers.append(id)
+	for id in pool:
+		if offers.size() >= 3:
+			break
+		if id == "nazar" and randf() < 0.6:
+			continue
+		if not id in offers:
+			offers.append(id)
+	offers.shuffle()
+
+
+func _card_rect(i: int) -> Rect2:
+	var x0 := (1280.0 - (CW * 3.0 + GAP * 2.0)) * 0.5
+	return Rect2(x0 + i * (CW + GAP), Y, CW, CH)
+
+
+func _process(delta: float) -> void:
+	tt += delta
+	hover = -1
+	var m := get_global_mouse_position()
+	for i in offers.size():
+		if _card_rect(i).has_point(m):
+			hover = i
+			if sel != i:
+				sel = i
+	queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if picked >= 0 or tt < 0.4:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and hover >= 0:
+		_pick(hover)
+	elif event.is_action_pressed("left"):
+		sel = (sel + offers.size() - 1) % offers.size()
+		Sfx.play("select")
+	elif event.is_action_pressed("right"):
+		sel = (sel + 1) % offers.size()
+		Sfx.play("select")
+	elif event.is_action_pressed("confirm") or event.is_action_pressed("jump"):
+		_pick(sel)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var k: int = event.keycode
+		if k >= KEY_1 and k <= KEY_3:
+			_pick(k - KEY_1)
+
+
+func _pick(i: int) -> void:
+	if i < 0 or i >= offers.size():
+		return
+	picked = i
+	Game.add_charm(offers[i])
+	Sfx.play("chime")
+	var tw := create_tween()
+	tw.tween_interval(0.7)
+	tw.tween_callback(Game.start_stage)
+
+
+func _draw() -> void:
+	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1280, 0), Vector2(1280, 720), Vector2(0, 720)]),
+		PackedColorArray([Color("3b2a5c"), Color("5b3a6e"), Color("2b2233"), Color("2b2233")]))
+	for i in 30:
+		var p := Vector2(fmod(i * 211.0, 1280.0), fmod(i * 97.0, 720.0))
+		Art.circle(self, p, 1.5 + (i % 3), Color(1, 1, 1, 0.2 + 0.2 * sin(tt * 2.0 + i)))
+	var done_name: String = Game.STAGES[Game.stage_index - 1]["name"]
+	Art.text(self, Vector2(0, 80), "%s atlatıldı!" % done_name, 44, Art.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 8, Art.INK)
+	Art.text(self, Vector2(0, 128), "Sıradaki: %s. Yanına bir şey al:" % Game.STAGES[Game.stage_index]["name"], 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1280)
+
+	for i in offers.size():
+		var id: String = offers[i]
+		var c: Dictionary = Game.CHARMS[id]
+		var r := _card_rect(i)
+		var focus := i == sel
+		var lift := -10.0 if focus else 0.0
+		if picked >= 0:
+			lift = -30.0 if i == picked else 30.0
+		r.position.y += lift
+		var alpha := 1.0 if picked < 0 or i == picked else 0.35
+		Art.rrect(self, Rect2(r.position + Vector2(6, 8), r.size), 22, Color(0, 0, 0, 0.3 * alpha))
+		Art.rrect(self, r.grow(4), 24, Color(Art.YELLOW if focus else Art.INK, alpha))
+		Art.rrect(self, r, 20, Color(Art.CREAM, alpha))
+		Art.rrect(self, Rect2(r.position, Vector2(r.size.x, 120)), 20, Color(c["col"].lightened(0.3), alpha))
+		Art.charm_icon(self, id, r.position + Vector2(CW * 0.5, 70), 44)
+		Art.text(self, r.position + Vector2(0, 160), c["n"], 26, Color(Art.INK, alpha), HORIZONTAL_ALIGNMENT_CENTER, CW, true)
+		Art.mtext(self, r.position + Vector2(24, 196), c["d"], 19, Color(Art.INK, 0.8 * alpha), CW - 48, HORIZONTAL_ALIGNMENT_CENTER)
+		Art.text(self, r.position + Vector2(0, CH - 16), "[%d]" % (i + 1), 16, Color(Art.INK, 0.4 * alpha), HORIZONTAL_ALIGNMENT_CENTER, CW)
+
+	var inv := []
+	for id in Game.CHARMS:
+		var n := int(Game.charms.get(id, 0))
+		if n > 0:
+			inv.append("%s ×%d" % [Game.CHARMS[id]["n"], n])
+	var inv_text := "Çantan: " + (", ".join(inv) if inv.size() > 0 else "boş")
+	Art.text(self, Vector2(0, 590), inv_text, 20, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	Art.text(self, Vector2(0, 640), "Bu turda %d kez öldün.  ←/→ seç · Enter al · ya da tıkla" % Game.run_deaths, 18, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 1280)

@@ -1,0 +1,84 @@
+extends Control
+## Oyun içi arayüz: bölüm adı, ölüm sayacı, tılsımlar, uyarılar, başlık bandı.
+
+var stage: Stage
+var banner_t := 0.0
+var banner_dur := 3.0
+var banner_title := ""
+var banner_sub := ""
+var prompt := ""
+var warns: Array = []
+var tt := 0.0
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func banner(title: String, sub: String, dur: float = 3.2) -> void:
+	banner_title = title
+	banner_sub = sub
+	banner_dur = dur
+	banner_t = 0.0
+
+
+func warn(side: int) -> void:
+	warns.append({"side": side, "t": 0.0})
+
+
+func _process(delta: float) -> void:
+	tt += delta
+	banner_t += delta
+	for w in warns:
+		w["t"] = float(w["t"]) + delta
+	warns = warns.filter(func(w): return float(w["t"]) < 1.1)
+	queue_redraw()
+
+
+func _draw() -> void:
+	var label := "BÖLÜM %d/6 · %s" % [Game.stage_index + 1, Game.STAGES[Game.stage_index]["name"]]
+	var lw := Art.text_width(label, 20, true)
+	Art.rrect(self, Rect2(16, 14, lw + 32, 40), 12, Color(0.1, 0.07, 0.15, 0.6))
+	Art.text(self, Vector2(32, 42), label, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+
+	var dl := "× %d" % Game.run_deaths
+	var dw := Art.text_width(dl, 24, true)
+	Art.rrect(self, Rect2(1264 - dw - 70, 14, dw + 70, 40), 12, Color(0.1, 0.07, 0.15, 0.6))
+	Art.skull(self, Vector2(1264 - dw - 44, 32), 12, Color("f5f0e6"))
+	Art.text(self, Vector2(1264 - dw - 22, 43), dl, 24, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+
+	var x := 18.0
+	for id in Game.CHARMS:
+		var n := int(Game.charms.get(id, 0))
+		if n <= 0:
+			continue
+		var nm: String = Game.CHARMS[id]["n"]
+		if n > 1:
+			nm += " ×%d" % n
+		var w := Art.text_width(nm, 15) + 50.0
+		Art.rrect(self, Rect2(x, 62, w, 34), 10, Color(0.1, 0.07, 0.15, 0.55))
+		Art.charm_icon(self, id, Vector2(x + 18, 79), 12)
+		Art.text(self, Vector2(x + 38, 85), nm, 15, Color.WHITE)
+		x += w + 8.0
+
+	for wr in warns:
+		var side: int = wr["side"]
+		var wt: float = wr["t"]
+		if int(wt * 8.0) % 2 == 0:
+			var cx := 50.0 if side < 0 else 1230.0
+			var c := Vector2(cx, 430)
+			Art.poly(self, [c + Vector2(0, -34), c + Vector2(32, 24), c + Vector2(-32, 24)], Color("e0564a"))
+			Art.poly(self, [c + Vector2(0, -24), c + Vector2(23, 18), c + Vector2(-23, 18)], Art.YELLOW)
+			Art.text(self, c + Vector2(-20, 16), "!", 30, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 40, true)
+
+	if banner_t < banner_dur:
+		var a := clampf(minf(banner_t * 3.0, (banner_dur - banner_t) * 2.0), 0.0, 1.0)
+		var slide := (1.0 - minf(1.0, banner_t * 3.0)) * -40.0
+		Art.rrect(self, Rect2(240, 190 + slide, 800, 130), 22, Color(0.1, 0.07, 0.15, 0.7 * a))
+		Art.text(self, Vector2(240, 250 + slide), banner_title, 44, Color(Art.YELLOW, a), HORIZONTAL_ALIGNMENT_CENTER, 800, true, 8, Color(Art.INK, a))
+		Art.text(self, Vector2(240, 296 + slide), banner_sub, 22, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 800)
+
+	if prompt != "":
+		var pa := 0.55 + 0.45 * sin(tt * 5.0)
+		Art.text(self, Vector2(0, 660), prompt, 30, Color(1, 1, 1, pa), HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 8, Art.INK)

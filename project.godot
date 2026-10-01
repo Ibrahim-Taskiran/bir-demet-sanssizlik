@@ -1,0 +1,31 @@
+; Engine configuration file.
+; Bir Demet Şanssızlık
+
+config_version=5
+
+[application]
+
+config/name="Bir Demet Şanssızlık"
+config/description="Sevgiline çiçek götürmek hiç bu kadar ölümcül olmamıştı."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+Game="*res://scripts/game.gd"
+Sfx="*res://scripts/sfx.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_2d=2
+environment/defaults/default_clear_color=Color(0.105, 0.086, 0.14, 1)
