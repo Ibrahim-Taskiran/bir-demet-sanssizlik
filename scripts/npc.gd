@@ -13,6 +13,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2(0, -56 + sin(tt * 2.2) * 1.2), 0.0, Vector2.ONE)
+	opts["blink"] = fmod(tt + float(get_instance_id() % 7) * 0.4, 3.3) < 0.12
 	Art.person(self, opts)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if hearts:

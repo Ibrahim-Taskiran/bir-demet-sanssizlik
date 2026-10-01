@@ -227,6 +227,8 @@ static func person(ci: CanvasItem, o: Dictionary) -> void:
 	if dead:
 		ci.draw_line(eye + Vector2(-3, -3), eye + Vector2(3, 3), INK, 2.2, true)
 		ci.draw_line(eye + Vector2(-3, 3), eye + Vector2(3, -3), INK, 2.2, true)
+	elif o.get("blink", false):
+		ci.draw_line(eye + Vector2(-3, 0.5), eye + Vector2(3, 0.5), INK, 2.2, true)
 	elif o.get("happy", false) or o.get("sleep", false):
 		ci.draw_arc(eye + Vector2(0, 2), 3.2, PI + 0.3, TAU - 0.3, 8, INK, 2.2, true)
 	else:

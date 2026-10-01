@@ -39,6 +39,11 @@ var spin := 0.0
 var gone := false
 var tint := Color.WHITE
 var auto_jump_t := 1.0
+# canlıyken animasyon: esneme/sıkışma, eğilme, göz kırpma, nefes
+var anim_sq := Vector2.ONE
+var lean := 0.0
+var blink_t := 2.0
+var life_t := 0.0
 
 
 func hitbox() -> Rect2:
@@ -57,6 +62,17 @@ func _physics_process(delta: float) -> void:
 		return
 	invuln = maxf(0.0, invuln - delta)
 	shock = maxf(0.0, shock - delta)
+	life_t += delta
+	blink_t -= delta
+	if blink_t < -0.12:
+		blink_t = randf_range(1.8, 4.2)
+	anim_sq = anim_sq.lerp(Vector2.ONE, 1.0 - exp(-11.0 * delta))
+	var lean_target := 0.0
+	if on_ground:
+		lean_target = clampf(vel.x / 270.0, -1.2, 1.2) * 0.07
+	else:
+		lean_target = clampf(vel.x / 270.0, -1.2, 1.2) * 0.04 + clampf(vel.y / 900.0, -1.0, 1.0) * 0.05 * facing
+	lean = lerpf(lean, lean_target, 1.0 - exp(-10.0 * delta))
 	modulate.a = 0.45 if invuln > 0.0 and int(invuln * 12.0) % 2 == 0 else 1.0
 	if sleeping:
 		queue_redraw()
@@ -88,6 +104,7 @@ func _physics_process(delta: float) -> void:
 	if want_jump and on_ground and not in_hole:
 		vel.y = -720.0 * (1.12 if Game.has_charm("yay") else 1.0)
 		on_ground = false
+		anim_sq = Vector2(0.8, 1.22)
 		stage.burst(position, "dust", 5, Color.WHITE, Vector2(-facing * 0.4, 0))
 		Sfx.play("jump")
 	if control and vel.y < 0.0 and not Input.is_action_pressed("jump") and not Game.debug_auto:
@@ -112,6 +129,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			if not on_ground and vel.y > 400.0:
 				Sfx.play("land", -6.0)
+				var hard := clampf((vel.y - 400.0) / 900.0, 0.0, 1.0)
+				anim_sq = Vector2(1.12 + 0.18 * hard, 0.86 - 0.14 * hard)
 				stage.burst(Vector2(position.x, g), "dust", 7)
 				if vel.y > 1100.0:
 					stage.shake_cam(3.0)
@@ -219,14 +238,29 @@ func _dead_update(delta: float) -> void:
 				position.x += vel.x * delta
 
 
+func _draw_shadow() -> void:
+	if in_hole:
+		return
+	var h := clampf(Stage.GROUND - position.y, 0.0, 400.0)
+	var k := 1.0 - h / 400.0
+	Art.ellipse(self, Vector2(0, Stage.GROUND - position.y + 2.0), 26.0 * (0.5 + 0.5 * k), 6.0 * (0.5 + 0.5 * k), Color(0, 0, 0, 0.18 * k))
+
+
 func _draw() -> void:
 	if gone:
 		return
 	var s := sq
-	if ducking:
-		s = Vector2(1.12, 0.55)
 	var r := rot
 	var by := body_y
+	if alive and not sleeping:
+		_draw_shadow()
+		s = anim_sq
+		if on_ground and swing < 0.2 and not ducking:
+			s.y *= 1.0 + sin(life_t * 2.6) * 0.012
+		by -= absf(sin(phase)) * 3.0 * swing
+		r = lean
+	if ducking:
+		s = Vector2(1.12, 0.55)
 	if sleeping:
 		r = -PI * 0.5
 		by = -17.0
@@ -245,6 +279,7 @@ func _draw() -> void:
 			"pose": "up" if in_hole else pose,
 			"tint": tint,
 			"stripe": true,
+			"blink": alive and blink_t < 0.0 and shock <= 0.0,
 		})
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

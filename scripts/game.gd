@@ -176,6 +176,7 @@ const CHARM_HINTS := {
 
 var root: Node
 var current: Node
+var fade: ColorRect
 var font_title: Font
 var font_body: Font
 var ui_theme: Theme
@@ -210,6 +211,14 @@ func _ready() -> void:
 	_setup_input()
 	_setup_fonts()
 	load_save()
+	var fl := CanvasLayer.new()
+	fl.layer = 100
+	add_child(fl)
+	fade = ColorRect.new()
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.color = Color(0.105, 0.086, 0.14, 0.0)
+	fl.add_child(fade)
 
 
 func _setup_input() -> void:
@@ -325,6 +334,10 @@ func change(script: Script) -> Node:
 	var n: Node = script.new()
 	current = n
 	root.add_child(n)
+	fade.color.a = 1.0
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(fade, "color:a", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	return n
 
 
