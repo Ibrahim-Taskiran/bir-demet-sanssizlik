@@ -12,6 +12,7 @@ Hikâye durakları arasındaki yolculuk bölümlerini **rota haritasından** sen
 ## Oynanış
 
 - **Platform hareketi:** zıpla (basılı tutunca daha yüksek), duvardan duvara zıpla, koşarken eğilip kay, koşan hayvanların ve insanların kafasına basıp sek
+- **Piksel sanat görünümü:** dünya 480×270 sanal çözünürlükte keskin piksellerle çizilir (ekran sonrası shader, kamera piksel ızgarasına oturur); HUD ve menü yazıları net kalır. Arnavut kaldırımı, çerçeveli ve saksılı pencereli binalar, ahşap pazar tezgâhları
 - **Platformlu bölümler:** çöp kovası, elektrik dolabı, büfe, raf, komodin, otomat gibi eşyaların ve trafik lambası / lambader tepelerinin üstünden zıplayarak ilerlersin; altından eğilerek geçilen asılı reklam panoları, çukurlar, zıplatan minderler, hareketli platformlar, açılan köprü. Apartmanda kat kat yukarı tırmanırsın
 - **Engel bilen canlılar:** koşan kedi, köpek, velet ve diğerleri eşyalara çarpınca geri döner; pano altından sadece boyu kısa olanlar (kedi, köpek, kaz) geçebilir
 - **Saat:** oyun 07:30'da başlar, hedef gün batımı (19:00). Bölüm süresi, ölümler, çukurlar ve yol seçimi saati ilerletir. Varış saatine göre son değişir

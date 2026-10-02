@@ -5,6 +5,7 @@ var tt := 0.0
 var start_btn: Button
 var tek_btn: Button
 var mode_hint := "normal"
+var ui_draw: Node2D
 
 
 func _ready() -> void:
@@ -48,6 +49,10 @@ func _ready() -> void:
 	box2.reset_size()
 	box2.position = Vector2((1280.0 - box2.size.x) * 0.5, 562)
 	(box.get_child(0) as Button).grab_focus()
+	Game.pixelate(self, ui)
+	ui_draw = Node2D.new()
+	ui.get_parent().add_child(ui_draw)
+	ui_draw.draw.connect(func(): _draw_ui(ui_draw))
 
 
 func _btn(parent: Node, text: String, cb: Callable) -> Button:
@@ -72,6 +77,7 @@ func _start(m: String) -> void:
 func _process(delta: float) -> void:
 	tt += delta
 	queue_redraw()
+	ui_draw.queue_redraw()
 
 
 func _draw() -> void:
@@ -109,7 +115,11 @@ func _draw() -> void:
 
 	Art.text(self, Vector2(0, 118), "Bir Demet", 44, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 10, Art.INK)
 	Art.text(self, Vector2(0, 208), "ŞANSSIZLIK", 96, Art.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 16, Art.INK)
-	Art.text(self, Vector2(0, 252), "Evlenme teklif etmek hiç bu kadar ölümcül olmamıştı.", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 1280)
+
+
+## Küçük yazılar piksel katmanının üstünde net çizilir.
+func _draw_ui(ci: CanvasItem) -> void:
+	Art.text(ci, Vector2(0, 252), "Evlenme teklif etmek hiç bu kadar ölümcül olmamıştı.", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 1280)
 
 	var stats := "Ölüm albümü: %d/%d   ·   Toplam ölüm: %d   ·   Evlilik: %d" % [Game.unlocked_count(), Game.DEATHS.size(), Game.total_deaths, Game.wins]
 	if Game.best_run >= 0:
@@ -125,9 +135,9 @@ func _draw() -> void:
 		md = {"n": "Devam Et", "d": "Yarım kalan turun kaldığın bölümün başından sürer."}
 	if mode_hint == "kotu" and Game.wins == 0:
 		md = {"n": "Kötü Gün", "d": "Oyunu bir kez bitirince açılır."}
-	Art.text(self, Vector2(0, 630), "%s: %s" % [md["n"], md["d"]], 17, Color(Art.INK, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
-	Art.text(self, Vector2(0, 664), stats, 18, Color(Art.INK, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	Art.text(ci, Vector2(0, 630), "%s: %s" % [md["n"], md["d"]], 17, Color(Art.INK, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
+	Art.text(ci, Vector2(0, 664), stats, 18, Color(Art.INK, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1280)
 	var help := "%s %s  yürü     %s  zıpla     %s  eğil     %s  tekrar dene     %s  duraklat" % [Game.label("left"), Game.label("right"), Game.label("jump"), Game.label("duck"), Game.label("restart"), Game.label("back")]
 	if not Game.using_pad:
 		help += "     F11  tam ekran"
-	Art.text(self, Vector2(0, 694), help, 17, Color(Art.INK, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	Art.text(ci, Vector2(0, 694), help, 17, Color(Art.INK, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 1280)

@@ -705,6 +705,25 @@ func _apply_setting(key: String) -> void:
 
 
 ## Ayarlar panelini açar; kapanınca on_close çağrılır.
+## Piksel sanat: sahnenin çizimlerini büyük piksellerle gösterir; ui (verilirse) üstte net kalır.
+func pixelate(scene: Node, ui: Control = null) -> void:
+	var pl := CanvasLayer.new()
+	pl.layer = 1
+	scene.add_child(pl)
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/pixel.gdshader")
+	r.material = mat
+	pl.add_child(r)
+	if ui:
+		var ul := CanvasLayer.new()
+		ul.layer = 2
+		scene.add_child(ul)
+		ui.reparent(ul, false)
+
+
 func open_settings(parent: Node, on_close: Callable = Callable()) -> void:
 	var p: CanvasLayer = load("res://scripts/settings.gd").new()
 	if on_close.is_valid():

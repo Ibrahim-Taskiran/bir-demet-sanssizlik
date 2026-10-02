@@ -58,6 +58,9 @@ var fx: Node2D
 var parts: Particles
 var post: ColorRect
 var shake := 0.0
+## Piksel sanat: bir sanal pikselin dünya boyutu (1280 / 480)
+const PIX := 1280.0 / 480.0
+var cam_smooth := Vector2.ZERO
 var props: Node2D
 var florist: Node2D
 var girl: Node2D
@@ -277,7 +280,8 @@ func _build() -> void:
 	add_child(fx)
 
 	cam = Camera2D.new()
-	cam.position = Vector2(clampf(player.position.x + 110.0, 640.0, maxf(640.0, length - 640.0)), _cam_y())
+	cam_smooth = Vector2(clampf(player.position.x + 110.0, 640.0, maxf(640.0, length - 640.0)), _cam_y())
+	cam.position = cam_smooth
 	add_child(cam)
 	cam.make_current()
 
@@ -323,11 +327,13 @@ func _process(delta: float) -> void:
 		tx = player.position.x
 		ty = clampf(player.position.y - 70.0, 250.0, 430.0)
 	var k := 1.0 - exp(-7.0 * delta)
-	cam.position = cam.position.lerp(Vector2(tx, ty), k)
+	cam_smooth = cam_smooth.lerp(Vector2(tx, ty), k)
+	# kamerayı sanal piksel ızgarasına oturt: kayarken pikseller titremesin
+	cam.position = (cam_smooth / PIX).round() * PIX
 	shake *= exp(-9.0 * delta)
 	if shake < 0.3:
 		shake = 0.0
-	cam.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake
+	cam.offset = (Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake / PIX).round() * PIX
 
 	if sleeping:
 		_update_sleep(delta)

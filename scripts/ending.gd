@@ -24,6 +24,7 @@ var opened := false
 var said_yes := false
 var hugged := false
 var ui: Control
+var ui_draw: Node2D
 var shown_ui := false
 var piano_y := -200.0
 var piano_done := false
@@ -58,6 +59,11 @@ func _ready() -> void:
 	box.add_child(menu)
 	box.reset_size()
 	box.position = Vector2((1280.0 - box.size.x) * 0.5, 620)
+	Game.pixelate(self, ui)
+	ui_draw = Node2D.new()
+	ui.get_parent().add_child(ui_draw)
+	ui.get_parent().move_child(ui_draw, 0)
+	ui_draw.draw.connect(func(): _draw_ui(ui_draw))
 	new_record = Game.last_run_record
 	if Game.clock > Game.SUNSET + 120.0:
 		when = "gece"
@@ -118,6 +124,7 @@ func _process(delta: float) -> void:
 			Sfx.play("crash", -14.0)
 			parts.burst(Vector2(150, piano_y), "dust", 8)
 	queue_redraw()
+	ui_draw.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -157,7 +164,7 @@ func _draw() -> void:
 		draw_rect(Rect2(px - 18, piano_y - 26, 36, 22), Color("231c26"))
 		draw_rect(Rect2(px - 14, piano_y - 16, 28, 4), Color("f5f0e6"))
 		if piano_done:
-			Art.text(self, Vector2(40, 420), "...uzakta bir yerde bir piyano düştü.", 14, Color(1, 1, 1, 0.7))
+			Art.text(self, Vector2(40, 420), "...uzakta bir yerde bir piyano düştü.", 22, Color(1, 1, 1, 0.7))
 
 	# ev
 	var hx := 920.0
@@ -237,10 +244,13 @@ func _draw() -> void:
 	if tt > T_HUG + 0.3 and tt < T_HUG + 2.4:
 		Art.bubble(self, Vector2(girl_x - 20, GROUND - 200), "İyi ki geldin.", 22)
 
+
+## Sonuç paneli piksel katmanının üstünde net çizilir.
+func _draw_ui(ci: CanvasItem) -> void:
 	if tt > T_PANEL:
 		var a2 := minf(1.0, (tt - T_PANEL) * 1.2)
-		Art.rrect(self, Rect2(340, 24, 600, 286), 24, Color(0.12, 0.08, 0.16, 0.72 * a2))
-		Art.text(self, Vector2(340, 104), "MUTLU SON", 64, Color(Art.YELLOW, a2), HORIZONTAL_ALIGNMENT_CENTER, 600, true, 12, Color(Art.INK, a2))
+		Art.rrect(ci, Rect2(340, 24, 600, 286), 24, Color(0.12, 0.08, 0.16, 0.72 * a2))
+		Art.text(ci, Vector2(340, 104), "MUTLU SON", 64, Color(Art.YELLOW, a2), HORIZONTAL_ALIGNMENT_CENTER, 600, true, 12, Color(Art.INK, a2))
 		var lines := ["Bu turdaki ölüm: %d" % Game.run_deaths]
 		if Game.mode == "tek":
 			lines = ["TEK CANLA EVLENDİN! Efsanesin."]
@@ -254,4 +264,4 @@ func _draw() -> void:
 			var col := Color(1, 1, 1, a2)
 			if i == 1 and new_record:
 				col = Color(Art.YELLOW, a2)
-			Art.text(self, Vector2(340, 148 + i * 30), lines[i], 22, col, HORIZONTAL_ALIGNMENT_CENTER, 600)
+			Art.text(ci, Vector2(340, 148 + i * 30), lines[i], 22, col, HORIZONTAL_ALIGNMENT_CENTER, 600)

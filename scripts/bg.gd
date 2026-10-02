@@ -32,11 +32,11 @@ func _draw() -> void:
 	if mode == "far":
 		_draw_far()
 		# hava perspektifi: uzak katman gökyüzü rengine karışır
-		var haze := Color(0.86, 0.94, 1.0, 0.38)
+		var haze := Color(0.86, 0.94, 1.0, 0.14)
 		if theme_id == "son":
-			haze = Color(0.96, 0.62, 0.55, 0.32)
+			haze = Color(0.96, 0.62, 0.55, 0.2)
 		elif theme_id == "kopru":
-			haze = Color(1.0, 0.86, 0.7, 0.32)
+			haze = Color(1.0, 0.86, 0.7, 0.2)
 		draw_polygon(PackedVector2Array([Vector2(X0, -200), Vector2(X1, -200), Vector2(X1, G), Vector2(X0, G)]),
 			PackedColorArray([Color(haze, haze.a * 1.3), Color(haze, haze.a * 1.3), Color(haze, haze.a * 0.6), Color(haze, haze.a * 0.6)]))
 		return
@@ -261,12 +261,7 @@ func _street(evening: bool) -> void:
 		draw_rect(Rect2(x, 526, 60, 6), Color(1, 1, 1, 0.8))
 		x += 120.0
 	_fill(582, G, Color("d8d8d8") if not evening else Color("b9b0c4"))
-	_fill(G, 760, Color("c9c3b8") if not evening else Color("a79eb0"))
-	x = X0
-	while x < X1:
-		draw_line(Vector2(x, G), Vector2(x - 30, 720), Color(0, 0, 0, 0.12), 2.0)
-		x += 80.0
-	_fill(G, G + 3, Color(1, 1, 1, 0.5))
+	_pavers(G, 760, Color("c9c3b8") if not evening else Color("a79eb0"))
 	x = 300.0
 	while x < length + 400.0:
 		_lamp(x, evening)
@@ -292,11 +287,22 @@ func _lamp(x: float, lit: bool) -> void:
 
 
 func _tree(p: Vector2, s: float) -> void:
+	draw_rect(Rect2(p.x - 11 * s, p.y - 150 * s, 22 * s, 150 * s), Art.INK)
 	draw_rect(Rect2(p.x - 9 * s, p.y - 150 * s, 18 * s, 150 * s), Color("7a5232"))
-	var greens := [Color("4f9a4a"), Color("5fae4f"), Color("6fc05c")]
+	draw_rect(Rect2(p.x - 9 * s, p.y - 150 * s, 5 * s, 150 * s), Color("94673f"))
+	var c0 := p + Vector2(0, -170 * s)
+	var offs: Array = []
 	for i in 6:
-		var o := Vector2(cos(i * 1.1) * 42.0, sin(i * 1.7) * 26.0 - 30.0) * s
-		Art.circle(self, p + Vector2(0, -170 * s) + o, 44.0 * s, greens[i % 3])
+		offs.append(Vector2(cos(i * 1.1) * 42.0, sin(i * 1.7) * 26.0 - 30.0) * s)
+	# kontur, gölgeli taban, ışıklı üst
+	for o in offs:
+		Art.circle(self, c0 + o, 47.0 * s, Color("2f5a2a"))
+	for o in offs:
+		Art.circle(self, c0 + o, 44.0 * s, Color("4f9a4a"))
+	for o in offs:
+		Art.circle(self, c0 + o + Vector2(-6, -8) * s, 32.0 * s, Color("62b052"))
+	for o in offs:
+		Art.circle(self, c0 + o + Vector2(-12, -16) * s, 14.0 * s, Color("86cc66"))
 
 
 func _simit_cart(p: Vector2) -> void:
@@ -553,31 +559,171 @@ func _market() -> void:
 			Art.poly(self, [Vector2(fx, 110), Vector2(fx + 22, 110), Vector2(fx + 11, 136)], [Color("e0453a"), Color("ffd166"), Color("3fb8a0"), Color.WHITE][i % 4])
 		x += 300.0
 	_fill(582, G, Color("bfae92"))
-	_fill(G, 760, Color("d9c9a8"))
-	for i in int((X1 - X0) / 7.0):
-		var p := Vector2(rng.randf_range(X0, X1), rng.randf_range(G + 6, 715))
-		Art.ellipse(self, p, rng.randf_range(10, 16), 5, Color(0, 0, 0, 0.07))
-	_fill(G, G + 3, Color(1, 1, 1, 0.4))
+	_cobbles(G, 760, Color("a89a86"))
 
 
 func _back_stall(p: Vector2, col: Color) -> void:
-	draw_rect(Rect2(p.x + 8, p.y - 180, 6, 180), Color("6b4430"))
-	draw_rect(Rect2(p.x + 196, p.y - 180, 6, 180), Color("6b4430"))
-	var aw := Rect2(p.x, p.y - 196, 210, 30)
-	draw_rect(aw, col)
+	var wood := Color("8a5a3b")
+	# direkler
+	for px in [p.x + 8.0, p.x + 196.0]:
+		draw_rect(Rect2(px - 2, p.y - 182, 10, 182), Art.INK)
+		draw_rect(Rect2(px, p.y - 180, 6, 180), Color("7a5232"))
+		draw_rect(Rect2(px, p.y - 180, 2, 180), Color("a8744c"))
+	# çizgili tente, alt kenarı fırfırlı
+	var aw := Rect2(p.x, p.y - 200, 210, 34)
+	draw_rect(aw.grow(2), Art.INK)
 	var sx := aw.position.x
-	while sx < aw.end.x - 10.0:
-		draw_rect(Rect2(sx, aw.position.y, 14, 30), Color(1, 1, 1, 0.85))
-		sx += 28.0
-	for i in 7:
-		Art.poly(self, [Vector2(p.x + i * 30, p.y - 166), Vector2(p.x + i * 30 + 30, p.y - 166), Vector2(p.x + i * 30 + 15, p.y - 152)], col)
-	draw_rect(Rect2(p.x + 14, p.y - 70, 182, 70), Color("8a5a3b"))
-	draw_rect(Rect2(p.x + 8, p.y - 76, 194, 10), Color("a8744c"))
+	var i := 0
+	while sx < aw.end.x:
+		draw_rect(Rect2(sx, aw.position.y, minf(15.0, aw.end.x - sx), aw.size.y), col if i % 2 == 0 else Color("f4efe6"))
+		sx += 15.0
+		i += 1
+	draw_rect(Rect2(aw.position.x, aw.position.y, aw.size.x, 4), Color(1, 1, 1, 0.25))
+	draw_rect(Rect2(aw.position.x, aw.end.y - 4, aw.size.x, 4), Color(0, 0, 0, 0.18))
+	for k in 14:
+		var fx := aw.position.x + k * 15.0
+		Art.poly(self, [Vector2(fx, aw.end.y), Vector2(fx + 15, aw.end.y), Vector2(fx + 11, aw.end.y + 8), Vector2(fx + 4, aw.end.y + 8)],
+			col.darkened(0.15) if k % 2 == 0 else Color("e2dccf"))
+	# tezgah: çuval bezi örtü ve tahta ön yüz
+	var tb := Rect2(p.x + 10, p.y - 78, 190, 14)
+	draw_rect(tb.grow(2), Art.INK)
+	draw_rect(tb, Color("c9b08a"))
+	draw_rect(Rect2(tb.position.x, tb.position.y, tb.size.x, 3), Color("e0caa0"))
+	var front := Rect2(p.x + 14, p.y - 64, 182, 64)
+	draw_rect(front.grow(2), Art.INK)
+	draw_rect(front, wood)
+	var py := front.position.y + 12.0
+	while py < front.end.y:
+		draw_rect(Rect2(front.position.x, py, front.size.x, 2), wood.darkened(0.3))
+		py += 14.0
+	for vx in [front.position.x + 60.0, front.position.x + 122.0]:
+		draw_rect(Rect2(vx, front.position.y, 2, front.size.y), wood.darkened(0.3))
+	# sandıklar içinde meyve
 	var fruit: Array = [Color("e0453a"), Color("f2a33a"), Color("f2d13a"), Color("5fae4f"), Color("8e5ea2")]
 	for j in 3:
 		var fc: Color = fruit[rng.randi() % fruit.size()]
-		for i in 4:
-			Art.circle(self, Vector2(p.x + 30 + j * 60 + (i % 2) * 14, p.y - 84 - (i / 2) * 10), 8, fc)
+		var bx := p.x + 22 + j * 60
+		draw_rect(Rect2(bx - 2, p.y - 96, 50, 20), Art.INK)
+		draw_rect(Rect2(bx, p.y - 94, 46, 16), Color("b07a4c"))
+		for k in 5:
+			var c := Vector2(bx + 6 + k * 9, p.y - 96 - (k % 2) * 4)
+			Art.circle(self, c, 6, fc.darkened(0.25))
+			Art.circle(self, c + Vector2(-1, -1), 5, fc)
+			draw_rect(Rect2(c.x - 3, c.y - 3, 2, 2), Color(1, 1, 1, 0.6))
+	# yerde sepet
+	if rng.randf() < 0.5:
+		var bp := Vector2(p.x + rng.randf_range(20, 170), p.y)
+		Art.poly(self, [bp + Vector2(-22, -30), bp + Vector2(22, -30), bp + Vector2(16, 0), bp + Vector2(-16, 0)], Art.INK)
+		Art.poly(self, [bp + Vector2(-20, -28), bp + Vector2(20, -28), bp + Vector2(15, -2), bp + Vector2(-15, -2)], Color("c48c5c"))
+		for k in 3:
+			draw_rect(Rect2(bp.x - 18 + k, bp.y - 22 + k * 8, 36 - k * 2, 2), Color("8a5a3b"))
+		var fc2: Color = fruit[rng.randi() % fruit.size()]
+		for k in 4:
+			Art.circle(self, bp + Vector2(-12 + k * 8, -32), 6, fc2)
+
+
+## Arnavut kaldırımı: sıra sıra taşlar, aralarında koyu derz, arada ot.
+func _cobbles(y0: float, y1: float, base: Color) -> void:
+	_fill(y0, y1, base.darkened(0.38))
+	draw_rect(Rect2(X0, y0, X1 - X0, 4), base.lightened(0.2))
+	var y := y0 + 4.0
+	var row := 0
+	while y < y1:
+		var h := 18.0 + row * 3.0
+		var x := X0 - float(row % 2) * 18.0
+		while x < X1:
+			var w := rng.randf_range(26.0, 46.0) + row * 2.0
+			var c := base.lightened(rng.randf_range(-0.12, 0.12))
+			if rng.randf() < 0.15:
+				c = c.lerp(Color("8aa0a8") if rng.randf() < 0.5 else Color("b89a7a"), 0.3)
+			var hh := h - rng.randf_range(2.0, 6.0)
+			var yy := y + rng.randf_range(0.0, 2.0)
+			# köşeleri kırpılmış taş: iki üst üste dikdörtgen
+			draw_rect(Rect2(x + 5, yy + 1, w - 10, hh - 2), c)
+			draw_rect(Rect2(x + 2, yy + 4, w - 4, hh - 8), c)
+			draw_rect(Rect2(x + 6, yy + 2, w - 14, 3), c.lightened(0.18))
+			draw_rect(Rect2(x + 5, yy + hh - 5, w - 10, 3), c.darkened(0.18))
+			x += w
+		y += h
+		row += 1
+	# ot tutamları
+	for k in int((X1 - X0) / 140.0):
+		var gp := Vector2(rng.randf_range(X0, X1), rng.randf_range(y0 + 10, y1 - 30))
+		for m in 3:
+			Art.poly(self, [gp + Vector2(m * 4 - 6, 0), gp + Vector2(m * 4 - 2, 0), gp + Vector2(m * 5 - 5, -8 - m % 2 * 4)], Color("6faa4a") if m != 1 else Color("8cc45c"))
+
+
+## Kaldırım karoları.
+func _pavers(y0: float, y1: float, base: Color) -> void:
+	_fill(y0, y1, base.darkened(0.22))
+	draw_rect(Rect2(X0, y0, X1 - X0, 6), base.lightened(0.18))
+	var y := y0 + 6.0
+	var row := 0
+	while y < y1:
+		var h := 22.0 + row * 4.0
+		var x := X0 - float(row % 2) * 30.0
+		while x < X1:
+			var c := base.lightened(rng.randf_range(-0.05, 0.06))
+			draw_rect(Rect2(x + 1, y + 1, 58, h - 2), c)
+			draw_rect(Rect2(x + 3, y + 2, 54, 2), c.lightened(0.12))
+			if rng.randf() < 0.06:
+				draw_line(Vector2(x + 14, y + 4), Vector2(x + 30, y + h - 6), c.darkened(0.25), 2.0)
+			x += 60.0
+		y += h
+		row += 1
+
+
+## Uzak bina: çerçeveli pencereler, denizlikler, saksılar, korniş ve dükkân katı.
+func _building(r: Rect2, col: Color, evening: bool) -> void:
+	draw_rect(r.grow(2), col.darkened(0.55))
+	draw_rect(r, col)
+	# tuğla dokusu
+	for k in int(r.size.x * r.size.y / 900.0):
+		var bp := Vector2(rng.randf_range(r.position.x + 4, r.end.x - 14), rng.randf_range(r.position.y + 14, r.end.y - 8))
+		draw_rect(Rect2(bp, Vector2(10, 4)), col.darkened(0.07))
+	# korniş
+	draw_rect(Rect2(r.position.x - 6, r.position.y - 4, r.size.x + 12, 12), col.darkened(0.55))
+	draw_rect(Rect2(r.position.x - 4, r.position.y - 2, r.size.x + 8, 8), col.darkened(0.12))
+	draw_rect(Rect2(r.position.x - 4, r.position.y - 2, r.size.x + 8, 2), col.lightened(0.2))
+	var cols := maxi(1, int((r.size.x - 16.0) / 34.0))
+	var gap := (r.size.x - cols * 22.0) / (cols + 1)
+	var flowers := rng.randf() < 0.45
+	var wy := r.position.y + 24.0
+	while wy < r.end.y - 70.0:
+		for c in cols:
+			var wx := r.position.x + gap + c * (22.0 + gap)
+			var lit := evening and rng.randf() < 0.5
+			draw_rect(Rect2(wx - 2, wy - 2, 26, 32), col.darkened(0.45))
+			draw_rect(Rect2(wx, wy, 22, 28), Color("f4efe6"))
+			var glass := Color("ffe08a") if lit else (Color("6f9bc8") if not evening else Color("3a3f66"))
+			draw_rect(Rect2(wx + 3, wy + 3, 16, 22), glass)
+			draw_rect(Rect2(wx + 10, wy + 3, 2, 22), Color("f4efe6"))
+			if not lit:
+				draw_rect(Rect2(wx + 4, wy + 4, 2, 8), Color(1, 1, 1, 0.55))
+			draw_rect(Rect2(wx - 3, wy + 28, 28, 4), col.darkened(0.35))
+			if flowers and rng.randf() < 0.6:
+				draw_rect(Rect2(wx - 1, wy + 22, 24, 6), Color("a0522d"))
+				for f in 4:
+					draw_rect(Rect2(wx + f * 6, wy + 18, 4, 4), [Color("e0453a"), Color("5fae4f"), Color("f38bb3"), Color("5fae4f")][f])
+		wy += 44.0
+	# zemin kat: dükkân ya da kapı
+	if rng.randf() < 0.55 and not evening:
+		var aw := Rect2(r.position.x + 8, r.end.y - 52, r.size.x - 16, 14)
+		draw_rect(aw.grow(1), col.darkened(0.55))
+		var sx := aw.position.x
+		var i := 0
+		while sx < aw.end.x:
+			draw_rect(Rect2(sx, aw.position.y, minf(10.0, aw.end.x - sx), aw.size.y), Color("e0564a") if i % 2 == 0 else Color.WHITE)
+			sx += 10.0
+			i += 1
+		draw_rect(Rect2(r.position.x + 12, r.end.y - 36, r.size.x - 24, 36), Color("6f9bc8"))
+		draw_rect(Rect2(r.position.x + 12, r.end.y - 36, r.size.x - 24, 3), Color(1, 1, 1, 0.4))
+	else:
+		var dx := r.get_center().x - 14.0
+		draw_rect(Rect2(dx - 2, r.end.y - 46, 32, 46), col.darkened(0.55))
+		draw_rect(Rect2(dx, r.end.y - 44, 28, 44), Color("7a5232"))
+		draw_rect(Rect2(dx + 3, r.end.y - 40, 10, 16), Color("6f9bc8"))
+		draw_rect(Rect2(dx + 15, r.end.y - 40, 10, 16), Color("6f9bc8"))
 
 
 # ------------------------------------------------------------ metro
@@ -748,23 +894,7 @@ func _draw_far() -> void:
 				var col: Color = [Color("f4b6a0"), Color("a8d0e6"), Color("f6e3a1"), Color("c7b8e0"), Color("b5dcb3")][rng.randi() % 5]
 				if evening:
 					col = col.darkened(0.45).lerp(Color("5b4a8a"), 0.35)
-				draw_rect(Rect2(x, 470 - h, w, h), col)
-				draw_rect(Rect2(x, 470 - h, w, 8), col.darkened(0.15))
-				var wy := 470 - h + 24
-				while wy < 430:
-					var wx := x + 14
-					while wx < x + w - 24:
-						var lit := evening and rng.randf() < 0.5
-						draw_rect(Rect2(wx, wy, 18, 24), Color("ffe08a") if lit else Color(1, 1, 1, 0.55 if not evening else 0.15))
-						wx += 32
-					wy += 44
-				if rng.randf() < 0.4 and not evening:
-					var aw := Rect2(x + 10, 430, w - 20, 16)
-					draw_rect(aw, Color("e0564a"))
-					var sx := aw.position.x
-					while sx < aw.end.x - 10:
-						draw_rect(Rect2(sx, 430, 10, 16), Color.WHITE)
-						sx += 20
+				_building(Rect2(x, 470 - h, w, h), col, evening)
 				x += w + rng.randf_range(4, 30)
 		"park":
 			Art.ellipse(self, Vector2(300, 470), 520, 120, Color("a9dc8f"))
