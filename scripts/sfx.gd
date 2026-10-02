@@ -1,7 +1,9 @@
 extends Node
-## Tüm sesler kodla üretilir (dosya yok). Müzik ayrı bir thread'de hazırlanır.
+## Tüm sesler kodla üretilir (dosya yok). Müzik ayrı bir thread'de hazırlanır ve
+## ilk üretimden sonra user://muzik klasöründe saklanır, sonraki açılışlar anında başlar.
 
-const RATE := 22050
+const RATE := 32000
+const MUSIC_VERSION := 3
 
 var sounds := {}
 var pool: Array[AudioStreamPlayer] = []
@@ -9,7 +11,8 @@ var music_player: AudioStreamPlayer
 var tracks := {}
 var want_track := ""
 var thread: Thread
-var music_db := -15.0
+var music_db := -13.0
+var ducked := false
 
 
 func _ready() -> void:
@@ -18,6 +21,7 @@ func _ready() -> void:
 		if AudioServer.get_bus_index(bus_name) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
+	_setup_effects()
 	# Game ayarları Sfx'ten önce yüklendi; ses seviyelerini şimdi uygula.
 	Game.set_setting("music", Game.settings["music"])
 	Game.set_setting("sfx", Game.settings["sfx"])
@@ -33,6 +37,36 @@ func _ready() -> void:
 	_build_sfx()
 	thread = Thread.new()
 	thread.start(_build_music)
+
+
+## Stüdyo hissi: müzikte oda yankısı, koro ve sıkıştırma; efektlerde hafif yankı; ana çıkışta limitleyici.
+func _setup_effects() -> void:
+	var mb := AudioServer.get_bus_index("Music")
+	var sb := AudioServer.get_bus_index("SFX")
+	if AudioServer.get_bus_effect_count(mb) > 0:
+		return
+	var rv := AudioEffectReverb.new()
+	rv.room_size = 0.55
+	rv.damping = 0.6
+	rv.wet = 0.16
+	rv.dry = 1.0
+	rv.spread = 0.8
+	AudioServer.add_bus_effect(mb, rv)
+	var ch := AudioEffectChorus.new()
+	ch.voice_count = 2
+	ch.wet = 0.25
+	AudioServer.add_bus_effect(mb, ch)
+	var cp := AudioEffectCompressor.new()
+	cp.threshold = -14.0
+	cp.ratio = 3.0
+	AudioServer.add_bus_effect(mb, cp)
+	var rs := AudioEffectReverb.new()
+	rs.room_size = 0.3
+	rs.wet = 0.1
+	rs.damping = 0.7
+	AudioServer.add_bus_effect(sb, rs)
+	var lim := AudioEffectHardLimiter.new()
+	AudioServer.add_bus_effect(0, lim)
 
 
 func _exit_tree() -> void:
@@ -64,6 +98,7 @@ func music(track: String) -> void:
 
 
 func duck(on: bool) -> void:
+	ducked = on
 	var tw := create_tween()
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(music_player, "volume_db", -34.0 if on else music_db, 0.4)
@@ -80,28 +115,44 @@ func _music_done() -> void:
 		thread.wait_to_finish()
 
 
+## Parça değişiminde kısa geçiş (crossfade benzeri: sön, değiştir, yüksel).
 func _play_track(track: String) -> void:
-	if music_player.stream != tracks[track] or not music_player.playing:
+	if music_player.stream == tracks[track] and music_player.playing:
+		return
+	var target := -34.0 if ducked else music_db
+	if not music_player.playing:
 		music_player.stream = tracks[track]
+		music_player.volume_db = -30.0
 		music_player.play()
+		create_tween().tween_property(music_player, "volume_db", target, 0.6)
+		return
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(music_player, "volume_db", -40.0, 0.25)
+	tw.tween_callback(func():
+		music_player.stream = tracks[track]
+		music_player.play())
+	tw.tween_property(music_player, "volume_db", target, 0.5)
 
 
 # ------------------------------------------------------------ sentez yardımcıları
 
 func _osc(wave: String, ph: float) -> float:
 	var x := ph - floorf(ph)
+	var a := ph * TAU
 	match wave:
 		"square":
-			return 1.0 if x < 0.5 else -1.0
+			# yumuşatılmış kare: tanh doygunluğu
+			return tanh(sin(a) * 2.6) * 0.82
 		"pulse":
-			return 1.0 if x < 0.25 else -1.0
+			return (sin(a) + 0.45 * sin(a * 2.0) + 0.2 * sin(a * 3.0)) * 0.6
 		"saw":
-			return x * 2.0 - 1.0
+			return (sin(a) + sin(a * 2.0) * 0.5 + sin(a * 3.0) * 0.33 + sin(a * 4.0) * 0.25) * 0.55
 		"tri":
 			return 1.0 - 4.0 * absf(x - 0.5)
 		"noise":
 			return randf() * 2.0 - 1.0
-	return sin(ph * TAU)
+	return sin(a)
 
 
 func tone(f0: float, f1: float, dur: float, wave: String = "square", vol: float = 0.3, vib: float = 0.0, curve: float = 1.0) -> PackedFloat32Array:
@@ -235,7 +286,7 @@ func _build_sfx() -> void:
 	s["hiss"] = noise(0.5, 0.22, 0.95, 0.8)
 	s["chomp"] = join([noise(0.06, 0.6, 0.5), silence(0.03), tone(200, 80, 0.12, "square", 0.35)])
 	s["clank"] = mix(mix(tone(900, 880, 0.4, "square", 0.1), tone(1340, 1330, 0.35, "square", 0.08)), noise(0.05, 0.3, 0.8))
-	s["ding"] = mix(tone(1318, 1318, 0.8, "sine", 0.28), tone(1046, 1046, 0.9, "sine", 0.24), 0.2)
+	s["ding"] = mix(_bell(1046.5, 0.5, 0.22), _bell(1568.0, 0.6, 0.18), 0.15)
 	s["vroom"] = tone(90, 230, 0.9, "saw", 0.2, 0.02, 0.7)
 	s["thump"] = join([tone(90, 50, 0.13, "sine", 0.6), silence(0.07), tone(90, 50, 0.13, "sine", 0.6), silence(0.07), tone(90, 50, 0.13, "sine", 0.6)])
 	s["poof"] = noise(0.3, 0.4, 0.3, 2.0)
@@ -243,9 +294,9 @@ func _build_sfx() -> void:
 	var fs := [880.0, 1108.0, 1318.0, 1760.0]
 	for i in fs.size():
 		ch = mix(ch, tone(fs[i], fs[i], 0.35 if i == 3 else 0.18, "sine", 0.22), i * 0.08)
-	s["chime"] = ch
-	s["pickup"] = join([tone(660, 660, 0.07, "square", 0.16), tone(990, 990, 0.14, "square", 0.16)])
-	s["select"] = tone(880, 880, 0.05, "square", 0.12)
+	s["chime"] = mix(mix(_bell(1318.5, 0.3, 0.16), _bell(1760.0, 0.3, 0.13), 0.09), _bell(2637.0, 0.4, 0.08), 0.18)
+	s["pickup"] = mix(_bell(1318.5, 0.12, 0.16), _bell(1975.5, 0.25, 0.14), 0.07)
+	s["select"] = mix(tone(1500, 1100, 0.045, "sine", 0.18), noise(0.012, 0.15, 0.9, 3.0))
 	s["sad"] = join([tone(233, 229, 0.38, "saw", 0.22), tone(220, 216, 0.38, "saw", 0.22), tone(208, 204, 0.38, "saw", 0.22), tone(196, 188, 1.2, "saw", 0.22, 0.035, 1.0)])
 	s["scratch"] = mix(noise(0.25, 0.4, 0.7, 1.0), tone(1200, 300, 0.25, "saw", 0.13))
 	s["pop"] = tone(700, 200, 0.08, "sine", 0.35)
@@ -259,37 +310,206 @@ func _build_sfx() -> void:
 
 # ------------------------------------------------------------ müzik
 
+# ------------------------------------------------------------ çalgılar
+
+## Elektrikli piyano (FM): parlak atak, yumuşak sönüm.
+func _epiano(f: float, dur: float, vol: float) -> PackedFloat32Array:
+	var n := int((dur + 0.35) * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var env := minf(1.0, t / 0.004) * exp(-t * 2.2) * (1.0 if t < dur else exp(-(t - dur) * 14.0))
+		var idx := 1.8 * exp(-t * 6.0)
+		var m := sin(TAU * f * t + idx * sin(TAU * f * t))
+		out[i] = (m + 0.25 * sin(TAU * f * 2.0 * t) * exp(-t * 4.0)) * vol * env
+	return out
+
+
+## Telli çalgı (Karplus-Strong): gitar/saz benzeri.
+func _pluck(f: float, dur: float, vol: float) -> PackedFloat32Array:
+	var n := int((dur + 0.4) * RATE)
+	var period := maxi(2, int(RATE / f))
+	var line := PackedFloat32Array()
+	line.resize(period)
+	for i in period:
+		line[i] = randf() * 2.0 - 1.0
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var idx := 0
+	var prev := 0.0
+	for i in n:
+		var cur := line[idx]
+		var nx := 0.5 * (cur + prev) * 0.996
+		prev = cur
+		line[idx] = nx
+		idx = (idx + 1) % period
+		var t := float(i) / RATE
+		var rel := 1.0 if t < dur else exp(-(t - dur) * 10.0)
+		out[i] = cur * vol * rel
+	return out
+
+
+## Zil / çan (FM, uyumsuz oran).
+func _bell(f: float, dur: float, vol: float) -> PackedFloat32Array:
+	var n := int((dur + 0.8) * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var env := minf(1.0, t / 0.002) * exp(-t * 2.8)
+		out[i] = sin(TAU * f * t + 2.2 * exp(-t * 3.0) * sin(TAU * f * 3.5 * t)) * vol * env
+	return out
+
+
+## Flüt: sinüs, vibrato ve nefes gürültüsü.
+func _flute(f: float, dur: float, vol: float) -> PackedFloat32Array:
+	var n := int((dur + 0.12) * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var ph := 0.0
+	var nz := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var env := minf(1.0, t / 0.06) * (1.0 if t < dur else exp(-(t - dur) * 25.0))
+		ph += f * (1.0 + sin(t * TAU * 5.0) * 0.006 * minf(1.0, t * 3.0)) / RATE
+		nz += (randf() * 2.0 - 1.0 - nz) * 0.2
+		out[i] = (sin(ph * TAU) + 0.18 * sin(ph * TAU * 2.0) + nz * 0.12) * vol * env
+	return out
+
+
+## Yumuşak ped: iki hafif kaydırılmış dalga, yavaş atak.
+func _pad(f: float, dur: float, vol: float) -> PackedFloat32Array:
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var p1 := 0.0
+	var p2 := 0.0
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var env := minf(1.0, t / 0.25) * minf(1.0, (dur - t) / 0.3)
+		p1 += f * 1.003 / RATE
+		p2 += f * 0.997 / RATE
+		var x := (_osc("saw", p1) + _osc("saw", p2)) * 0.5
+		lp += (x - lp) * 0.08
+		out[i] = lp * vol * env
+	return out
+
+
+func _bass_note(f: float, dur: float, vol: float) -> PackedFloat32Array:
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var env := minf(1.0, t / 0.008) * exp(-t * 1.6) * minf(1.0, (dur - t) / 0.03)
+		var x := sin(TAU * f * t) + 0.35 * sin(TAU * f * 2.0 * t) + 0.5 * sin(TAU * f * 0.5 * t)
+		out[i] = tanh(x * 1.3) * vol * env
+	return out
+
+
+func _kick() -> PackedFloat32Array:
+	var n := int(0.3 * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		ph += (45.0 + 110.0 * exp(-t * 28.0)) / RATE
+		out[i] = (sin(ph * TAU) * exp(-t * 9.0) + (randf() - 0.5) * exp(-t * 300.0) * 0.6) * 0.55
+	return out
+
+
+func _snare() -> PackedFloat32Array:
+	var n := int(0.22 * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var w := randf() * 2.0 - 1.0
+		lp += (w - lp) * 0.35
+		out[i] = ((w - lp) * 0.7 * exp(-t * 16.0) + sin(TAU * 190.0 * t) * 0.4 * exp(-t * 25.0)) * 0.32
+	return out
+
+
+func _hat(open: bool) -> PackedFloat32Array:
+	var n := int((0.18 if open else 0.05) * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var w := randf() * 2.0 - 1.0
+		lp += (w - lp) * 0.6
+		out[i] = (w - lp) * exp(-t * (14.0 if open else 70.0)) * 0.12
+	return out
+
+
+func _inst(kind: String, f: float, dur: float, vol: float) -> PackedFloat32Array:
+	match kind:
+		"epiano":
+			return _epiano(f, dur, vol)
+		"pluck":
+			return _pluck(f, dur, vol * 1.3)
+		"bell":
+			return _bell(f, dur, vol)
+		"flute":
+			return _flute(f, dur, vol)
+	return note(f, dur, kind, vol)
+
+
+## Melodi iki kez çalınır: ikinci turda arpej ve daha dolu davul eklenir.
 func _render_song(mel: Array, bass: Array, bpm: float, lead: String, lead_vol: float, drums: bool) -> AudioStreamWAV:
 	var step := 60.0 / bpm / 2.0
 	var steps := mel.size()
-	var n := int(steps * step * RATE)
+	var total := steps * 2
+	var n := int(total * step * RATE) + 1
 	var buf := PackedFloat32Array()
 	buf.resize(n)
 	buf.fill(0.0)
-	for i in steps:
-		var sv: int = mel[i]
-		if sv <= -90:
-			continue
-		var len_steps := 1
-		while i + len_steps < steps and int(mel[i + len_steps]) == -98:
-			len_steps += 1
-		var f := 523.25 * pow(2.0, sv / 12.0)
-		add_into(buf, int(i * step * RATE), note(f, step * len_steps * 0.95, lead, lead_vol))
-		add_into(buf, int(i * step * RATE), note(f * 2.0, step * len_steps * 0.6, "sine", lead_vol * 0.25))
-	for i in bass.size():
-		var bf: float = bass[i]
-		add_into(buf, int(i * 2 * step * RATE), note(bf, step * 1.85, "tri", 0.24))
-	if drums:
-		var kick := tone(120, 40, 0.13, "sine", 0.5)
-		var hat := noise(0.03, 0.1, 0.9, 2.0)
-		var snare := noise(0.12, 0.22, 0.6, 2.0)
+	var bars := steps / 8
+	for pass_i in 2:
+		var off := pass_i * steps
 		for i in steps:
-			var at := int(i * step * RATE)
-			if i % 4 == 0:
-				add_into(buf, at, kick)
-			elif i % 4 == 2:
-				add_into(buf, at, snare)
-			add_into(buf, at, hat)
+			var sv: int = mel[i]
+			if sv <= -90:
+				continue
+			var len_steps := 1
+			while i + len_steps < steps and int(mel[i + len_steps]) == -98:
+				len_steps += 1
+			var f := 523.25 * pow(2.0, sv / 12.0)
+			add_into(buf, int((off + i) * step * RATE), _inst(lead, f, step * len_steps * 0.92, lead_vol * 1.8))
+		for b in bars:
+			var root: float = bass[b * 4] if b * 4 < bass.size() else 130.81
+			var at := int((off + b * 8) * step * RATE)
+			# ped: kök, beşli, oktav (üçlü yok: her tona uyar)
+			var pd := step * 8.0
+			for fr in [root * 2.0, root * 3.0, root * 4.0]:
+				add_into(buf, at, _pad(fr, pd, 0.035))
+			if pass_i == 1:
+				var arp := [root * 4.0, root * 6.0, root * 8.0, root * 6.0]
+				for k in 8:
+					add_into(buf, int((off + b * 8 + k) * step * RATE), _bell(arp[k % 4], step * 0.6, 0.05))
+		for i in bass.size():
+			var bf: float = bass[i]
+			add_into(buf, int((off + i * 2) * step * RATE), _bass_note(bf, step * 1.9, 0.26))
+		if drums:
+			var kick := _kick()
+			var snare := _snare()
+			var hat := _hat(false)
+			var ohat := _hat(true)
+			for i in steps:
+				var at2 := int((off + i) * step * RATE)
+				if i % 4 == 0 or (pass_i == 1 and i % 8 == 7):
+					add_into(buf, at2, kick)
+				if i % 4 == 2:
+					add_into(buf, at2, snare)
+				add_into(buf, at2, ohat if i % 4 == 3 and pass_i == 1 else hat)
+	# yumuşak doygunluk + düzey
+	for i in buf.size():
+		buf[i] = tanh(buf[i] * 1.1) * 0.9
 	return wav(buf, true)
 
 
@@ -409,7 +629,16 @@ func _build_music() -> void:
 			12, -98, 11, 12, 14, -98, -98, -99,
 		], _bass([C, A, F_ * 0.5, G]), 138.0, "square", 0.08, true],
 	]
+	var inst := {"main": "pluck", "love": "epiano", "ev": "epiano", "magaza": "epiano", "pazar": "pluck", "park": "flute",
+		"kuyumcu": "bell", "metro": "pluck", "cicekci": "flute", "kopru": "epiano", "son": "pluck"}
+	DirAccess.make_dir_recursive_absolute("user://muzik")
 	for song in songs:
-		var stream := _render_song(song[1], song[2], song[3], song[4], song[5], song[6])
+		var path := "user://muzik/%s_v%d.res" % [song[0], MUSIC_VERSION]
+		var stream: AudioStreamWAV = null
+		if FileAccess.file_exists(path):
+			stream = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as AudioStreamWAV
+		if stream == null:
+			stream = _render_song(song[1], song[2], song[3], inst.get(song[0], song[4]), song[5], song[6])
+			ResourceSaver.save(stream, path)
 		call_deferred("_track_ready", song[0], stream)
 	call_deferred("_music_done")

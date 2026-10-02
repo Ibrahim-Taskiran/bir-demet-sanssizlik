@@ -31,6 +31,14 @@ func _draw() -> void:
 	rng.seed = hash(theme_id + mode)
 	if mode == "far":
 		_draw_far()
+		# hava perspektifi: uzak katman gökyüzü rengine karışır
+		var haze := Color(0.86, 0.94, 1.0, 0.38)
+		if theme_id == "son":
+			haze = Color(0.96, 0.62, 0.55, 0.32)
+		elif theme_id == "kopru":
+			haze = Color(1.0, 0.86, 0.7, 0.32)
+		draw_polygon(PackedVector2Array([Vector2(X0, -200), Vector2(X1, -200), Vector2(X1, G), Vector2(X0, G)]),
+			PackedColorArray([Color(haze, haze.a * 1.3), Color(haze, haze.a * 1.3), Color(haze, haze.a * 0.6), Color(haze, haze.a * 0.6)]))
 		return
 	match theme_id:
 		"yatak":

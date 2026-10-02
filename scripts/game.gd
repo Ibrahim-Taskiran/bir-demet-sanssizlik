@@ -555,15 +555,12 @@ func rumble(weak: float, strong: float, dur: float) -> void:
 		Input.start_joy_vibration(d, clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), dur)
 
 
+## Açık lisanslı (OFL) yazı tipleri: Baloo 2 başlıklar, Nunito metin. Simgeler için sistem yedeği.
 func _setup_fonts() -> void:
-	var t := SystemFont.new()
-	t.font_names = PackedStringArray(["Segoe UI Black", "Arial Black", "Segoe UI"])
-	t.font_weight = 900
-	font_title = t
-	var b := SystemFont.new()
-	b.font_names = PackedStringArray(["Segoe UI Semibold", "Segoe UI", "Arial"])
-	b.font_weight = 600
-	font_body = b
+	var sys := SystemFont.new()
+	sys.font_names = PackedStringArray(["Segoe UI Symbol", "Segoe UI", "Arial"])
+	font_title = _variable_font("res://assets/fonts/Baloo2.ttf", 800, sys)
+	font_body = _variable_font("res://assets/fonts/Nunito.ttf", 700, sys)
 
 	ui_theme = Theme.new()
 	ui_theme.default_font = font_body
@@ -577,12 +574,28 @@ func _setup_fonts() -> void:
 		ui_theme.set_color(c, "Button", Color("2b2233"))
 
 
+func _variable_font(path: String, weight: int, fallback: Font) -> Font:
+	var base: FontFile = load(path)
+	if base == null:
+		return fallback
+	base.fallbacks = [fallback]
+	var v := FontVariation.new()
+	v.base_font = base
+	v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+	return v
+
+
 func _box(bg: Color, border: Color = Color("2b2233"), bw: int = 3) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
 	s.border_color = border
 	s.set_border_width_all(bw)
-	s.set_corner_radius_all(16)
+	s.set_corner_radius_all(18)
+	s.anti_aliasing = true
+	if bg.a > 0.0:
+		s.shadow_color = Color(0, 0, 0, 0.22)
+		s.shadow_size = 6
+		s.shadow_offset = Vector2(0, 4)
 	s.content_margin_left = 26
 	s.content_margin_right = 26
 	s.content_margin_top = 10

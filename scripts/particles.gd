@@ -130,8 +130,10 @@ func _draw() -> void:
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			"streak":
 				var v: Vector2 = p["v"]
+				draw_line(pos, pos - v * 0.05, Color(col, col.a * 0.3), s * 3.0, true)
 				draw_line(pos, pos - v * 0.035, col, s, true)
 			"star":
+				Art.circle(self, pos, s * 1.8, Color(col, col.a * 0.18))
 				draw_set_transform(pos, p["rot"], Vector2.ONE)
 				var pts: Array = []
 				for i in 10:

@@ -13,6 +13,8 @@ const SUIT_COL := {"lacivert": Color("2c3550"), "bordo": Color("7a2238"), "beyaz
 ## Kontur geçişi: 0'dan büyükse şekiller bu kadar büyütülüp mürekkep rengiyle çizilir.
 static var ol := 0.0
 static var ol_col := INK
+## Dolgulara hacim veren dikey ışık degradesi (üst açık, alt koyu).
+static var shade := true
 
 
 ## Dikey degrade dolgulu yuvarlak dikdörtgen (üst açık, alt koyu).
@@ -57,7 +59,22 @@ static func fill(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 		return
 	if Geometry2D.triangulate_polygon(clean).is_empty():
 		return
-	ci.draw_colored_polygon(clean, col)
+	if not shade or ol > 0.0 or col.a < 0.05:
+		ci.draw_colored_polygon(clean, col)
+		return
+	var y0 := INF
+	var y1 := -INF
+	for q in clean:
+		y0 = minf(y0, q.y)
+		y1 = maxf(y1, q.y)
+	var hgt := maxf(y1 - y0, 1.0)
+	var top := Color(col.lightened(0.1), col.a)
+	var bot := Color(col.darkened(0.13), col.a)
+	var cols := PackedColorArray()
+	cols.resize(clean.size())
+	for i in clean.size():
+		cols[i] = top.lerp(bot, (clean[i].y - y0) / hgt)
+	ci.draw_polygon(clean, cols)
 
 
 static func circle(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
@@ -65,6 +82,10 @@ static func circle(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
 		r += ol
 		col = Color(ol_col, ol_col.a * col.a)
 	ci.draw_circle(c, r, col, true, -1.0, true)
+	if shade and ol <= 0.0 and r >= 7.0 and col.a > 0.5:
+		# hacim: alt yarıya gölge hilali, üstte küçük parlama
+		ci.draw_circle(c + Vector2(0, r * 0.28), r * 0.7, Color(0, 0, 0, 0.07 * col.a), true, -1.0, true)
+		ci.draw_circle(c + Vector2(-r * 0.32, -r * 0.38), r * 0.26, Color(1, 1, 1, 0.16 * col.a), true, -1.0, true)
 
 
 static func ring(ci: CanvasItem, c: Vector2, r: float, col: Color, w: float = 2.0) -> void:
@@ -351,6 +372,8 @@ static func _person(ci: CanvasItem, o: Dictionary) -> void:
 		"short":
 			arc_cap(ci, hc + Vector2(-f * 1.0, -1), 19.5, PI - 0.75, TAU + 0.12, f, hair, [Vector2(5, -7)])
 			circle(ci, hc + Vector2(f * 4.0, -17), 5.0, hair)
+			if ol <= 0.0:
+				ci.draw_arc(hc + Vector2(-f * 3.0, -4), 13.0, PI * 1.15, PI * 1.45, 6, Color(1, 1, 1, 0.22), 2.5, true)
 		"long":
 			arc_cap(ci, hc + Vector2(0, -1), 20.0, PI - 0.9, TAU + 0.25, f, hair, [Vector2(9, -4), Vector2(2, -9)])
 			circle(ci, hc + Vector2(-f * 10.0, -15), 5.0, Color("ff7aa8"))
@@ -370,8 +393,23 @@ static func _person(ci: CanvasItem, o: Dictionary) -> void:
 	elif o.get("happy", false) or o.get("sleep", false):
 		ci.draw_arc(eye + Vector2(0, 2), 3.2, PI + 0.3, TAU - 0.3, 8, INK, 2.2, true)
 	else:
-		circle(ci, eye, 2.7, INK)
-		circle(ci, eye + Vector2(0.8 * f, -0.9), 0.9, Color.WHITE)
+		var shd := shade
+		shade = false
+		ellipse(ci, eye + Vector2(-0.4 * f, -0.4), 3.9, 4.6, Color.WHITE * tint, 12)
+		circle(ci, eye + Vector2(0.7 * f, 0.2), 2.6, INK)
+		circle(ci, eye + Vector2(1.4 * f, -1.0), 0.9, Color.WHITE)
+		shade = shd
+	# kaşlar ifadeyi taşır
+	if not dead and ol <= 0.0:
+		var by := -6.5
+		var tilt := 0.0
+		if o.get("shock", false):
+			by = -8.5
+		elif o.get("sad", false):
+			tilt = -1.6
+		elif pose == "kneel" or o.get("angry", false):
+			tilt = 1.4
+		ci.draw_line(eye + Vector2(-3.5 * f, by + tilt), eye + Vector2(3.0 * f, by - tilt), hair.darkened(0.2), 2.0, true)
 	circle(ci, hc + Vector2(f * 16.5, 3), 3.4, skin.darkened(0.12))
 	ellipse(ci, hc + Vector2(f * 6.0, 9), 4.2, 2.6, Color(1, 0.42, 0.42, 0.35))
 	if dead or o.get("shock", false):

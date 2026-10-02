@@ -39,7 +39,12 @@ func _draw() -> void:
 		mid = Color("f07a6a")
 	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1280, 0), Vector2(1280, 300), Vector2(0, 300)]), PackedColorArray([top, top, mid, mid]))
 	draw_polygon(PackedVector2Array([Vector2(0, 300), Vector2(1280, 300), Vector2(1280, 720), Vector2(0, 720)]), PackedColorArray([mid, mid, bot, bot]))
-	Art.circle(self, sun, 70, Color(sun_col, 0.25))
+	# güneş: yumuşak hale ve dönen ışınlar
+	for i in 4:
+		Art.circle(self, sun, 160.0 - i * 26.0, Color(sun_col, 0.05 + i * 0.03))
+	for i in 12:
+		var a := tt * 0.05 + i * TAU / 12.0
+		Art.poly(self, [sun + Vector2(cos(a - 0.06), sin(a - 0.06)) * 70.0, sun + Vector2(cos(a + 0.06), sin(a + 0.06)) * 70.0, sun + Vector2(cos(a), sin(a)) * 210.0], Color(sun_col, 0.07))
 	Art.circle(self, sun, 48, sun_col)
 	for i in 5:
 		var x := fmod(i * 330.0 + tt * (8.0 + i * 3.0), 1600.0) - 160.0
