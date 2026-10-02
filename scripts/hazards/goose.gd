@@ -17,6 +17,7 @@ func _process(delta: float) -> void:
 	t += delta
 	stt += delta
 	var p := px()
+	var gx0 := gx
 	match st:
 		0:
 			if p > -290.0:
@@ -43,6 +44,13 @@ func _process(delta: float) -> void:
 		3:
 			vx = move_toward(vx, 0.0, 500.0 * delta)
 			gx += vx * delta
+	if blocked(Rect2(gx - 26, -52, 52, 48)):
+		# kaz eşyaların üstüne çıkamaz, pano altına sığar
+		gx = gx0
+		vx = 0.0
+		if st == 1:
+			st = 2
+			stt = 0.0
 	if (st == 1 or st == 2) and not hitdone and player.alive and stomp_check(Rect2(gx - 26, -52, 52, 52)):
 		hitdone = true
 		st = 3

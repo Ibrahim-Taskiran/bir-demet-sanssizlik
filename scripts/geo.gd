@@ -44,6 +44,35 @@ const SKINS := {
 	"son": {"block": "car", "plat": "scaffold", "bounce": "awning", "low": "scaffold_low"},
 }
 
+# tırmanılan eşyalar: rol -> çizim
+const PROPS := {
+	"yatak": {"low": "koli", "mid": "komodin", "tall": "kitaplik", "pole": "lambader"},
+	"apartman": {"low": "koli", "mid": "komodin", "tall": "kitaplik", "pole": "lambader"},
+	"sokak": {"low": "cop", "mid": "elektrik", "tall": "bufe", "pole": "trafik"},
+	"magaza": {"low": "koli", "mid": "raf", "tall": "raf", "pole": "lambader"},
+	"pazar": {"low": "crate", "mid": "crate", "tall": "crate", "pole": "fener"},
+	"park": {"low": "cop", "mid": "elektrik", "tall": "bufe", "pole": "fener"},
+	"kuyumcu": {"low": "koli", "mid": "case", "tall": "case", "pole": "lambader"},
+	"metro": {"low": "cop", "mid": "otomat", "tall": "otomat", "pole": "tabela"},
+	"cicekci": {"low": "planter", "mid": "raf", "tall": "raf", "pole": "lambader"},
+	"kopru": {"low": "cop", "mid": "elektrik", "tall": "bufe", "pole": "fener"},
+	"son": {"low": "cop", "mid": "car", "tall": "bufe", "pole": "trafik"},
+}
+# alçak geçitler artık asılı pano: yazı, alt yazı, zemin rengi
+const BOARDS := {
+	"yatak": ["GÜNAYDIN!", "bugün o gün", "8fb8e8"],
+	"apartman": ["APARTMAN DUYURU", "asansör yine bozuk", "e0b44a"],
+	"sokak": ["BİR DEMET KOLA", "buz gibi mutluluk", "e0453a"],
+	"magaza": ["%70 İNDİRİM", "takım elbise reyonu", "c0392b"],
+	"pazar": ["TAZE MEYVE", "kilosu bir gülümseme", "3fae5f"],
+	"park": ["PİKNİK GÜNÜ", "çimlere basmayın", "5fae7e"],
+	"kuyumcu": ["24 AYAR AŞK", "yüzükte kampanya", "4a3b5c"],
+	"metro": ["PERON 2 >", "kapılara yaslanmayın", "2f5fae"],
+	"cicekci": ["ÇİÇEK DÜNYASI", "gül, papatya, lale", "e86fa4"],
+	"kopru": ["BOĞAZ TURU", "her saat başı", "2f7fae"],
+	"son": ["SEVGİLİLER GÜNÜ", "geç kalma!", "e2445c"],
+}
+
 
 func setup(s: Stage) -> void:
 	stage = s
@@ -95,16 +124,28 @@ func flower(p: Vector2) -> void:
 	flowers.append({"p": p, "taken": false})
 
 
+## Zeminde duran tema eşyası (çöp kovası, dolap, raf...). role: low | mid | tall
+func prop(x: float, w: float, h: float, role: String) -> Dictionary:
+	return solid(x, G - h, w, h, PROPS.get(theme_id, PROPS["sokak"])[role])
+
+
+## Direk ve tepesindeki başlık (trafik lambası, sokak lambası, lambader): üstüne basılır.
+func pole(x: float, w: float, top: float, head_h: float) -> void:
+	var k: String = PROPS.get(theme_id, PROPS["sokak"])["pole"]
+	solid(x, top, w, head_h, "head:" + k)
+	solid(x + w * 0.5 - 8.0, top + head_h, 16, G - top - head_h, "pole:" + k)
+
+
 # ------------------------------------------------------------ odalar
 
 ## Odayı x0'dan başlayarak kurar, genişliğini döndürür. with_clover: zor bir yere yonca koy.
 func room(kind: String, x0: float, with_clover: bool) -> float:
 	match kind:
 		"steps":
-			# basamaklar ve yüksek bir raf
-			solid(x0 + 40, G - 50, 120, 50)
-			solid(x0 + 160, G - 100, 120, 100)
-			solid(x0 + 280, G - 150, 110, 150)
+			# sırayla yükselen eşyalar ve yüksek bir raf
+			prop(x0 + 40, 100, 60, "low")
+			prop(x0 + 170, 110, 120, "mid")
+			prop(x0 + 300, 100, 180, "tall")
 			oneway(x0 + 440, G - 270, 150)
 			if with_clover:
 				clover(Vector2(x0 + 515, G - 310))
@@ -120,24 +161,24 @@ func room(kind: String, x0: float, with_clover: bool) -> float:
 				clover(Vector2(x0 + 425, G - 250))
 			return 680.0
 		"tunnel":
-			# alçak tavan: eğil ya da kay
+			# alçak asılı pano: altından eğil ya da kay
 			solid(x0 + 120, G - 360, 320, 296, skin("low"), false)
 			if with_clover:
 				clover(Vector2(x0 + 280, G - 30))
 			return 560.0
 		"wall":
-			# baca: iki duvar arasında duvardan zıplayarak yukarı
+			# eşyaların üstünden zıplayarak yukarı: alçak, orta, sonra direğin tepesi
 			helpers.append({"x0": x0, "t": 0.0, "done": false})
-			solid(x0 + 120, G - 420, 40, 300)
-			solid(x0 + 300, G - 250, 90, 250)
-			oneway(x0 + 160, G - 120, 40)
+			prop(x0 + 60, 70, 90, "low")
+			prop(x0 + 210, 90, 190, "mid")
+			pole(x0 + 350, 56, G - 300, 80)
 			if with_clover:
-				clover(Vector2(x0 + 345, G - 360))
+				clover(Vector2(x0 + 378, G - 350))
 			return 520.0
 		"bounce":
 			# zıplatan minder olmadan aşılamayan duvar
 			bounce(x0 + 150, 110)
-			solid(x0 + 360, G - 270, 100, 270)
+			prop(x0 + 360, 100, 270, "tall")
 			oneway(x0 + 230, G - 350, 110)
 			if with_clover:
 				clover(Vector2(x0 + 285, G - 400))
@@ -155,7 +196,7 @@ func room(kind: String, x0: float, with_clover: bool) -> float:
 			# dikey hareketli platform ve yüksek çıkıntı
 			mover(Vector2(x0 + 160, G - 40), Vector2(x0 + 160, G - 290), 120, 3.6)
 			oneway(x0 + 320, G - 300, 180)
-			solid(x0 + 520, G - 170, 60, 170)
+			prop(x0 + 520, 60, 170, "mid")
 			if with_clover:
 				clover(Vector2(x0 + 410, G - 345))
 			return 680.0
@@ -215,9 +256,9 @@ func _physics_process(delta: float) -> void:
 			hp["t"] = float(hp["t"]) + delta
 			if float(hp["t"]) > 20.0:
 				hp["done"] = true
-				var bx := float(hp["x0"]) + 220.0
-				for k in 3:
-					oneway(bx, G - 80.0 - k * 80.0, 70, "stair")
+				var bx := float(hp["x0"]) + 300.0
+				oneway(float(hp["x0"]) + 140.0, G - 150.0, 60, "stair")
+				oneway(bx, G - 250.0, 50, "stair")
 				stage.say(Vector2(bx + 30.0, G - 300.0), "Kapıcı merdiven bıraktı. Rica ederim.", 2.2)
 				Sfx.play("clank")
 	if p.alive:
@@ -273,6 +314,12 @@ func _shade(r: Rect2, col: Color, rad: float = 6.0) -> void:
 
 
 func _draw_solid(r: Rect2, sk: String) -> void:
+	if sk.begins_with("pole:"):
+		_draw_pole(r, sk.substr(5))
+		return
+	if sk.begins_with("head:"):
+		_draw_head(r, sk.substr(5))
+		return
 	match sk:
 		"slab":
 			draw_rect(r, Color("8a7f66"))
@@ -343,32 +390,243 @@ func _draw_solid(r: Rect2, sk: String) -> void:
 			_shade(r, Color("e0564a"), 14.0)
 			Art.rrect(self, Rect2(r.position + Vector2(12, 10), Vector2(r.size.x - 24, 30)), 6, Color("cfe7f2"))
 		"bedframe", "pipe", "scaffold_low", "rack", "stall_low", "slide", "velvet", "bar", "arch", "girder_low":
-			_draw_low(r, sk)
+			_draw_board(r)
+		"cop", "elektrik", "bufe", "koli", "komodin", "kitaplik", "raf", "otomat":
+			_draw_prop(r, sk)
 		_:
 			_shade(r, Color("8a8f99"))
 
 
-## Alçak tavanlı geçitler: üst kısım tema nesnesi, alt kenar belirgin.
-func _draw_low(r: Rect2, sk: String) -> void:
-	var col: Color = {"bedframe": Color("8a5a3b"), "pipe": Color("8a8f99"), "scaffold_low": Color("e0b44a"), "rack": Color("b7bcc6"),
-		"stall_low": Color("e0453a"), "slide": Color("3fb8a0"), "velvet": Color("7a2238"), "bar": Color("5f6b7a"),
-		"arch": Color("5fae7e"), "girder_low": Color("c0392b")}.get(sk, Color("8a8f99"))
-	_shade(r, col, 8.0)
-	# alt kenarda uyarı şeridi
-	var y := r.end.y - 10.0
-	var x := r.position.x
-	var i := 0
-	while x < r.end.x:
-		draw_rect(Rect2(x, y, minf(20.0, r.end.x - x), 10), Art.YELLOW if i % 2 == 0 else Art.INK)
-		x += 20.0
-		i += 1
-	if sk == "bedframe":
-		Art.rrect(self, Rect2(r.position.x - 10, r.position.y - 30, r.size.x + 20, 40), 12, Color("e8e0f0"))
-		Art.rrect(self, Rect2(r.position.x + 10, r.position.y - 46, 80, 26), 10, Color.WHITE)
-	elif sk == "rack":
-		for k in int(r.size.x / 22.0):
-			Art.poly(self, [Vector2(r.position.x + 8 + k * 22, r.end.y), Vector2(r.position.x + 26 + k * 22, r.end.y), Vector2(r.position.x + 24 + k * 22, r.end.y + 30), Vector2(r.position.x + 10 + k * 22, r.end.y + 30)],
-				[Color("e0453a"), Color("6c8ed8"), Color("ffd166"), Color("5fae7e")][k % 4])
+## Alçak geçit: asılı reklam panosu. İçeride tavandan zincirle, dışarıda iki direkle durur.
+func _draw_board(r: Rect2) -> void:
+	var bd: Array = BOARDS.get(theme_id, BOARDS["sokak"])
+	var bg := Color(bd[2])
+	if stage.indoor:
+		for cx in [r.position.x + 40.0, r.end.x - 40.0]:
+			var cy := r.position.y
+			while cy > r.position.y - 420.0:
+				Art.ring(self, Vector2(cx, cy - 8.0), 6.0, Color("8a8f99"), 3.0)
+				cy -= 14.0
+	else:
+		for px in [r.position.x + 34.0, r.end.x - 46.0]:
+			Art.grad_rect(self, Rect2(px, r.position.y + 20.0, 12, G - r.position.y - 20.0), 2, Color("7d8590"), Color("4a5059"))
+		# üstte projektörler
+		for i in 3:
+			var lp := Vector2(r.position.x + 60.0 + i * (r.size.x - 120.0) * 0.5, r.position.y - 6.0)
+			draw_line(lp, lp + Vector2(0, -14), Art.INK, 3.0)
+			Art.rrect(self, Rect2(lp + Vector2(-12, -26), Vector2(24, 14)), 4, Color("3c3f4a"))
+			Art.poly(self, [lp + Vector2(-10, -12), lp + Vector2(10, -12), lp + Vector2(40, 60), lp + Vector2(-40, 60)], Color(1, 0.95, 0.7, 0.10))
+	# çerçeve ve afiş
+	Art.rrect(self, Rect2(r.position + Vector2(6, 8), r.size), 10, Color(0, 0, 0, 0.18))
+	Art.rrect(self, r.grow(3), 10, Art.INK)
+	Art.rrect(self, r, 8, Color("eeeae2"))
+	var inner := r.grow(-10)
+	Art.grad_rect(self, inner, 6, bg.lightened(0.18), bg.darkened(0.22))
+	# afiş resmi: tema simgesi
+	var c := Vector2(inner.position.x + inner.size.x * 0.5, inner.position.y + inner.size.y * 0.36)
+	Art.circle(self, c, 54, Color(1, 1, 1, 0.16))
+	match theme_id:
+		"sokak":
+			Art.rrect(self, Rect2(c + Vector2(-18, -44), Vector2(36, 88)), 12, Color("2b2233"))
+			Art.rrect(self, Rect2(c + Vector2(-18, -6), Vector2(36, 22)), 2, Color.WHITE)
+		"pazar":
+			Art.circle(self, c + Vector2(-20, 6), 26, Color("f2a33a"))
+			Art.circle(self, c + Vector2(22, 10), 22, Color("e0453a"))
+			draw_line(c + Vector2(22, -12), c + Vector2(28, -26), Color("4f8a3a"), 4.0)
+		"magaza":
+			Art.poly(self, [c + Vector2(-34, -30), c + Vector2(-12, -42), c + Vector2(12, -42), c + Vector2(34, -30), c + Vector2(26, 44), c + Vector2(-26, 44)], Color("2c3550"))
+			Art.poly(self, [c + Vector2(-12, -42), c + Vector2(0, -10), c + Vector2(12, -42)], Color.WHITE)
+		"kuyumcu":
+			Art.ring(self, c + Vector2(0, 10), 26, Color("e0b44a"), 8)
+			Art.sparkle(self, c + Vector2(0, -24), 14, Color("cfe7f2"))
+		"metro":
+			Art.circle(self, c, 40, Color.WHITE)
+			Art.text(self, c + Vector2(-40, 18), "M", 52, bg, HORIZONTAL_ALIGNMENT_CENTER, 80, true)
+		_:
+			for i in 6:
+				var a := i * TAU / 6.0 + tt * 0.3
+				Art.ellipse(self, c + Vector2(cos(a), sin(a)) * 22.0, 14, 14, Color("ffd6e4"))
+			Art.circle(self, c, 14, Color("ffd35a"))
+	Art.text(self, Vector2(inner.position.x, inner.position.y + inner.size.y * 0.72), bd[0], 34, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, inner.size.x, true, 6, bg.darkened(0.5))
+	Art.text(self, Vector2(inner.position.x, inner.position.y + inner.size.y * 0.72 + 30.0), bd[1], 18, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
+	# alt kenarda sıra ampuller: panonun nerede bittiğini gösterir
+	var bx := r.position.x + 16.0
+	var bi := 0
+	while bx < r.end.x - 8.0:
+		var on := int(tt * 4.0 + bi) % 3 != 0
+		Art.circle(self, Vector2(bx, r.end.y - 2.0), 5.0, Art.YELLOW if on else Color("8a6a30"))
+		bx += 24.0
+		bi += 1
+
+
+## Tırmanılan eşyalar: dikdörtgeni tam doldurur ki çarpışma ile görüntü uyuşsun.
+func _draw_prop(r: Rect2, sk: String) -> void:
+	match sk:
+		"cop":
+			var body := Rect2(r.position + Vector2(5, 12), r.size - Vector2(10, 12))
+			_shade(body, Color("4f8a5a"), 6.0)
+			var x := body.position.x + 12.0
+			while x < body.end.x - 8.0:
+				draw_line(Vector2(x, body.position.y + 8), Vector2(x, body.end.y - 8), Color(0, 0, 0, 0.18), 3.0)
+				x += 14.0
+			Art.rrect(self, Rect2(r.position, Vector2(r.size.x, 14)), 5, Color("2f6a3a"))
+			Art.rrect(self, Rect2(r.get_center().x - 12, r.position.y - 6, 24, 8), 3, Color("2f6a3a"))
+			Art.circle(self, Vector2(r.get_center().x, r.position.y + r.size.y * 0.55), 11, Color(1, 1, 1, 0.7))
+			# kenarından sarkan muz kabuğu
+			Art.poly(self, [r.position + Vector2(8, 4), r.position + Vector2(-6, 18), r.position + Vector2(2, 20)], Color("f2d13a"))
+		"elektrik":
+			_shade(r, Color("9aa1ab"), 4.0)
+			draw_line(Vector2(r.get_center().x, r.position.y + 10), Vector2(r.get_center().x, r.end.y - 10), Color(0, 0, 0, 0.25), 2.0)
+			for hx in [r.get_center().x - 10.0, r.get_center().x + 6.0]:
+				draw_rect(Rect2(hx, r.position.y + r.size.y * 0.45, 4, 18), Color("5f6b7a"))
+			var t0 := Vector2(r.get_center().x, r.position.y + 20)
+			Art.poly(self, [t0 + Vector2(0, -2), t0 + Vector2(16, 26), t0 + Vector2(-16, 26)], Art.YELLOW)
+			Art.poly(self, [t0 + Vector2(2, 6), t0 + Vector2(-5, 16), t0 + Vector2(0, 16), t0 + Vector2(-2, 24), t0 + Vector2(5, 13), t0 + Vector2(0, 13)], Art.INK)
+			for k in 3:
+				draw_line(Vector2(r.position.x + 8, r.end.y - 14 - k * 6), Vector2(r.position.x + 24, r.end.y - 14 - k * 6), Color(0, 0, 0, 0.2), 2.0)
+		"bufe":
+			_shade(r, Color("3a6fb0"), 4.0)
+			var win := Rect2(r.position.x + 8, r.position.y + 48, r.size.x - 16, minf(90.0, r.size.y * 0.35))
+			Art.rrect(self, win, 3, Color("cfe7f2"))
+			for k in int(win.size.x / 18.0):
+				Art.rrect(self, Rect2(win.position.x + 4 + k * 18, win.position.y + 8, 14, 20), 2, [Color("e0453a"), Color("ffd166"), Color("5fae7e"), Color("e86fa4")][k % 4])
+				Art.rrect(self, Rect2(win.position.x + 4 + k * 18, win.position.y + 34, 14, 20), 2, [Color("6c8ed8"), Color("f2a33a"), Color("e0453a")][k % 3])
+			var x := r.position.x
+			var i := 0
+			while x < r.end.x:
+				Art.poly(self, [Vector2(x, r.position.y + 18), Vector2(minf(x + 16, r.end.x), r.position.y + 18), Vector2(minf(x + 16, r.end.x), r.position.y + 36), Vector2(x, r.position.y + 40)],
+					Color("e0453a") if i % 2 == 0 else Color.WHITE)
+				x += 16.0
+				i += 1
+			Art.rrect(self, Rect2(r.position, Vector2(r.size.x, 18)), 4, Color("2b4f80"))
+			Art.text(self, Vector2(r.position.x, r.position.y + 15), "BÜFE", 15, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
+		"koli":
+			# üst üste koliler, her biri biraz kaymış
+			var n := maxi(1, int(round(r.size.y / 55.0)))
+			var bh := r.size.y / n
+			for k in n:
+				var off := 4.0 if k % 2 == 0 else -2.0
+				var br := Rect2(r.position.x + 4 + off, r.end.y - (k + 1) * bh, r.size.x - 8, bh - 2)
+				if k == n - 1:
+					br = Rect2(r.position.x + 2 + off, r.position.y, r.size.x - 4, bh - 2)
+				_shade(br, Color("c99a62"), 3.0)
+				draw_rect(Rect2(br.get_center().x - 6, br.position.y, 12, br.size.y), Color("e0c08a"))
+				Art.rrect(self, Rect2(br.position.x + 8, br.end.y - 16, 18, 10), 2, Color(1, 1, 1, 0.5))
+		"komodin":
+			_shade(r, Color("a0694a"), 4.0)
+			var n := maxi(2, int(r.size.y / 44.0))
+			var dh := (r.size.y - 16.0) / n
+			for k in n:
+				var dr := Rect2(r.position.x + 8, r.position.y + 10 + k * dh, r.size.x - 16, dh - 6)
+				Art.rrect(self, dr, 3, Color("b97c56"))
+				Art.circle(self, dr.get_center(), 4, Color("e0b44a"))
+			# üstünde küçük saksı
+			Art.rrect(self, Rect2(r.end.x - 28, r.position.y - 16, 16, 16), 3, Color("c8693f"))
+			Art.circle(self, Vector2(r.end.x - 20, r.position.y - 22), 8, Color("5fae7e"))
+		"kitaplik":
+			_shade(r, Color("8a5a3b"), 3.0)
+			var y := r.position.y + 10.0
+			var row := 0
+			while y < r.end.y - 30.0:
+				var bx := r.position.x + 10.0
+				var bi := row * 3
+				while bx < r.end.x - 16.0:
+					var bw := 8.0 + float((bi * 7) % 6)
+					var bh := 26.0 + float((bi * 5) % 10)
+					Art.rrect(self, Rect2(bx, y + 38.0 - bh, bw, bh), 2, [Color("e0453a"), Color("6c8ed8"), Color("ffd166"), Color("5fae7e"), Color("e86fa4")][bi % 5])
+					bx += bw + 2.0
+					bi += 1
+				draw_rect(Rect2(r.position.x + 6, y + 38.0, r.size.x - 12, 6), Color("6b4430"))
+				y += 48.0
+				row += 1
+		"raf":
+			# metal raf: dikmeler ve ürün dolu katlar
+			draw_rect(Rect2(r.position.x, r.position.y, 6, r.size.y), Color("8a8f99"))
+			draw_rect(Rect2(r.end.x - 6, r.position.y, 6, r.size.y), Color("8a8f99"))
+			var y := r.position.y
+			var row := 0
+			while y < r.end.y - 10.0:
+				Art.rrect(self, Rect2(r.position.x - 2, y, r.size.x + 4, 8), 2, Color("b7bcc6"))
+				if y + 50.0 < r.end.y:
+					var px := r.position.x + 10.0
+					var pi := row
+					while px < r.end.x - 20.0:
+						var col: Color = [Color("e0453a"), Color("6c8ed8"), Color("ffd166"), Color("5fae7e"), Color("e86fa4")][pi % 5]
+						if theme_id == "cicekci":
+							Art.rrect(self, Rect2(px, y + 30, 18, 18), 3, Color("c8693f"))
+							Art.circle(self, Vector2(px + 9, y + 24), 9, col)
+						else:
+							Art.rrect(self, Rect2(px, y + 16, 18, 32), 3, col)
+						px += 24.0
+						pi += 1
+				y += 54.0
+				row += 1
+			draw_rect(Rect2(r.position.x, r.end.y - 8, r.size.x, 8), Color("8a8f99"))
+		"otomat":
+			_shade(r, Color("c0392b"), 6.0)
+			var gl := Rect2(r.position.x + 8, r.position.y + 14, r.size.x * 0.62, r.size.y - 50)
+			Art.rrect(self, gl, 3, Color(0.8, 0.92, 1.0, 0.85))
+			var y := gl.position.y + 8.0
+			var k := 0
+			while y < gl.end.y - 22.0:
+				for j in int(gl.size.x / 16.0):
+					Art.rrect(self, Rect2(gl.position.x + 4 + j * 16, y, 12, 20), 3, [Color("ffd166"), Color("5fae7e"), Color("e86fa4"), Color("6c8ed8")][(j + k) % 4])
+				y += 30.0
+				k += 1
+			Art.rrect(self, Rect2(gl.end.x + 6, r.position.y + 30, r.end.x - gl.end.x - 14, 22), 3, Color("2b2233"))
+			draw_rect(Rect2(gl.end.x + 10, r.position.y + 64, 6, 18), Color("e0b44a"))
+			Art.rrect(self, Rect2(r.position.x + 10, r.end.y - 30, r.size.x * 0.6, 18), 3, Color("2b2233"))
+
+
+## Direk: sadece ince gövde katı.
+func _draw_pole(r: Rect2, k: String) -> void:
+	var col: Color = {"trafik": Color("4a5059"), "fener": Color("2f5a45"), "lambader": Color("c9a24a"), "tabela": Color("7d8590")}.get(k, Color("4a5059"))
+	Art.rrect(self, r.grow(2), 4, Art.INK)
+	Art.grad_rect(self, r, 3, col.lightened(0.2), col.darkened(0.15))
+	if k == "lambader":
+		Art.ellipse(self, Vector2(r.get_center().x, r.end.y - 4), 26, 7, col.darkened(0.2))
+	else:
+		Art.rrect(self, Rect2(r.position.x - 6, r.end.y - 18, r.size.x + 12, 18), 3, col.darkened(0.2))
+	if k == "trafik":
+		# yaya butonu
+		Art.rrect(self, Rect2(r.end.x - 2, r.end.y - 110, 14, 22), 3, Color("ffd166"))
+
+
+## Direğin tepesi: üstüne basılan başlık.
+func _draw_head(r: Rect2, k: String) -> void:
+	match k:
+		"trafik":
+			Art.rrect(self, r.grow(2), 10, Art.INK)
+			Art.grad_rect(self, r, 9, Color("3c3f4a"), Color("23252d"))
+			var lit := int(tt / 2.0) % 3
+			var cols := [Color("e0453a"), Color("ffd166"), Color("3fae5f")]
+			for i in 3:
+				var c := Vector2(r.get_center().x, r.position.y + 15 + i * (r.size.y - 30) * 0.5)
+				var on := i == lit
+				if on:
+					Art.circle(self, c, 16, Color(cols[i], 0.25))
+				Art.circle(self, c, 9, cols[i] if on else Color(cols[i]).darkened(0.65))
+				draw_arc(c + Vector2(0, -2), 12, PI * 1.1, PI * 1.9, 8, Color("1a1c22"), 4.0)
+		"fener":
+			Art.rrect(self, r.grow(2), 6, Art.INK)
+			Art.grad_rect(self, Rect2(r.position, Vector2(r.size.x, 14)), 4, Color("3f7a5e"), Color("2f5a45"))
+			var gl := Rect2(r.position.x + 6, r.position.y + 14, r.size.x - 12, r.size.y - 24)
+			Art.circle(self, gl.get_center(), 34, Color(1, 0.9, 0.5, 0.18 + 0.05 * sin(tt * 3.0)))
+			Art.rrect(self, gl, 3, Color("ffe8a0"))
+			draw_line(Vector2(gl.get_center().x, gl.position.y), Vector2(gl.get_center().x, gl.end.y), Color("2f5a45"), 3.0)
+			draw_rect(Rect2(r.position.x, r.end.y - 10, r.size.x, 10), Color("2f5a45"))
+		"lambader":
+			# abajur: üstü düz, basılabilir
+			Art.circle(self, Vector2(r.get_center().x, r.end.y), 30, Color(1, 0.9, 0.6, 0.15))
+			Art.poly(self, [r.position + Vector2(4, -2), Vector2(r.end.x - 4, r.position.y - 2), r.end + Vector2(6, 2), Vector2(r.position.x - 6, r.end.y + 2)], Art.INK)
+			Art.poly(self, [r.position + Vector2(6, 0), Vector2(r.end.x - 6, r.position.y), r.end + Vector2(4, 0), Vector2(r.position.x - 4, r.end.y)], Color("f2d6a2"))
+			for i in 3:
+				draw_line(Vector2(r.position.x + 2, r.position.y + 20 + i * 20), Vector2(r.end.x - 2, r.position.y + 20 + i * 20), Color(0, 0, 0, 0.08), 3.0)
+		"tabela":
+			Art.rrect(self, r.grow(2), 8, Art.INK)
+			Art.grad_rect(self, r, 7, Color("3f7fd0"), Color("2f5fae"))
+			Art.circle(self, r.get_center(), minf(r.size.x, r.size.y) * 0.36, Color.WHITE)
+			Art.text(self, Vector2(r.position.x, r.get_center().y + 12), "M", 30, Color("2f5fae"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
 
 
 func _draw_plat(r: Rect2, sk: String, moving: bool) -> void:

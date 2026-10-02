@@ -34,6 +34,16 @@ func on_floor() -> bool:
 	return player.on_ground and absf(player.position.y - position.y) < 4.0
 
 
+## Yerel dikdörtgen bir katı bloğa (eşya, duvar, asılı pano) çarpıyor mu?
+## Koşan canlılar bununla kat farkında geri döner; boyu pano altına sığmayan geçemez.
+func blocked(r: Rect2) -> bool:
+	var wr := Rect2(r.position + position, r.size)
+	for b in stage.geo.blocks:
+		if b["type"] == "solid" and wr.intersects(b["r"]):
+			return true
+	return false
+
+
 ## Kafaya basma: düşen oyuncu, yerel dikdörtgenin üst kenarına yakınsa sekip kurtulur.
 func stomp_check(r: Rect2) -> bool:
 	if player.vel.y < 60.0 or not player.alive:

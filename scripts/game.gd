@@ -242,8 +242,8 @@ const TIPS := {
 	"falling": "Yerde büyüyen gölge = yukarıdan bir şey düşüyor. Gölgeden uzak dur!",
 	"warn": "Ekran kenarındaki ünlem: o yönden bir şey geliyor.",
 	"pit": "Rögar kapağı ya da çukur: üstünden zıpla.",
-	"tunnel": "Alçak geçit! {duck} ile eğil, koşarken {duck}'e basarsan kayarsın.",
-	"wall": "Yüksek duvar: iki duvar arasında {jump} ile duvardan duvara zıpla.",
+	"tunnel": "Alçak pano! Altından {duck} ile eğilerek geç, koşarken {duck}'e basarsan kayarsın.",
+	"wall": "Eşyaların üstünden {jump} ile sırayla zıpla: önce alçak olan, sonra direğin tepesi.",
 	"bounce": "Zıplatan minder: üstüne zıpla, seni yükseğe fırlatır.",
 	"lift": "Hareketli platforma bin, yukarıdaki çıkıntıya atla.",
 	"gap": "Çukura düşersen geri tırmanırsın ama zaman kaybedersin.",
@@ -321,6 +321,8 @@ var settings := {"music": 0.8, "sfx": 0.9, "fullscreen": false, "shake": true, "
 var debug_auto := false
 var debug_god := false
 var shot := ""
+## Test: oyuncuyu bir odanın önüne ya da x'e koy (--at=wall, --at=tunnel, --at=1500)
+var debug_at := ""
 var force_kinds: Array = []
 
 
@@ -721,6 +723,8 @@ func boot(r: Node) -> void:
 			debug_god = true
 		elif a.begins_with("--shot="):
 			shot = a.substr(7)
+		elif a.begins_with("--at="):
+			debug_at = a.substr(5)
 		elif a.begins_with("--kinds="):
 			force_kinds = Array(a.substr(8).split(","))
 	if shot != "":
@@ -1146,6 +1150,18 @@ func _do_shot() -> void:
 	else:
 		album = {"piyano": 2, "tabure": 5}
 		goto_title()
+	if debug_at != "" and current is Stage:
+		await get_tree().process_frame
+		var ax := -1.0
+		if debug_at.is_valid_float():
+			ax = float(debug_at)
+		else:
+			for rm in current.room_marks:
+				if rm["kind"] == debug_at:
+					ax = float(rm["x"]) + 20.0
+					break
+		if ax >= 0.0:
+			current.player.position.x = ax
 	await get_tree().create_timer(delay, true, false, true).timeout
 	if what == "pause" and current is Stage:
 		current.pause()

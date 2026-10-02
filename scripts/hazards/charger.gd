@@ -240,7 +240,26 @@ func _process(delta: float) -> void:
 		if not e["active"]:
 			continue
 		e["t"] = float(e["t"]) + delta
+		if not e.has("placed"):
+			# duvarın içinde doğduysa oyuncuya doğru boş yere kaydır
+			e["placed"] = true
+			var n := 0
+			while n < 60 and blocked(_body(e)):
+				e["x"] = float(e["x"]) + signf(float(e["vx"])) * 20.0
+				n += 1
 		e["x"] = float(e["x"]) + float(e["vx"]) * delta
+		if not e["flee"] and not e["hit"] and blocked(_body(e)):
+			if e["k"] in STOMPABLE:
+				# kat farkı ya da alçak pano: geri dön
+				e["x"] = float(e["x"]) - float(e["vx"]) * delta
+				e["vx"] = -float(e["vx"])
+				if not e.has("turned"):
+					e["turned"] = true
+					say("?!", Vector2(float(e["x"]), -float(e["h"]) - 24.0), 0.7)
+			else:
+				# uçanlar engele çarpınca yukarı kaçar
+				e["flee"] = true
+				e["vy"] = -150.0
 		if e["k"] == "marti" and not e["flee"]:
 			var dx: float = float(e["x"]) - p
 			e["y"] = -90.0 - clampf(dx * 0.4, 0.0, 260.0) if dx > 0.0 else -90.0 + dx * 0.5
@@ -290,6 +309,13 @@ func _process(delta: float) -> void:
 			elif e["k"] == "domates":
 				Sfx.play("splat")
 	queue_redraw()
+
+
+## Canlının gövdesi; zemine değmesin diye alttan biraz kısa.
+func _body(e: Dictionary) -> Rect2:
+	var w: float = e["w"]
+	var h: float = e["h"]
+	return Rect2(float(e["x"]) - w * 0.5, float(e["y"]) - h, w, h - 4.0)
 
 
 # ------------------------------------------------------------ çizim

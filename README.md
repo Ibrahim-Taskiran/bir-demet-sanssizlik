@@ -12,7 +12,8 @@ Hikâye durakları arasındaki yolculuk bölümlerini **rota haritasından** sen
 ## Oynanış
 
 - **Platform hareketi:** zıpla (basılı tutunca daha yüksek), duvardan duvara zıpla, koşarken eğilip kay, koşan hayvanların ve insanların kafasına basıp sek
-- **Platformlu bölümler:** basamaklar, çukurlar, alçak geçitler, duvar bacaları, zıplatan minderler, hareketli platformlar, açılan köprü. Apartmanda kat kat yukarı tırmanırsın
+- **Platformlu bölümler:** çöp kovası, elektrik dolabı, büfe, raf, komodin, otomat gibi eşyaların ve trafik lambası / lambader tepelerinin üstünden zıplayarak ilerlersin; altından eğilerek geçilen asılı reklam panoları, çukurlar, zıplatan minderler, hareketli platformlar, açılan köprü. Apartmanda kat kat yukarı tırmanırsın
+- **Engel bilen canlılar:** koşan kedi, köpek, velet ve diğerleri eşyalara çarpınca geri döner; pano altından sadece boyu kısa olanlar (kedi, köpek, kaz) geçebilir
 - **Saat:** oyun 07:30'da başlar, hedef gün batımı (19:00). Bölüm süresi, ölümler, çukurlar ve yol seçimi saati ilerletir. Varış saatine göre son değişir
 - **45 farklı ölüm:** her biri kendi komik açıklaması ve ipucuyla. Hepsini **Ölüm Albümü**'nde topla. Çukura düşmek öldürmez, sadece zaman kaybettirir
 - **Madalyalar:** her bölümde ölmeden bitirme, süre hedefi ve 3 gizli uğurlu yonca
@@ -20,7 +21,7 @@ Hikâye durakları arasındaki yolculuk bölümlerini **rota haritasından** sen
 - **Açılımlar:** albümde farklı ölüm topladıkça yeni tılsımlar ve **Gardırop**'ta yeni pijama ve takım elbiseler açılır
 - **Oyun modları:** Normal (3 can, bölüm sonunda +1), Tek Can ve oyunu bitirince açılan **Kötü Gün** (rüzgarlı, kaygan, ters, hafif, sisli ya da telaşlı gün)
 - **Devam Et:** yarım kalan tur, kaldığın bölümün başından sürer
-- **Affedici kontroller:** coyote time, zıplama tamponu, erken uyarılar, öğretici ipuçları, hızlı tekrar (R). Duvar odasında takılırsan bir süre sonra merdiven gelir
+- **Affedici kontroller:** coyote time, zıplama tamponu, erken uyarılar, öğretici ipuçları, hızlı tekrar (R). Tırmanma odasında takılırsan bir süre sonra merdiven gelir
 - **Ayarlar:** müzik ve efekt sesi, tam ekran (F11), ekran sarsıntısı, kol titreşimi, tuş atama
 - **Görsel ve ses:** kodla çizilmiş gölgeli çizgi film grafikleri, parlama ve atmosfer efektleri; kodla üretilen müzik (elektrikli piyano, telli çalgı, flüt, zil, ped, davul) ve yankı/koro efektleri. Tek dış dosyalar OFL lisanslı yazı tipleridir (Baloo 2, Nunito)
 
@@ -72,4 +73,4 @@ Headless otomatik test (oyuncu kendi kendine yürür):
 godot --headless --path . -- --auto --shot=stage3@8
 ```
 
-`--shot=` için şu değerler kullanılabilir: `stage0`–`stage10`, `title`, `charm`, `map`, `album`, `wardrobe`, `pause`, `settings`, `controls`, `ending`, `death`, `gameover`. `--kinds=karpuz,kasa` belirli tehlikeleri zorlar, `--god` oyuncuyu ölümsüz yapar. `--headless` olmadan çalıştırınca ekran görüntüsü kullanıcı veri klasörüne kaydedilir (`--position -6000,-6000` pencereyi ekran dışında açar).
+`--shot=` için şu değerler kullanılabilir: `stage0`–`stage10`, `title`, `charm`, `map`, `album`, `wardrobe`, `pause`, `settings`, `controls`, `ending`, `death`, `gameover`. `--kinds=karpuz,kasa` belirli tehlikeleri zorlar, `--god` oyuncuyu ölümsüz yapar, `--at=wall` (ya da `tunnel`, `steps`, bir x değeri) oyuncuyu o odanın önüne koyar. `--headless` olmadan çalıştırınca ekran görüntüsü kullanıcı veri klasörüne kaydedilir (`--position -6000,-6000` pencereyi ekran dışında açar).
