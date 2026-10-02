@@ -12,6 +12,8 @@ var blocks: Array = []
 var pits: Array = []
 var clovers: Array = []
 var flowers: Array = []
+## Takılan oyuncuya yardım: duvar odasında uzun süre kalırsa merdiven gelir.
+var helpers: Array = []
 var tt := 0.0
 var rng := RandomNumberGenerator.new()
 
@@ -125,6 +127,7 @@ func room(kind: String, x0: float, with_clover: bool) -> float:
 			return 560.0
 		"wall":
 			# baca: iki duvar arasında duvardan zıplayarak yukarı
+			helpers.append({"x0": x0, "t": 0.0, "done": false})
 			solid(x0 + 120, G - 420, 40, 300)
 			solid(x0 + 300, G - 250, 90, 250)
 			oneway(x0 + 160, G - 120, 40)
@@ -204,6 +207,19 @@ func _physics_process(delta: float) -> void:
 		if stage.player.riding == b:
 			stage.player.position += d
 	var p: Player = stage.player
+	for hp in helpers:
+		if hp["done"]:
+			continue
+		var rx := p.position.x - float(hp["x0"])
+		if rx > 60.0 and rx < 300.0 and p.position.y > G - 240.0:
+			hp["t"] = float(hp["t"]) + delta
+			if float(hp["t"]) > 20.0:
+				hp["done"] = true
+				var bx := float(hp["x0"]) + 220.0
+				for k in 3:
+					oneway(bx, G - 80.0 - k * 80.0, 70, "stair")
+				stage.say(Vector2(bx + 30.0, G - 300.0), "Kapıcı merdiven bıraktı. Rica ederim.", 2.2)
+				Sfx.play("clank")
 	if p.alive:
 		var hb := p.hitbox()
 		for c in clovers:
@@ -423,6 +439,14 @@ func _draw_bounce(r: Rect2, sk: String, squish: float) -> void:
 
 
 func _draw_pit(x0: float, x1: float) -> void:
+	if theme_id in ["kopru", "park"]:
+		# su
+		Art.grad_rect(self, Rect2(x0, G + 8, x1 - x0, 140), 0, Color("4aa3d8"), Color("1f5f8a"))
+		var wx := x0
+		while wx < x1 - 20.0:
+			draw_line(Vector2(wx, G + 14 + sin(tt * 3.0 + wx * 0.05) * 3.0), Vector2(wx + 18, G + 14 + sin(tt * 3.0 + wx * 0.05) * 3.0), Color(1, 1, 1, 0.5), 2.0)
+			wx += 40.0
+		return
 	Art.grad_rect(self, Rect2(x0, G - 2, x1 - x0, 140), 0, Color("1a141c"), Color("0a070c"))
 	draw_rect(Rect2(x0 - 4, G - 4, 8, 20), Art.YELLOW)
 	draw_rect(Rect2(x1 - 4, G - 4, 8, 20), Art.YELLOW)

@@ -65,10 +65,13 @@ func _draw() -> void:
 	Art.text(self, Vector2(0, 86), Game.fmt_time(Game.run_time), 15, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 3, Color(0, 0, 0, 0.4))
 	# yonca sayacı
 	for i in 3:
-		var cc := Vector2(600 + i * 40, 108)
+		var cc := Vector2(600 + i * 40, 110)
 		var got := i < stage.clovers_got
-		Art.circle(self, cc, 9, Color(0.25, 0.68, 0.37, 1.0 if got else 0.25))
-		Art.circle(self, cc + Vector2(-4, -3), 4, Color(0.6, 0.9, 0.6, 1.0 if got else 0.2))
+		var ca := 1.0 if got else 0.25
+		for k in 4:
+			var ang := k * PI * 0.5 + PI * 0.25
+			Art.circle(self, cc + Vector2(cos(ang), sin(ang)) * 5.0, 5.0, Color(0.25, 0.68, 0.37, ca))
+		Art.circle(self, cc, 2.0, Color(0.7, 0.95, 0.7, ca))
 	if stage.theme_id == "cicekci" and not stage.florist_done:
 		Art.rrect(self, Rect2(16, 104, 150, 34), 10, Color(0.1, 0.07, 0.15, 0.55))
 		Art.circle(self, Vector2(36, 121), 9, Color.WHITE)
@@ -131,9 +134,11 @@ func _draw() -> void:
 	if banner_t < banner_dur:
 		var a := clampf(minf(banner_t * 3.0, (banner_dur - banner_t) * 2.0), 0.0, 1.0)
 		var slide := (1.0 - minf(1.0, banner_t * 3.0)) * -40.0
-		Art.rrect(self, Rect2(240, 190 + slide, 800, 130), 22, Color(0.1, 0.07, 0.15, 0.7 * a))
-		Art.text(self, Vector2(240, 250 + slide), banner_title, 44, Color(Art.YELLOW, a), HORIZONTAL_ALIGNMENT_CENTER, 800, true, 8, Color(Art.INK, a))
-		Art.text(self, Vector2(240, 296 + slide), banner_sub, 22, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 800)
+		var bw := clampf(maxf(Art.text_width(banner_title, 44, true), Art.text_width(banner_sub, 22)) + 90.0, 640.0, 1240.0)
+		var bx := 640.0 - bw * 0.5
+		Art.rrect(self, Rect2(bx, 190 + slide, bw, 130), 22, Color(0.1, 0.07, 0.15, 0.7 * a))
+		Art.text(self, Vector2(bx, 250 + slide), banner_title, 44, Color(Art.YELLOW, a), HORIZONTAL_ALIGNMENT_CENTER, bw, true, 8, Color(Art.INK, a))
+		Art.text(self, Vector2(bx, 296 + slide), banner_sub, 22, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, bw)
 
 	if tip_t < 4.5:
 		var ta := clampf(minf(tip_t * 4.0, (4.5 - tip_t) * 2.0), 0.0, 1.0)

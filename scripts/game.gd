@@ -3,6 +3,7 @@ extends Node
 
 const SAVE_PATH := "user://kayit.json"
 const SETTINGS_PATH := "user://ayarlar.json"
+const RUN_PATH := "user://tur.json"
 
 signal fullscreen_changed(on: bool)
 const W := 1280.0
@@ -781,6 +782,7 @@ func new_run(m: String = "") -> void:
 func start_stage() -> void:
 	charms_snapshot = charms.duplicate()
 	stage_deaths = 0
+	save_run()
 	change(load("res://scripts/stage.gd"))
 
 
@@ -906,6 +908,7 @@ func stage_cleared() -> void:
 	if mode != "tek":
 		lives = mini(lives + (2 if has_charm("para") else 1), MAX_LIVES)
 	if stage_index >= route.size():
+		clear_run()
 		wins += 1
 		if mode == "tek":
 			tek_wins += 1
@@ -921,6 +924,64 @@ func stage_cleared() -> void:
 
 
 # ---------------------------------------------------------------- ölüm & tılsım
+
+# ---------------------------------------------------------------- yarım kalan tur
+
+## Her bölüm başında tur durumunu kaydeder; oyun kapansa da "Devam Et" ile sürer.
+func save_run() -> void:
+	if shot != "":
+		return
+	var f := FileAccess.open(RUN_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify({"mode": mode, "modifier": modifier, "route": route, "stage_index": stage_index,
+		"charms": charms_snapshot, "lives": lives, "clock": clock, "run_deaths": run_deaths, "run_time": run_time, "run_log": run_log}))
+
+
+func clear_run() -> void:
+	if FileAccess.file_exists(RUN_PATH):
+		DirAccess.remove_absolute(RUN_PATH)
+
+
+func has_saved_run() -> bool:
+	return FileAccess.file_exists(RUN_PATH)
+
+
+func continue_run() -> void:
+	var f := FileAccess.open(RUN_PATH, FileAccess.READ)
+	if f == null:
+		new_run()
+		return
+	var d = JSON.parse_string(f.get_as_text())
+	if typeof(d) != TYPE_DICTIONARY or typeof(d.get("route")) != TYPE_ARRAY:
+		clear_run()
+		new_run()
+		return
+	mode = str(d.get("mode", "normal")) if MODES.has(str(d.get("mode", ""))) else "normal"
+	modifier = str(d.get("modifier", ""))
+	if modifier != "" and not MODIFIERS.has(modifier):
+		modifier = ""
+	route = d["route"]
+	stage_index = clampi(int(d.get("stage_index", 0)), 0, route.size() - 1)
+	charms = {}
+	var ch = d.get("charms", {})
+	if typeof(ch) == TYPE_DICTIONARY:
+		for k in ch:
+			if CHARMS.has(k):
+				charms[k] = int(ch[k])
+	lives = maxi(1, int(d.get("lives", START_LIVES)))
+	clock = float(d.get("clock", 450.0))
+	run_deaths = int(d.get("run_deaths", 0))
+	run_time = float(d.get("run_time", 0.0))
+	run_log = {}
+	var rl = d.get("run_log", {})
+	if typeof(rl) == TYPE_DICTIONARY:
+		for k in rl:
+			run_log[k] = int(rl[k])
+	game_over = false
+	last_stage_time = -1.0
+	after_charm()
+
 
 func register_death(id: String) -> bool:
 	var is_new := int(album.get(id, 0)) == 0
@@ -945,6 +1006,7 @@ func register_death(id: String) -> bool:
 	game_over = lives <= 0
 	if game_over:
 		games_over += 1
+		clear_run()
 	save()
 	return is_new
 

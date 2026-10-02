@@ -21,6 +21,13 @@ func _ready() -> void:
 	var box2 := HBoxContainer.new()
 	box2.add_theme_constant_override("separation", 12)
 	ui.add_child(box2)
+	if Game.has_saved_run():
+		var cont := _btn(box, "Devam Et", func():
+			Sfx.play("select")
+			Game.continue_run())
+		cont.add_theme_color_override("font_color", Color("3f8a3a"))
+		cont.focus_entered.connect(func(): mode_hint = "devam")
+		cont.mouse_entered.connect(func(): mode_hint = "devam")
 	start_btn = _btn(box, "Yola Çık", _start.bind("normal"))
 	tek_btn = _btn(box, "Tek Can", _start.bind("tek"))
 	tek_btn.add_theme_color_override("font_color", Color("c0392b"))
@@ -40,7 +47,7 @@ func _ready() -> void:
 	box.position = Vector2((1280.0 - box.size.x) * 0.5, 498)
 	box2.reset_size()
 	box2.position = Vector2((1280.0 - box2.size.x) * 0.5, 562)
-	start_btn.grab_focus()
+	(box.get_child(0) as Button).grab_focus()
 
 
 func _btn(parent: Node, text: String, cb: Callable) -> Button:
@@ -113,7 +120,9 @@ func _draw() -> void:
 		stats += "   ·   Madalya: %d/%d" % [Game.medal_count(), Game.STAGES.size() * 3]
 	if Game.tek_wins > 0:
 		stats += "   ·   Tek canla evlilik: %d" % Game.tek_wins
-	var md: Dictionary = Game.MODES[mode_hint]
+	var md: Dictionary = Game.MODES.get(mode_hint, Game.MODES["normal"])
+	if mode_hint == "devam":
+		md = {"n": "Devam Et", "d": "Yarım kalan turun kaldığın bölümün başından sürer."}
 	if mode_hint == "kotu" and Game.wins == 0:
 		md = {"n": "Kötü Gün", "d": "Oyunu bir kez bitirince açılır."}
 	Art.text(self, Vector2(0, 630), "%s: %s" % [md["n"], md["d"]], 17, Color(Art.INK, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
