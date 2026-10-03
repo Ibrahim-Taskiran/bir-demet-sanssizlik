@@ -320,6 +320,8 @@ var settings := {"music": 0.8, "sfx": 0.9, "fullscreen": false, "shake": true, "
 # Hata ayıklama
 var debug_auto := false
 var debug_god := false
+## Admin menüsünden başlatılan tur: rekor/zafer istatistiği yazılmaz.
+var admin_run := false
 var shot := ""
 ## Test: oyuncuyu bir odanın önüne ya da x'e koy (--at=wall, --at=tunnel, --at=1500)
 var debug_at := ""
@@ -746,6 +748,9 @@ func boot(r: Node) -> void:
 			debug_at = a.substr(5)
 		elif a.begins_with("--kinds="):
 			force_kinds = Array(a.substr(8).split(","))
+		elif a.begins_with("--admin="):
+			admin_start.call_deferred(a.substr(8))
+			return
 	if shot != "":
 		_do_shot()
 	else:
@@ -789,6 +794,7 @@ func new_run(m: String = "") -> void:
 	for step in ROUTE_PLAN:
 		route.append(step.get("fixed", "?"))
 	clock = 450.0
+	admin_run = false
 	stage_deaths = 0
 	stage_index = 0
 	run_deaths = 0
@@ -807,6 +813,39 @@ func start_stage() -> void:
 	stage_deaths = 0
 	save_run()
 	change(load("res://scripts/stage.gd"))
+
+
+## Admin: istenen bölümden başlar. Önceki hikâye durakları ziyaret edilmiş sayılır
+## (takım elbise, yüzük, buket hazır). id == "final" ise doğrudan bitiş sahnesi.
+func admin_start(id: String) -> void:
+	new_run_state()
+	admin_run = true
+	route = []
+	for s in STAGES:
+		route.append(s["id"])
+	if id == "final":
+		stage_index = route.size()
+		clock = 1100.0
+		change(load("res://scripts/ending.gd"))
+		return
+	stage_index = maxi(0, route.find(id))
+	clock = 450.0 + stage_index * 55.0
+	start_stage()
+
+
+## new_run'ın sahne değiştirmeyen kısmı (admin için).
+func new_run_state() -> void:
+	mode = "normal"
+	modifier = ""
+	stage_deaths = 0
+	run_deaths = 0
+	lives = MAX_LIVES
+	game_over = false
+	charms = {}
+	run_log = {}
+	run_time = 0.0
+	last_stage_time = -1.0
+	last_run_record = false
 
 
 ## Tılsım seçiminden sonra: sıradaki yol seçilmemişse haritaya, değilse bölüme.
@@ -932,6 +971,9 @@ func stage_cleared() -> void:
 		lives = mini(lives + (2 if has_charm("para") else 1), MAX_LIVES)
 	if stage_index >= route.size():
 		clear_run()
+		if admin_run:
+			change(load("res://scripts/ending.gd"))
+			return
 		wins += 1
 		if mode == "tek":
 			tek_wins += 1
@@ -1002,6 +1044,7 @@ func continue_run() -> void:
 		for k in rl:
 			run_log[k] = int(rl[k])
 	game_over = false
+	admin_run = false
 	last_stage_time = -1.0
 	after_charm()
 

@@ -26,6 +26,10 @@ Hikâye durakları arasındaki yolculuk bölümlerini **rota haritasından** sen
 - **Ayarlar:** müzik ve efekt sesi, tam ekran (F11), ekran sarsıntısı, kol titreşimi, tuş atama
 - **Görsel ve ses:** kodla çizilmiş gölgeli çizgi film grafikleri, parlama ve atmosfer efektleri; kodla üretilen müzik (elektrikli piyano, telli çalgı, flüt, zil, ped, davul) ve yankı/koro efektleri. Tek dış dosyalar OFL lisanslı yazı tipleridir (Baloo 2, Nunito)
 
+## Admin menüsü
+
+Ana menüdeki **Admin** düğmesi istenen bölüme (ya da doğrudan final sahnesine) götürür. Önceki hikâye durakları geçilmiş sayılır, yani takım elbise, yüzük ve buket hazırdır. Aynı panelden ölümsüzlük açılıp kapatılabilir. Admin turları zafer ve rekor istatistiklerine yazılmaz. Komut satırından: `-- --admin=kuyumcu` (ya da `final`).
+
 ## Kontroller
 
 | Klavye | PS5 / PS4 kolu | Eylem |

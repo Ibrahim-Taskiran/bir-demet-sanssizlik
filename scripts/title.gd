@@ -6,12 +6,14 @@ var start_btn: Button
 var tek_btn: Button
 var mode_hint := "normal"
 var ui_draw: Node2D
+var ui: Control
+var admin_panel: PanelContainer
 
 
 func _ready() -> void:
 	Sfx.music("main")
 	Sfx.duck(false)
-	var ui := Control.new()
+	ui = Control.new()
 	ui.theme = Game.ui_theme
 	ui.size = Vector2(1280, 720)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -43,6 +45,7 @@ func _ready() -> void:
 	_btn(box2, "Ölüm Albümü", Game.goto_album)
 	_btn(box2, "Gardırop", Game.goto_wardrobe)
 	_btn(box2, "Ayarlar", _open_settings)
+	_btn(box2, "Admin", _toggle_admin)
 	_btn(box2, "Çıkış", get_tree().quit)
 	box.reset_size()
 	box.position = Vector2((1280.0 - box.size.x) * 0.5, 498)
@@ -67,6 +70,62 @@ func _btn(parent: Node, text: String, cb: Callable) -> Button:
 func _open_settings() -> void:
 	Sfx.play("select")
 	Game.open_settings(self, func(): start_btn.grab_focus())
+
+
+## Admin: istenen bölüme doğrudan gir, ölümsüzlüğü aç/kapat.
+func _toggle_admin() -> void:
+	Sfx.play("select")
+	if admin_panel:
+		admin_panel.queue_free()
+		admin_panel = null
+		start_btn.grab_focus()
+		return
+	admin_panel = PanelContainer.new()
+	admin_panel.add_theme_stylebox_override("panel", Game._box(Color("fff4e6"), Art.INK, 3))
+	ui.add_child(admin_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	admin_panel.add_child(v)
+	var head := Label.new()
+	head.text = "Admin: bölüme git"
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.add_theme_color_override("font_color", Art.INK)
+	v.add_child(head)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	v.add_child(grid)
+	var first: Button
+	for i in Game.STAGES.size():
+		var s: Dictionary = Game.STAGES[i]
+		var b := _btn(grid, "%d. %s" % [i + 1, s["name"]], _admin_go.bind(s["id"]))
+		b.add_theme_font_size_override("font_size", 18)
+		if first == null:
+			first = b
+	var fin := _btn(grid, "Final Sahnesi", _admin_go.bind("final"))
+	fin.add_theme_font_size_override("font_size", 18)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	v.add_child(row)
+	var god := _btn(row, "", func(): pass)
+	god.add_theme_font_size_override("font_size", 18)
+	var upd := func(): god.text = "Ölümsüz: %s" % ("AÇIK" if Game.debug_god else "kapalı")
+	upd.call()
+	god.pressed.connect(func():
+		Game.debug_god = not Game.debug_god
+		upd.call())
+	var close := _btn(row, "Kapat", _toggle_admin)
+	close.add_theme_font_size_override("font_size", 18)
+	admin_panel.reset_size()
+	admin_panel.position = (Vector2(1280, 720) - admin_panel.size) * 0.5
+	first.grab_focus()
+
+
+func _admin_go(id: String) -> void:
+	Sfx.play("select")
+	Game.admin_start(id)
 
 
 func _start(m: String) -> void:
