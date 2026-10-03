@@ -1174,6 +1174,8 @@ func _do_shot() -> void:
 		var ax := -1.0
 		if debug_at.is_valid_float():
 			ax = float(debug_at)
+		elif debug_at == "stealth" and current.stealth:
+			ax = current.stealth.position.x + 200.0
 		else:
 			for rm in current.room_marks:
 				if rm["kind"] == debug_at:

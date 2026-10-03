@@ -1,1 +1,4 @@
 .godot/
+tools/ai/raw/
+tools/ai/sheet_*.png
+__pycache__/

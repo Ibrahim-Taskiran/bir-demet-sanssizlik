@@ -418,7 +418,7 @@ func _bike(p: Vector2, f: float, et: float) -> void:
 	draw_set_transform(p + Vector2(-f * 4.0, -58), 0.0, Vector2(0.55, 0.55))
 	Art.person(self, {"facing": f, "hair_style": "cap", "hair": Color("e0453a"), "shirt": Color("f2d13a"), "pants": Color("3a4f7a"), "pose": "up", "phase": et * 10.0, "shock": true})
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	Art.text(self, p + Vector2(-f * 30.0 - 20.0, -110), "DIN DIN!", 14, Art.YELLOW, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 4)
+	Art.text(self, p + Vector2(-f * 30.0 - 20.0, -110), "DIN DIN!", 22, Art.YELLOW, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 4)
 
 
 func _scooter(p: Vector2, f: float, et: float) -> void:
@@ -498,11 +498,11 @@ func _stall(p: Vector2, k: String) -> void:
 			Art.circle(self, p + Vector2(18 + i * 34, -92), 18, Color("3f8a3a"))
 			draw_arc(p + Vector2(18 + i * 34, -92), 12, -1.0, 1.0, 6, Color("2f6a2a"), 3.0)
 		Art.circle(self, p + Vector2(52, -122), 18, Color("3f8a3a"))
-		Art.text(self, p + Vector2(-6, -26), "KARPUZ ₺", 18, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_CENTER, 164, true)
+		Art.text(self, p + Vector2(-6, -26), "KARPUZ ₺", 22, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_CENTER, 164, true)
 	else:
 		for i in 9:
 			Art.circle(self, p + Vector2(12 + (i % 5) * 32 + (i / 5) * 16, -86 - (i / 5) * 14), 12, Color("e0453a"))
-		Art.text(self, p + Vector2(-6, -26), "DOMATES", 18, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_CENTER, 164, true)
+		Art.text(self, p + Vector2(-6, -26), "DOMATES", 22, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_CENTER, 164, true)
 	draw_set_transform(p + Vector2(110, -100), 0.0, Vector2(0.8, 0.8))
 	Art.person(self, {"facing": -1.0, "hair_style": "cap", "hair": Color("5a4a6a"), "shirt": Color("f2a33a"), "pants": Color("3c3f4a"),
 		"pose": "up" if triggered and t < 1.5 else "normal"})

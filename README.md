@@ -66,6 +66,14 @@ scripts/route_map.gd      Rota haritası
 assets/fonts/             OFL lisanslı yazı tipleri
 ```
 
+## AI ile üretilen görseller
+
+`assets/ai/` içindeki binalar, tezgâhlar, eşyalar ve arka plan nesneleri yerel olarak (internete görsel göndermeden, ücretsiz) üretildi:
+
+- **ComfyUI** (GPL-3.0) ile **Stable Diffusion XL 1.0 base** (CreativeML Open RAIL++-M), **nerijs/pixel-art-xl** LoRA (CreativeML Open RAIL-M) ve **madebyollin/sdxl-vae-fp16-fix** (MIT). Bu lisanslar ticari kullanıma izin verir (lisanslardaki kullanım kısıtlarına uyulmak şartıyla).
+- Üretim: `tools/ai/gen.py tools/ai/pazar.json` (ComfyUI sunucusu `127.0.0.1:8188`'de açıkken, ComfyUI'nin python'u ile). Promptlar ve seçilen seed'ler `tools/ai/*.json` içinde; betik görseli 8x küçültür, beyaz arka planı siler, renkleri azaltır.
+- Görsel yoksa oyun eski kodla çizilmiş hâline döner. `Art.tex()` / `Art.sprite()` görselleri sanal piksel ızgarasına oturtarak çizer.
+
 ## Test
 
 Headless otomatik test (oyuncu kendi kendine yürür):

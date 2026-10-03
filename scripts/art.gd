@@ -17,6 +17,30 @@ static var ol_col := INK
 static var shade := true
 
 
+## AI ile üretilmiş piksel görseller (assets/ai). Yoksa null döner, çağıran kodla çizer.
+## Bir görsel pikseli dünyada PIX birimdir: oyunun sanal piksel ızgarasıyla aynı.
+const PIX := 1280.0 / 480.0
+static var _tex := {}
+
+
+static func tex(n: String) -> Texture2D:
+	if not _tex.has(n):
+		var p := "res://assets/ai/%s.png" % n
+		_tex[n] = load(p) if ResourceLoader.exists(p) else null
+	return _tex[n]
+
+
+## Görseli alt orta noktasından, piksel ızgarasına oturtarak çizer. Döndürür: dünyadaki boyutu.
+static func sprite(ci: CanvasItem, t: Texture2D, bottom: Vector2, mod: Color = Color.WHITE, flip: bool = false) -> Vector2:
+	var sz := Vector2(t.get_width(), t.get_height()) * PIX
+	var pos := ((bottom - Vector2(sz.x * 0.5, sz.y)) / PIX).round() * PIX
+	if flip:
+		ci.draw_texture_rect(t, Rect2(pos + Vector2(sz.x, 0), Vector2(-sz.x, sz.y)), false, mod)
+	else:
+		ci.draw_texture_rect(t, Rect2(pos, sz), false, mod)
+	return sz
+
+
 ## Dikey degrade dolgulu yuvarlak dikdörtgen (üst açık, alt koyu).
 static func grad_rect(ci: CanvasItem, r: Rect2, rad: float, top: Color, bottom: Color) -> void:
 	rad = minf(rad, minf(r.size.x, r.size.y) * 0.5)

@@ -320,6 +320,13 @@ func _draw_solid(r: Rect2, sk: String) -> void:
 	if sk.begins_with("head:"):
 		_draw_head(r, sk.substr(5))
 		return
+	# AI ile üretilmiş eşya görseli varsa onu çiz (önce temaya özel)
+	var pt := Art.tex("p_%s_%s" % [sk, theme_id])
+	if not pt:
+		pt = Art.tex("p_" + sk)
+	if pt:
+		draw_texture_rect(pt, r, false, Color("c8b4cc") if theme_id == "son" else Color.WHITE)
+		return
 	match sk:
 		"slab":
 			draw_rect(r, Color("8a7f66"))
@@ -448,7 +455,7 @@ func _draw_board(r: Rect2) -> void:
 				Art.ellipse(self, c + Vector2(cos(a), sin(a)) * 22.0, 14, 14, Color("ffd6e4"))
 			Art.circle(self, c, 14, Color("ffd35a"))
 	Art.text(self, Vector2(inner.position.x, inner.position.y + inner.size.y * 0.72), bd[0], 34, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, inner.size.x, true, 6, bg.darkened(0.5))
-	Art.text(self, Vector2(inner.position.x, inner.position.y + inner.size.y * 0.72 + 30.0), bd[1], 18, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
+	Art.text(self, Vector2(inner.position.x, inner.position.y + inner.size.y * 0.72 + 34.0), bd[1], 24, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
 	# alt kenarda sıra ampuller: panonun nerede bittiğini gösterir
 	var bx := r.position.x + 16.0
 	var bi := 0
@@ -499,7 +506,7 @@ func _draw_prop(r: Rect2, sk: String) -> void:
 				x += 16.0
 				i += 1
 			Art.rrect(self, Rect2(r.position, Vector2(r.size.x, 18)), 4, Color("2b4f80"))
-			Art.text(self, Vector2(r.position.x, r.position.y + 15), "BÜFE", 15, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
+			Art.text(self, Vector2(r.position.x, r.position.y + 15), "BÜFE", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
 		"koli":
 			# üst üste koliler, her biri biraz kaymış
 			var n := maxi(1, int(round(r.size.y / 55.0)))

@@ -55,6 +55,8 @@ var cam: Camera2D
 var hud: Control
 var world: Node2D
 var fx: Node2D
+## Net yazı katmanı (balonlar)
+var talk: CanvasLayer
 var parts: Particles
 var post: ColorRect
 var shake := 0.0
@@ -297,6 +299,12 @@ func _build() -> void:
 	mat.set_shader_parameter("warmth", 1.0 if theme_id in ["kopru", "son"] else 0.0)
 	post.material = mat
 	pl.add_child(post)
+
+	# konuşma balonları ve süzülen yazılar: piksel efektinin üstünde net, ama dünyayla birlikte kayar
+	talk = CanvasLayer.new()
+	talk.layer = 5
+	talk.follow_viewport_enabled = true
+	add_child(talk)
 
 	var hl := CanvasLayer.new()
 	hl.layer = 5
@@ -741,7 +749,7 @@ func say(pos: Vector2, text: String, dur: float = 1.6) -> void:
 	b.text = text
 	b.life = dur
 	b.position = pos
-	fx.add_child(b)
+	talk.add_child(b)
 
 
 func float_text(pos: Vector2, text: String, col: Color) -> void:
@@ -749,7 +757,7 @@ func float_text(pos: Vector2, text: String, col: Color) -> void:
 	f.text = text
 	f.color = col
 	f.position = pos
-	fx.add_child(f)
+	talk.add_child(f)
 
 
 func _draw_props() -> void:

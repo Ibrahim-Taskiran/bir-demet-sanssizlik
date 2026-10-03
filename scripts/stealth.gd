@@ -72,7 +72,7 @@ func _draw() -> void:
 		Art.rrect(self, h.grow(2), 6, Art.INK)
 		Art.grad_rect(self, h, 6, Color("5a4a6c"), Color("3b2a4a"))
 		Art.rrect(self, Rect2(h.position + Vector2(8, 8), Vector2(h.size.x - 16, 30)), 4, Color(0.75, 0.9, 1.0, 0.45))
-		Art.text(self, h.position + Vector2(0, 70), "SAKLAN ↓", 14, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_CENTER, h.size.x, true)
+		Art.text(self, h.position + Vector2(0, 70), "SAKLAN ↓", 24, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, h.size.x, true)
 	# lazer kapıları
 	for g in gates:
 		var x: float = g["x"]

@@ -10,6 +10,10 @@ var length := 3000.0
 var X0 := -700.0
 var X1 := 3700.0
 var rng := RandomNumberGenerator.new()
+## AI görsellerine uygulanan ışık (akşam sahnesinde koyu)
+var ai_mod := Color.WHITE
+const BUILDINGS := ["bina_pembe", "bina_mavi", "bina_sari", "bina_pembe2", "bina_sari2", "bina_mavi2"]
+const STALLS := ["tezgah_kirmizi", "tezgah_yesil", "tezgah_mavi"]
 
 
 func setup(s: Stage, m: String) -> void:
@@ -29,6 +33,7 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	rng.seed = hash(theme_id + mode)
+	ai_mod = Color("b8a0c0") if theme_id == "son" else Color.WHITE
 	if mode == "far":
 		_draw_far()
 		# hava perspektifi: uzak katman gökyüzü rengine karışır
@@ -64,6 +69,14 @@ func _draw() -> void:
 		"son":
 			_street(true)
 	_exit_sign()
+
+
+## AI görseli varsa alt orta noktasından çizer ve true döner.
+func _ai(n: String, bottom: Vector2) -> bool:
+	var t := Art.tex(n)
+	if t:
+		Art.sprite(self, t, bottom, ai_mod)
+	return t != null
 
 
 func _free_at(x: float, w: float) -> bool:
@@ -146,7 +159,7 @@ func _wall_deco(p: Vector2) -> void:
 			draw_rect(Rect2(p.x - 50, p.y - 70, 100, 130), Color("2b2233"))
 			draw_rect(Rect2(p.x - 44, p.y - 64, 88, 118), Color("ffd166"))
 			Art.heart(self, p + Vector2(0, -10), 22, Color("e2445c"))
-			Art.text(self, Vector2(p.x - 44, p.y + 44), "SEN + BEN", 13, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 88)
+			Art.text(self, Vector2(p.x - 44, p.y + 44), "SEN + BEN", 17, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 88)
 		1:
 			draw_rect(Rect2(p.x - 60, p.y + 40, 120, 10), Color("9b6b43"))
 			for i in 4:
@@ -194,7 +207,7 @@ func _apartment() -> void:
 	draw_rect(Rect2(258, 198, 144, 104), Color("c9a06b"))
 	draw_rect(Rect2(270, 206, 60, 44), Color.WHITE)
 	draw_rect(Rect2(338, 212, 54, 60), Color("fff3a8"))
-	Art.text(self, Vector2(272, 226), "AİDAT", 13, Color("c0392b"))
+	Art.text(self, Vector2(272, 226), "AİDAT", 18, Color("c0392b"))
 	Art.text(self, Vector2(272, 242), "Daire 7!", 11, Art.INK)
 	Art.text(self, Vector2(341, 232), "Asansör", 11, Art.INK)
 	Art.text(self, Vector2(341, 248), "bozuk.", 11, Art.INK)
@@ -221,7 +234,7 @@ func _apartment_tower() -> void:
 		draw_set_transform(Vector2(0, dy))
 		draw_rect(Rect2(s0.x, 380, x_end - s0.x, 202), Color("8fa77f"))
 		draw_rect(Rect2(s0.x, 376, x_end - s0.x, 6), Color("6e8660"))
-		Art.text(self, Vector2(s0.x + 40, 150), "KAT %d" % (i + 1), 40, Color(0, 0, 0, 0.12), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		Art.text(self, Vector2(s0.x + 40, 150), "KAT %d" % (i + 1), 40, Color(0, 0, 0, 0.22), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 		var dx := s0.x + 320.0
 		var n := i * 4 + 1
 		while dx < x_end - 160.0:
@@ -287,6 +300,10 @@ func _lamp(x: float, lit: bool) -> void:
 
 
 func _tree(p: Vector2, s: float) -> void:
+	var tt0 := Art.tex("agac" if rng.randf() < 0.5 else "agac2")
+	if tt0:
+		Art.sprite(self, tt0, p, ai_mod, rng.randf() < 0.5)
+		return
 	draw_rect(Rect2(p.x - 11 * s, p.y - 150 * s, 22 * s, 150 * s), Art.INK)
 	draw_rect(Rect2(p.x - 9 * s, p.y - 150 * s, 18 * s, 150 * s), Color("7a5232"))
 	draw_rect(Rect2(p.x - 9 * s, p.y - 150 * s, 5 * s, 150 * s), Color("94673f"))
@@ -306,6 +323,8 @@ func _tree(p: Vector2, s: float) -> void:
 
 
 func _simit_cart(p: Vector2) -> void:
+	if _ai("simit", p):
+		return
 	Art.rrect(self, Rect2(p.x - 50, p.y - 110, 100, 70), 6, Color("c0392b"))
 	draw_rect(Rect2(p.x - 44, p.y - 104, 88, 40), Color("fff4e6"))
 	for i in 3:
@@ -313,7 +332,7 @@ func _simit_cart(p: Vector2) -> void:
 	Art.circle(self, Vector2(p.x - 30, p.y - 20), 18, Art.INK)
 	Art.circle(self, Vector2(p.x + 30, p.y - 20), 18, Art.INK)
 	draw_rect(Rect2(p.x - 56, p.y - 124, 112, 16), Color("f2a33a"))
-	Art.text(self, Vector2(p.x - 56, p.y - 111), "SİMİT", 13, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 112, true)
+	Art.text(self, Vector2(p.x - 56, p.y - 111), "SİMİT", 18, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 112, true)
 
 
 func _girl_house(x: float) -> void:
@@ -367,6 +386,8 @@ func _park() -> void:
 
 
 func _bench(p: Vector2) -> void:
+	if _ai("bank", p):
+		return
 	draw_rect(Rect2(p.x - 60, p.y - 50, 120, 10), Color("9b6b43"))
 	draw_rect(Rect2(p.x - 60, p.y - 80, 120, 8), Color("9b6b43"))
 	draw_rect(Rect2(p.x - 60, p.y - 66, 120, 8), Color("9b6b43"))
@@ -412,6 +433,8 @@ func _shop() -> void:
 
 
 func _flower_shelf(p: Vector2) -> void:
+	if _ai("cicek_tezgahi", p + Vector2(0, 112)):
+		return
 	draw_rect(Rect2(p.x - 70, p.y, 140, 10), Color("9b6b43"))
 	draw_rect(Rect2(p.x - 64, p.y + 10, 8, 102), Color("7a5232"))
 	draw_rect(Rect2(p.x + 56, p.y + 10, 8, 102), Color("7a5232"))
@@ -460,6 +483,8 @@ func _clothing() -> void:
 
 
 func _clothes_rail(p: Vector2) -> void:
+	if _ai("askilik", p + Vector2(0, 162)):
+		return
 	draw_line(p + Vector2(-90, 0), p + Vector2(90, 0), Color("8a8f99"), 4.0)
 	draw_line(p + Vector2(-86, 0), p + Vector2(-86, 162), Color("8a8f99"), 4.0)
 	draw_line(p + Vector2(86, 0), p + Vector2(86, 162), Color("8a8f99"), 4.0)
@@ -472,6 +497,8 @@ func _clothes_rail(p: Vector2) -> void:
 
 
 func _mirror(p: Vector2) -> void:
+	if _ai("ayna", p):
+		return
 	Art.rrect(self, Rect2(p.x - 46, p.y - 230, 92, 220), 40, Color("c9a86a"))
 	Art.rrect(self, Rect2(p.x - 38, p.y - 222, 76, 204), 34, Color("cfe7f2"))
 	draw_line(p + Vector2(-20, -190), p + Vector2(10, -150), Color(1, 1, 1, 0.6), 4.0)
@@ -479,6 +506,8 @@ func _mirror(p: Vector2) -> void:
 
 
 func _shelf_stack(p: Vector2) -> void:
+	if _ai("giysi_rafi", p):
+		return
 	draw_rect(Rect2(p.x - 80, p.y - 150, 160, 150), Color("c9b0a0"))
 	for r in 3:
 		var y := p.y - 140 + r * 48
@@ -528,6 +557,8 @@ func _jewelry() -> void:
 
 
 func _showcase(p: Vector2) -> void:
+	if _ai("vitrin", p):
+		return
 	draw_rect(Rect2(p.x - 80, p.y - 120, 160, 120), Color("4a3b5c"))
 	draw_rect(Rect2(p.x - 80, p.y - 124, 160, 6), Color("e0b44a"))
 	Art.rrect(self, Rect2(p.x - 76, p.y - 190, 152, 66), 4, Color(0.75, 0.9, 1.0, 0.22))
@@ -548,6 +579,11 @@ func _market() -> void:
 	var cols: Array = [Color("e0453a"), Color("3fae5f"), Color("6c8ed8"), Color("f2a33a")]
 	var x := X0
 	while x < X1:
+		var st := Art.tex(STALLS[rng.randi() % STALLS.size()])
+		if st:
+			var ssz := Art.sprite(self, st, Vector2(x + st.get_width() * Art.PIX * 0.5, 592))
+			x += ssz.x + rng.randf_range(20, 90)
+			continue
 		_back_stall(Vector2(x, 588), cols[rng.randi() % cols.size()])
 		x += rng.randf_range(250, 330)
 	# bayraklar
@@ -750,7 +786,7 @@ func _metro() -> void:
 	x = 560.0
 	while x < length:
 		Art.rrect(self, Rect2(x, 256, 250, 28), 6, Color("2e3240"))
-		Art.text(self, Vector2(x, 278), "ŞANSSIZLAR İSTASYONU", 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 250, true)
+		Art.text(self, Vector2(x, 278), "ŞANSSIZLAR İSTASYONU", 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 250, true)
 		x += 900.0
 	x = 700.0
 	while x < length - 200.0:
@@ -764,7 +800,7 @@ func _metro() -> void:
 	for i in 5:
 		Art.circle(self, Vector2(150 + i * 62, 390), 7, Color.WHITE)
 		Art.ring(self, Vector2(150 + i * 62, 390), 7, Color("e0453a"), 3)
-	Art.text(self, Vector2(130, 356), "M9 · Ev → Çiçekçi → Sevgili", 14, Art.INK, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	Art.text(self, Vector2(130, 356), "M9 · Ev → Çiçekçi → Sevgili", 20, Art.INK, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	_fill(560, G, Color("6b6f7a"))
 	_fill(G, 760, Color("9aa0aa"))
 	_fill(G, G + 16, Color("f2d13a"))
@@ -786,17 +822,17 @@ func _metro_ad(p: Vector2, n: int) -> void:
 		0:
 			Art.text(self, p + Vector2(-72, 40), "HAYAT", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144, true)
 			Art.text(self, p + Vector2(-72, 66), "SİGORTASI", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144, true)
-			Art.text(self, p + Vector2(-72, 100), "Sana özel", 15, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144)
-			Art.text(self, p + Vector2(-72, 120), "%300 zam!", 15, Color("c0392b"), HORIZONTAL_ALIGNMENT_CENTER, 144, true)
+			Art.text(self, p + Vector2(-72, 100), "Sana özel", 20, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144)
+			Art.text(self, p + Vector2(-72, 126), "%300 zam!", 20, Color("c0392b"), HORIZONTAL_ALIGNMENT_CENTER, 144, true)
 		1:
 			Art.text(self, p + Vector2(-72, 40), "KASK AL", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144, true)
 			Art.circle(self, p + Vector2(0, 110), 34, Color("e0564a"))
 			draw_rect(Rect2(p.x - 38, p.y + 108, 76, 10), Color("bfe6ff"))
-			Art.text(self, p + Vector2(-72, 170), "Bugün lazım olur.", 13, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144)
+			Art.text(self, p + Vector2(-72, 170), "Bugün lazım olur.", 17, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144)
 		2:
 			Art.heart(self, p + Vector2(0, 70), 30, Color("e2445c"))
-			Art.text(self, p + Vector2(-72, 140), "Çiçek götür,", 16, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144, true)
-			Art.text(self, p + Vector2(-72, 162), "kalbini kazan!", 16, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144, true)
+			Art.text(self, p + Vector2(-72, 140), "Çiçek götür,", 20, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144, true)
+			Art.text(self, p + Vector2(-72, 166), "kalbini kazan!", 20, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 144, true)
 
 
 # ------------------------------------------------------------ köprü
@@ -894,6 +930,12 @@ func _draw_far() -> void:
 				var col: Color = [Color("f4b6a0"), Color("a8d0e6"), Color("f6e3a1"), Color("c7b8e0"), Color("b5dcb3")][rng.randi() % 5]
 				if evening:
 					col = col.darkened(0.45).lerp(Color("5b4a8a"), 0.35)
+				var bt := Art.tex(BUILDINGS[rng.randi() % BUILDINGS.size()])
+				if bt:
+					# AI binası: akşam koyulaşır
+					var bsz := Art.sprite(self, bt, Vector2(x + bt.get_width() * Art.PIX * 0.5, 476), Color("8a7fb0") if evening else Color.WHITE)
+					x += bsz.x + rng.randf_range(-6, 20)
+					continue
 				_building(Rect2(x, 470 - h, w, h), col, evening)
 				x += w + rng.randf_range(4, 30)
 		"park":
