@@ -753,9 +753,109 @@ func _draw_pit(x0: float, x1: float) -> void:
 			draw_line(Vector2(wx, G + 14 + sin(tt * 3.0 + wx * 0.05) * 3.0), Vector2(wx + 18, G + 14 + sin(tt * 3.0 + wx * 0.05) * 3.0), Color(1, 1, 1, 0.5), 2.0)
 			wx += 40.0
 		return
-	Art.grad_rect(self, Rect2(x0, G - 2, x1 - x0, 140), 0, Color("1a141c"), Color("0a070c"))
-	draw_rect(Rect2(x0 - 4, G - 4, 8, 20), Art.YELLOW)
-	draw_rect(Rect2(x1 - 4, G - 4, 8, 20), Art.YELLOW)
+	var t := _pit_tex(x0, x1)
+	var u := PxPerson.U
+	draw_texture_rect(t, Rect2(Vector2(x0, G - 4.0), Vector2(t.get_width(), t.get_height()) * u), false)
+	# kenarlarda uyarı konileri
+	for cx in [x0 - 16.0, x1 + 16.0]:
+		var ct := Px.tex("icons", "cone", Px.ICON_PAL)
+		draw_texture_rect(ct, Rect2(Vector2(cx - ct.get_width() * u * 0.5, G - ct.get_height() * u + 2.0), Vector2(ct.get_width(), ct.get_height()) * u), false)
+
+
+## Çukur kesiti: kırık kenar, katmanlı toprak (içeride beton), taşlar, kökler, derine doğru basamaklı karanlık.
+## Bir kez üretilir, saklanır (geo her karede çizilir).
+static var _pits := {}
+
+
+func _pit_tex(x0: float, x1: float) -> Texture2D:
+	var indoor := theme_id in Stage.INDOOR
+	var key := "%s:%d:%d" % [theme_id, int(x0), int(x1)]
+	if _pits.has(key):
+		return _pits[key]
+	var w := int(roundf((x1 - x0) / PxPerson.U))
+	var h := 84
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(key)
+	var ink := Color("1a1320")
+	var dark := Color("0b080e")
+	var top := Color("7a5638") if not indoor else Color("7a7680")
+	var lip := {"pazar": Color("9a8f80"), "sokak": Color("8a8a92"), "son": Color("6e6680"), "yatak": Color("b07a52"),
+		"apartman": Color("b8ae90"), "metro": Color("8a8f99")}.get(theme_id, Color("8f8577")) as Color
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	# kenar profili: her sütunda kırık kenar kalınlığı
+	var lipd := PackedInt32Array()
+	var ld := 3
+	for x in w:
+		ld = clampi(ld + r.randi_range(-1, 1), 2, 5)
+		lipd.append(ld)
+	var jag := 0
+	for x in w:
+		# bant kenarları yavaşça dalgalanır (sütun sütun gürültü yerine)
+		if x % 3 == 0:
+			jag = clampi(jag + r.randi_range(-1, 1), -2, 2)
+		for y in h:
+			var c: Color
+			var ly := lipd[x]
+			if y < ly:
+				c = lip.lightened(0.12) if y == 0 else lip
+			elif y == ly:
+				c = ink
+			else:
+				# derinlik bantları: sütuna göre biraz kayık, 6 basamak
+				var d := clampf(float(y - ly + jag) / float(h - 24), 0.0, 1.0)
+				var band := floorf(pow(d, 0.75) * 6.0) / 6.0
+				c = top.lerp(dark, band)
+				if not indoor and (y + x / 9) % 11 == 0 and band < 0.6:
+					c = c.darkened(0.12)
+				if indoor and band < 0.6 and (y - ly) % 14 == 0:
+					c = c.darkened(0.2)
+				# yan duvarlar: sol aydınlık, sağ gölgede
+				if x < 5:
+					c = c.lightened(0.14 * (1.0 - band))
+				elif x >= w - 5:
+					c = c.darkened(0.25)
+			img.set_pixel(x, y, c)
+	# taşlar (dışarıda) / borular (içeride)
+	if indoor:
+		var py := 22 + r.randi_range(0, 6)
+		for x in range(2, w - 2):
+			for k in 4:
+				var pc := Color("5f6b7a")
+				if k == 0:
+					pc = pc.lightened(0.3)
+				elif k == 3:
+					pc = pc.darkened(0.35)
+				img.set_pixel(x, py + k, pc)
+			if x % 24 == 4:
+				for k in 6:
+					img.set_pixel(x, py - 1 + k, Color("8a96a6"))
+	else:
+		for i in maxi(2, w / 14):
+			var sx := r.randi_range(3, w - 6)
+			var sy := r.randi_range(8, 34)
+			var sw := r.randi_range(3, 6)
+			var sh := r.randi_range(2, 4)
+			var sc := Color("8a8578").lerp(dark, float(sy) / 70.0)
+			for yy in range(-1, sh + 1):
+				for xx in range(-1, sw + 1):
+					var edge := yy < 0 or yy >= sh or xx < 0 or xx >= sw
+					if edge and (yy < 0 or yy >= sh) and (xx < 0 or xx >= sw):
+						continue
+					var cc := ink if edge else (sc.lightened(0.2) if yy == 0 and xx < 2 else sc)
+					if sx + xx >= 0 and sx + xx < w and sy + yy < h:
+						img.set_pixel(sx + xx, sy + yy, cc)
+		# kökler
+		for i in maxi(1, w / 30):
+			var rx := r.randi_range(4, w - 5)
+			var ry := lipd[rx] + 1
+			for k in r.randi_range(6, 14):
+				if rx >= 0 and rx < w:
+					img.set_pixel(rx, ry, Color("4a3020"))
+				ry += 1
+				rx += r.randi_range(-1, 1)
+	var t := ImageTexture.create_from_image(img)
+	_pits[key] = t
+	return t
 
 
 func _draw_clover(p: Vector2) -> void:
