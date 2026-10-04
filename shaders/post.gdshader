@@ -12,7 +12,7 @@ uniform float contrast = 1.04;
 uniform float vibrance = 1.04;
 uniform float grain = 0.025;
 // sanal çözünürlük: dünya bu kadar büyük piksellerle çizilir (0 = kapalı)
-uniform vec2 pix_res = vec2(480.0, 270.0);
+uniform vec2 pix_res = vec2(640.0, 360.0);
 uniform float posterize = 28.0;
 
 void fragment() {

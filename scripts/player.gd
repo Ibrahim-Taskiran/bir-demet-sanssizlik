@@ -467,7 +467,7 @@ func _draw() -> void:
 	if sleeping:
 		r = -PI * 0.5
 		by = -17.0
-	draw_set_transform(Vector2(0, by * s.y), r, s)
+	Art.xform(self, Vector2(0, by * s.y), r, s)
 	if death_style == "zap" and dt < 1.0 and int(dt * 14.0) % 2 == 0:
 		Art.skeleton(self)
 	else:
@@ -486,7 +486,7 @@ func _draw() -> void:
 			"cape": Game.has_charm("pelerin"),
 			"blink": alive and blink_t < 0.0 and shock <= 0.0,
 		})
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
 	var tt := Time.get_ticks_msec() / 1000.0
 	if sleeping:

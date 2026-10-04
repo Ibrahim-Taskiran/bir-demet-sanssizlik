@@ -1,0 +1,72 @@
+[
+ {
+  "name": "hero_pijama",
+  "w": 832,
+  "h": 1216,
+  "world_h": 118,
+  "pick": 0,
+  "seeds": [
+   501,
+   502,
+   503,
+   504,
+   505,
+   506
+  ],
+  "prompt": "full body character sprite of a cute young man with messy brown hair, wearing light blue vertical striped pajamas and white slippers, standing straight, arms relaxed at sides, three quarter view facing right, chibi proportions with slightly big head, isolated on plain white background, no ground, no shadow, game character asset"
+ },
+ {
+  "name": "hero_suit",
+  "w": 832,
+  "h": 1216,
+  "world_h": 118,
+  "pick": 2,
+  "seeds": [
+   511,
+   512,
+   513,
+   514,
+   515,
+   516
+  ],
+  "prompt": "full body character sprite of a cute young man with messy brown hair, wearing dark navy business suit with white shirt and red tie and black shoes, standing straight, arms relaxed at sides, three quarter view facing right, chibi proportions with slightly big head, isolated on plain white background, no ground, no shadow, game character asset"
+ },
+ {
+  "name": "hero_side",
+  "w": 832,
+  "h": 1216,
+  "world_h": 118,
+  "pick": 0,
+  "seeds": [
+   521,
+   522,
+   523,
+   524,
+   525,
+   526,
+   527,
+   528
+  ],
+  "prompt": "single full body character, side profile view facing right, a cute young man with messy brown hair walking to the right, wearing light blue striped pajamas, one character only, isolated on plain white background, no ground, no shadow, platformer game sprite"
+ },
+ {
+  "name": "hero_q",
+  "w": 832,
+  "h": 1216,
+  "world_h": 118,
+  "pick": 0,
+  "seeds": [
+   531,
+   532,
+   533,
+   534,
+   535,
+   536,
+   537,
+   538,
+   539,
+   540
+  ],
+  "prompt": "single chibi character, a cute young man with fluffy brown hair, big head, body and face turned to the right in three-quarter view, looking right, walking pose, wearing light blue striped long sleeve pajamas and brown slippers, one character only, full body, isolated on plain white background, no ground, no shadow, side scrolling platformer game sprite"
+ }
+]

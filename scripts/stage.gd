@@ -60,8 +60,8 @@ var talk: CanvasLayer
 var parts: Particles
 var post: ColorRect
 var shake := 0.0
-## Piksel sanat: bir sanal pikselin dünya boyutu (1280 / 480)
-const PIX := 1280.0 / 480.0
+## Piksel sanat: bir sanal pikselin dünya boyutu (1280 / 640)
+const PIX := 1280.0 / 640.0
 var cam_smooth := Vector2.ZERO
 var props: Node2D
 var florist: Node2D

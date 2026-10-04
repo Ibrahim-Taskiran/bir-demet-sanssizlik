@@ -92,10 +92,10 @@ func _draw() -> void:
 		Art.text(self, Vector2(px - 70, y + 34 + (i % 2) * 16), label, 13, Color(Art.INK, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 140, here)
 	# yürüyen küçük adam
 	var hx := lerpf(x0, x1, float(Game.stage_index) / float(maxi(n - 1, 1)))
-	draw_set_transform(Vector2(hx, y - 46 + sin(tt * 6.0) * 2.0), 0.0, Vector2(0.45, 0.45))
+	Art.xform(self, Vector2(hx, y - 46 + sin(tt * 6.0) * 2.0), 0.0, Vector2(0.45, 0.45))
 	Art.person(self, {"facing": 1.0, "outfit": "suit" if Game.has_suit() else "pijama", "look": Game.look["suit" if Game.has_suit() else "pijama"],
 		"hair": Player.HAIR, "phase": tt * 8.0, "swing": 1.0, "bouquet": Game.has_bouquet()})
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# kartlar
 	for i in opts.size():

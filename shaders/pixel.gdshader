@@ -2,7 +2,7 @@ shader_type canvas_item;
 // Menü ve final sahneleri için piksel sanat görünümü: altındaki her şeyi büyük piksellerle çizer.
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
-uniform vec2 pix_res = vec2(480.0, 270.0);
+uniform vec2 pix_res = vec2(640.0, 360.0);
 uniform float posterize = 28.0;
 
 void fragment() {

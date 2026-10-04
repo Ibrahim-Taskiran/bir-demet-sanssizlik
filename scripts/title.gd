@@ -153,23 +153,23 @@ func _draw() -> void:
 	var top := Vector2(250, -10)
 	var pp := top + Vector2(sin(sway), cos(sway)) * 300.0
 	draw_line(top, pp, Color("6b4430"), 3.0)
-	draw_set_transform(pp, -sway, Vector2(0.8, 0.8))
+	Art.xform(self, pp, -sway, Vector2(0.8, 0.8))
 	Art.rrect(self, Rect2(-65, 0, 130, 75), 8, Color("231c26"))
 	draw_rect(Rect2(-70, -6, 140, 12), Color("3a2f40"))
 	draw_rect(Rect2(-58, 32, 116, 16), Color("f5f0e6"))
 	for i in 9:
 		draw_rect(Rect2(-52 + i * 12, 32, 6, 9), Color("1a141c"))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# kahraman (farkında değil)
-	draw_set_transform(Vector2(260, 520 - 56), 0.0, Vector2(1.3, 1.3))
+	Art.xform(self, Vector2(260, 520 - 56), 0.0, Vector2(1.3, 1.3))
 	Art.person(self, {"facing": 1.0, "phase": tt * 9.0, "swing": 1.0, "outfit": "suit", "look": Game.look["suit"], "hair": Player.HAIR, "bouquet": true})
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	Art.ellipse(self, Vector2(260, 522), 40, 7, Color(0, 0, 0, 0.12))
 	# sevgili
-	draw_set_transform(Vector2(900, 520 - 56), 0.0, Vector2(1.3, 1.3))
+	Art.xform(self, Vector2(900, 520 - 56), 0.0, Vector2(1.3, 1.3))
 	Art.person(self, Stage.girl_look())
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	Art.heart(self, Vector2(900, 330 + sin(tt * 3.0) * 6.0), 14, Color("e2445c"))
 
 	Art.text(self, Vector2(0, 118), "Bir Demet", 44, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 10, Art.INK)

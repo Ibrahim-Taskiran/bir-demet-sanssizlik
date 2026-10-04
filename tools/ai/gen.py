@@ -91,12 +91,12 @@ def process(src: str, dest: str, block: int, remove_bg: bool, colors: int, world
                 n = int((np.asarray(im) == np.array(tmp, dtype=np.uint8)).all(axis=2).sum())
                 ImageDraw.floodfill(im, (sx, sy), key if n > w * h * 0.012 else (255, 255, 254), thresh=0)
     if world_h > 0.0:
-        # hedef dünya yüksekliği: nesneyi kırp, küçültme oranını boyuna göre seç (1 piksel = 1280/480 dünya birimi)
+        # hedef dünya yüksekliği: nesneyi kırp, küçültme oranını boyuna göre seç (1 piksel = 1280/640 dünya birimi)
         arr = np.asarray(im)
         ys, xs = np.where(~(arr == np.array(key, dtype=np.uint8)).all(axis=2))
         if len(ys):
             im = im.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
-        block = max(2, round(im.height / (world_h / (1280.0 / 480.0))))
+        block = max(2, round(im.height / (world_h / (1280.0 / 640.0))))
     small = im.resize((max(1, im.width // block), max(1, im.height // block)), Image.NEAREST)
     mask = [p == key for p in small.get_flattened_data()]
     q = small.quantize(colors=colors, method=Image.Quantize.MEDIANCUT).convert("RGBA")

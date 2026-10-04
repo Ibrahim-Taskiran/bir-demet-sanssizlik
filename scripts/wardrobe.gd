@@ -98,11 +98,11 @@ func _draw() -> void:
 	Art.rrect(self, Rect2(40, 140, 470, 400), 24, Color("3d3348"))
 	var pv_p: String = _options("pijama")[col] if row == 0 else Game.look["pijama"]
 	var pv_s: String = _options("suit")[col] if row == 1 else Game.look["suit"]
-	draw_set_transform(Vector2(170, 420), 0.0, Vector2(1.8, 1.8))
+	Art.xform(self, Vector2(170, 420), 0.0, Vector2(1.8, 1.8))
 	Art.person(self, {"facing": 1.0, "outfit": "pijama", "look": pv_p, "hair": Player.HAIR, "phase": tt * 2.0, "blink": fmod(tt, 3.1) < 0.12})
-	draw_set_transform(Vector2(380, 420), 0.0, Vector2(1.8, 1.8))
+	Art.xform(self, Vector2(380, 420), 0.0, Vector2(1.8, 1.8))
 	Art.person(self, {"facing": -1.0, "outfit": "suit", "look": pv_s, "hair": Player.HAIR, "bouquet": true, "blink": fmod(tt + 1.0, 3.4) < 0.12})
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	draw_rect(Rect2(60, 520, 430, 4), Color(1, 1, 1, 0.15))
 	Art.text(self, Vector2(40, 180), "Sabah", 20, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 260, true)
 	Art.text(self, Vector2(250, 180), "Teklif günü", 20, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 260, true)
@@ -125,9 +125,9 @@ func _draw() -> void:
 				Art.text(self, rr.position + Vector2(0, 80), "?", 48, Color(1, 1, 1, 0.3), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, true)
 				Art.mtext(self, rr.position + Vector2(10, 120), "%d farklı ölümde açılır" % need, 15, Color(1, 1, 1, 0.55), rr.size.x - 20, HORIZONTAL_ALIGNMENT_CENTER)
 			else:
-				draw_set_transform(rr.position + Vector2(76, 84), 0.0, Vector2(0.8, 0.8))
+				Art.xform(self, rr.position + Vector2(76, 84), 0.0, Vector2(0.8, 0.8))
 				Art.person(self, {"facing": 1.0, "outfit": kind, "look": id, "hair": Player.HAIR, "outline": false})
-				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 				var nm: String = Game.PIJAMAS[id] if kind == "pijama" else Game.SUITS[id]
 				Art.mtext(self, rr.position + Vector2(6, 156), nm, 14, Art.INK, rr.size.x - 12, HORIZONTAL_ALIGNMENT_CENTER, 2, true)
 				if worn:

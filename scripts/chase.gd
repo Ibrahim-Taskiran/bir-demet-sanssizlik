@@ -57,9 +57,9 @@ func _draw() -> void:
 			"hair": [Color("8a5a8a"), Color("c98a2b"), Color("5a4a6a"), Color("7a3b2e")][i % 4],
 			"shirt": [Color("6c8ed8"), Color("e86fa4"), Color("5fae7e"), Color("f2a33a")][i % 4], "pants": Color("4a3b5c"), "skirt": true,
 			"shock": i % 3 == 0, "pose": "up" if i % 3 == 1 else "normal"}
-		draw_set_transform(Vector2(bx, by - 56.0 * 0.9 - absf(sin(ph)) * 6.0), 0.0, Vector2(0.9, 0.9))
+		Art.xform(self, Vector2(bx, by - 56.0 * 0.9 - absf(sin(ph)) * 6.0), 0.0, Vector2(0.9, 0.9))
 		Art.person(self, look)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 		Art.rrect(self, Rect2(bx + 16, by - 50, 20, 22), 3, Color("ffd166"))
 	for i in 6:
 		var k := fmod(tt * 1.5 + i * 0.17, 1.0)

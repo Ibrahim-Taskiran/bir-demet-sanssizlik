@@ -210,15 +210,15 @@ func _draw() -> void:
 	var gy := GROUND - 56 * S
 	if said_yes and not hugged:
 		gy -= absf(sin((tt - T_YES) * 9.0)) * 18.0
-	draw_set_transform(Vector2(girl_x, gy), 0.0, Vector2(S, S))
+	Art.xform(self, Vector2(girl_x, gy), 0.0, Vector2(S, S))
 	Art.person(self, girl)
 	var boy := {"facing": 1.0, "phase": tt * 9.0, "swing": 1.0 if walking else 0.0, "outfit": "suit", "look": Game.look["suit"],
 		"hair": Player.HAIR, "bouquet": not gave, "pose": pose, "happy": hugged}
 	if kneeling:
 		boy["ring_box"] = clampf((tt - T_OPEN) * 3.0, 0.0, 1.0)
-	draw_set_transform(Vector2(boy_x, GROUND - 56 * S + (20.0 * S if kneeling else 0.0)), 0.0, Vector2(S, S))
+	Art.xform(self, Vector2(boy_x, GROUND - 56 * S + (20.0 * S if kneeling else 0.0)), 0.0, Vector2(S, S))
 	Art.person(self, boy)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
 	for h in hearts:
 		var a := 1.0 - float(h["t"]) / 3.0

@@ -1,6 +1,6 @@
 class_name Art
 extends RefCounted
-## Ortak çizim yardımcıları. Her şey kodla çizilir.
+## Ortak çizim yardımcıları.
 
 const INK := Color("2b2233")
 const SKIN := Color("f2c29b")
@@ -19,7 +19,7 @@ static var shade := true
 
 ## AI ile üretilmiş piksel görseller (assets/ai). Yoksa null döner, çağıran kodla çizer.
 ## Bir görsel pikseli dünyada PIX birimdir: oyunun sanal piksel ızgarasıyla aynı.
-const PIX := 1280.0 / 480.0
+const PIX := 1280.0 / 640.0
 static var _tex := {}
 
 
@@ -229,227 +229,19 @@ static func bubble(ci: CanvasItem, anchor: Vector2, s: String, size: int = 20, b
 # ------------------------------------------------------------ karakter
 
 ## Önce mürekkep konturu, sonra karakterin kendisi.
+## Çağıranın çizim dönüşümü: karakter parçaları bunun üstüne döndürülür.
+static var cur_xf := Transform2D.IDENTITY
+
+
+## draw_set_transform yerine: dönüşümü hem uygular hem hatırlar (Art.person için).
+static func xform(ci: CanvasItem, pos: Vector2, rot: float = 0.0, scale: Vector2 = Vector2.ONE) -> void:
+	cur_xf = Transform2D(rot, scale, 0.0, pos)
+	ci.draw_set_transform(pos, rot, scale)
+
+
+## Piksel sanat karakter (bkz. PxPerson). Seçenekler: facing, phase, swing, pose, outfit, look, hair_style...
 static func person(ci: CanvasItem, o: Dictionary) -> void:
-	if o.get("outline", true):
-		var tint: Color = o.get("tint", Color.WHITE)
-		ol = 2.4
-		ol_col = Color(INK, 0.9 * tint.a)
-		_person(ci, o)
-		ol = 0.0
-	_person(ci, o)
-
-
-static func _person(ci: CanvasItem, o: Dictionary) -> void:
-	var f: float = o.get("facing", 1.0)
-	var ph: float = o.get("phase", 0.0)
-	var sw: float = o.get("swing", 0.0)
-	var skin: Color = o.get("skin", SKIN)
-	var hair: Color = o.get("hair", Color("3b2a20"))
-	var shirt: Color = o.get("shirt", Color("f08a3c"))
-	var pants: Color = o.get("pants", Color("34507a"))
-	var shoe: Color = o.get("shoe", INK)
-	var style: String = o.get("hair_style", "short")
-	var pose: String = o.get("pose", "normal")
-	var air: bool = o.get("air", false)
-	var dead: bool = o.get("dead", false)
-	var tint: Color = o.get("tint", Color.WHITE)
-	var outfit: String = o.get("outfit", "")
-	var lk: String = o.get("look", "")
-	match outfit:
-		"pijama":
-			shirt = PIJAMA_COL.get(lk, PIJAMA_COL["mavi"])
-			pants = shirt
-			shoe = Color("a0694a")
-		"suit":
-			shirt = SUIT_COL.get(lk, SUIT_COL["lacivert"])
-			pants = shirt.darkened(0.12)
-			shoe = Color("1a141c") if lk != "beyaz" else Color("8a5a3b")
-	if tint != Color.WHITE:
-		skin *= tint
-		hair *= tint
-		shirt *= tint
-		pants *= tint
-		shoe *= tint
-
-	var la := sin(ph) * 0.62 * sw
-	var a_front := la
-	var a_back := -la
-	if air:
-		a_front = 0.55
-		a_back = -0.35
-	var hip := Vector2(0, 10)
-	var legl := 46.0
-	var fb := hip + Vector2(-2.0 * f, 0) + Vector2(sin(a_back) * f, cos(a_back)) * legl
-	var ff := hip + Vector2(2.0 * f, 0) + Vector2(sin(a_front) * f, cos(a_front)) * legl
-	# diz çökme: arka diz yerde, ön bacak 90 derece. Ayaklar y=36'da (çağıran 20 px aşağı kaydırır).
-	var kneel := pose == "kneel"
-	var kb := hip + Vector2(-2.0 * f, 26)
-	var kf := hip + Vector2(f * 22.0, 0)
-	if kneel:
-		fb = kb + Vector2(-f * 22.0, 0)
-		ff = kf + Vector2(f * 2.0, 26)
-	var sh := Vector2(0, -14)
-	var arm := 30.0
-	var hb: Vector2
-	var hf: Vector2
-	match pose:
-		"give":
-			hb = sh + Vector2(sin(0.25) * f, cos(0.25)) * arm
-			hf = sh + Vector2(f * 31.0, -8.0)
-		"hug":
-			hb = sh + Vector2(f * 25.0, -4.0)
-			hf = sh + Vector2(f * 29.0, 3.0)
-		"kneel":
-			hb = sh + Vector2(f * 20.0, 4.0)
-			hf = sh + Vector2(f * 31.0, -6.0)
-		"cheeks":
-			hb = Vector2(-f * 15.0, -33.0)
-			hf = Vector2(f * 15.0, -33.0)
-		"up":
-			var wv := sin(ph * 3.0) * 4.0
-			hb = sh + Vector2(-f * 17.0, -27.0 + wv)
-			hf = sh + Vector2(f * 17.0, -29.0 - wv)
-		_:
-			var aa := -la * 0.9
-			if air:
-				aa = -0.9
-			hb = sh + Vector2(sin(-aa) * f, cos(-aa)) * arm
-			hf = sh + Vector2(sin(aa) * f, cos(aa)) * arm
-
-	if style == "long":
-		rrect(ci, Rect2(-20, -58, 40, 56), 17, hair.darkened(0.08))
-	if o.get("cape", false) and not dead:
-		var fl := sin(ph * 0.5) * 4.0 * sw + (10.0 if air else 0.0)
-		poly(ci, [Vector2(-8 * f, -24), Vector2(8 * f, -24), Vector2(-f * (20.0 + fl), 20.0), Vector2(-f * (8.0 + fl * 0.4), 24.0)], Color("d6334a").darkened(0.1) * tint)
-
-	# arka kol & bacak
-	limb(ci, sh + Vector2(-3.0 * f, 0), hb, 8.0, shirt.darkened(0.2))
-	circle(ci, hb, 5.0, skin.darkened(0.1))
-	if kneel:
-		limb(ci, hip + Vector2(-2.0 * f, 0), kb, 10.0, pants.darkened(0.18))
-		limb(ci, kb, fb, 10.0, pants.darkened(0.18))
-		ellipse(ci, fb + Vector2(-2.0 * f, -2), 5.0, 8.0, shoe)
-	else:
-		limb(ci, hip + Vector2(-2.0 * f, 0), fb, 10.0, pants.darkened(0.18))
-		ellipse(ci, fb + Vector2(4.0 * f, 1), 8.5, 5.0, shoe)
-
-	# gövde
-	if o.get("skirt", false):
-		poly(ci, [Vector2(-12, -2), Vector2(12, -2), Vector2(21, 26), Vector2(-21, 26)], shirt.darkened(0.08))
-	rrect(ci, Rect2(-13, -24, 26, 36), 10, shirt)
-	if ol <= 0.0:
-		match outfit:
-			"pijama":
-				match lk:
-					"kalp":
-						for hp in [Vector2(-6, -14), Vector2(5, -6), Vector2(-4, 4)]:
-							heart(ci, hp, 3.0, Color("e2445c") * tint)
-					"yildiz":
-						for sp in [Vector2(-6, -15), Vector2(6, -8), Vector2(-3, 3)]:
-							sparkle(ci, sp, 4.0, Color("ffd166") * tint)
-					"altin":
-						for i in 3:
-							ci.draw_line(Vector2(-7 + i * 7, -22), Vector2(-7 + i * 7, 10), Color(1, 1, 0.8, 0.55) * tint, 2.0)
-						sparkle(ci, Vector2(6, -14), 4.0, Color.WHITE * tint)
-					_:
-						for i in 3:
-							ci.draw_line(Vector2(-7 + i * 7, -22), Vector2(-7 + i * 7, 10), Color(1, 1, 1, 0.45) * tint, 2.0)
-				ci.draw_line(Vector2(-12, -22), Vector2(12, -22), shirt.darkened(0.25), 3.0)
-				for i in 3:
-					circle(ci, Vector2(f * 3.0, -14 + i * 9), 1.6, Color.WHITE * tint)
-			"suit":
-				# beyaz gömlek, kırmızı kravat, yaka
-				poly(ci, [Vector2(-6, -24), Vector2(6, -24), Vector2(0, -6)], Color.WHITE * tint)
-				poly(ci, [Vector2(-2, -22), Vector2(2, -22), Vector2(3, -10), Vector2(0, -6), Vector2(-3, -10)], Color("d6334a") * tint)
-				ci.draw_line(Vector2(-6, -24), Vector2(-1, -4), shirt.lightened(0.18), 2.0)
-				ci.draw_line(Vector2(6, -24), Vector2(1, -4), shirt.lightened(0.18), 2.0)
-				circle(ci, Vector2(0, 2), 1.6, Color("e0b44a") * tint)
-				rrect(ci, Rect2(-f * 11.0 - 3.0, -16, 6, 3), 1, Color.WHITE * tint)
-			_:
-				if o.get("stripe", false):
-					ci.draw_line(Vector2(-12, -8), Vector2(12, -8), shirt.lightened(0.35), 3.0)
-				ci.draw_line(Vector2(-4 * f, -22), Vector2(-4 * f, 8), shirt.darkened(0.1), 2.0)
-
-	# ön bacak
-	if kneel:
-		limb(ci, hip + Vector2(2.0 * f, 0), kf, 10.0, pants)
-		limb(ci, kf, ff, 10.0, pants)
-	else:
-		limb(ci, hip + Vector2(2.0 * f, 0), ff, 10.0, pants)
-	if outfit == "pijama" and ol <= 0.0 and not kneel:
-		ci.draw_line(hip + Vector2(2.0 * f, 0), ff, Color(1, 1, 1, 0.3) * tint, 2.0)
-	ellipse(ci, ff + Vector2(4.0 * f, 1), 8.5, 5.0, shoe)
-
-	# kafa
-	var hc := Vector2(0, -42)
-	match style:
-		"scarf":
-			circle(ci, hc + Vector2(-f * 2.0, 1), 21.0, hair)
-			poly(ci, [hc + Vector2(-f * 14.0, 12), hc + Vector2(-f * 22.0, 30), hc + Vector2(-f * 4.0, 20)], hair)
-			circle(ci, hc + Vector2(f * 3.0, 3), 14.5, skin)
-			for i in 5:
-				var a := -2.6 + i * 0.55
-				circle(ci, hc + Vector2(-f * 2.0, 1) + Vector2(cos(a) * f, sin(a)) * 17.0, 2.2, hair.lightened(0.45))
-		_:
-			circle(ci, hc, 18.0, skin)
-	match style:
-		"short":
-			arc_cap(ci, hc + Vector2(-f * 1.0, -1), 19.5, PI - 0.75, TAU + 0.12, f, hair, [Vector2(5, -7)])
-			circle(ci, hc + Vector2(f * 4.0, -17), 5.0, hair)
-			if ol <= 0.0:
-				ci.draw_arc(hc + Vector2(-f * 3.0, -4), 13.0, PI * 1.15, PI * 1.45, 6, Color(1, 1, 1, 0.22), 2.5, true)
-		"long":
-			arc_cap(ci, hc + Vector2(0, -1), 20.0, PI - 0.9, TAU + 0.25, f, hair, [Vector2(9, -4), Vector2(2, -9)])
-			circle(ci, hc + Vector2(-f * 10.0, -15), 5.0, Color("ff7aa8"))
-			circle(ci, hc + Vector2(-f * 10.0, -15), 2.0, YELLOW)
-		"cap":
-			arc_cap(ci, hc + Vector2(0, -2), 20.0, PI - 0.2, TAU + 0.2, f, hair)
-			rrect(ci, Rect2(minf(f * 6.0, f * 26.0), -47, 20, 5), 2, hair.darkened(0.2))
-		"bald":
-			pass
-
-	var eye := hc + Vector2(f * 7.0, 1.0)
-	if dead:
-		ci.draw_line(eye + Vector2(-3, -3), eye + Vector2(3, 3), INK, 2.2, true)
-		ci.draw_line(eye + Vector2(-3, 3), eye + Vector2(3, -3), INK, 2.2, true)
-	elif o.get("blink", false):
-		ci.draw_line(eye + Vector2(-3, 0.5), eye + Vector2(3, 0.5), INK, 2.2, true)
-	elif o.get("happy", false) or o.get("sleep", false):
-		ci.draw_arc(eye + Vector2(0, 2), 3.2, PI + 0.3, TAU - 0.3, 8, INK, 2.2, true)
-	else:
-		var shd := shade
-		shade = false
-		ellipse(ci, eye + Vector2(-0.4 * f, -0.4), 3.9, 4.6, Color.WHITE * tint, 12)
-		circle(ci, eye + Vector2(0.7 * f, 0.2), 2.6, INK)
-		circle(ci, eye + Vector2(1.4 * f, -1.0), 0.9, Color.WHITE)
-		shade = shd
-	# kaşlar ifadeyi taşır
-	if not dead and ol <= 0.0:
-		var by := -6.5
-		var tilt := 0.0
-		if o.get("shock", false):
-			by = -8.5
-		elif o.get("sad", false):
-			tilt = -1.6
-		elif pose == "kneel" or o.get("angry", false):
-			tilt = 1.4
-		ci.draw_line(eye + Vector2(-3.5 * f, by + tilt), eye + Vector2(3.0 * f, by - tilt), hair.darkened(0.2), 2.0, true)
-	circle(ci, hc + Vector2(f * 16.5, 3), 3.4, skin.darkened(0.12))
-	ellipse(ci, hc + Vector2(f * 6.0, 9), 4.2, 2.6, Color(1, 0.42, 0.42, 0.35))
-	if dead or o.get("shock", false):
-		circle(ci, hc + Vector2(f * 9.0, 10), 3.0, INK)
-	elif o.get("sad", false):
-		ci.draw_arc(hc + Vector2(f * 8.0, 13), 4.0, PI + 0.4, TAU - 0.4, 8, INK, 2.0, true)
-	else:
-		ci.draw_arc(hc + Vector2(f * 8.0, 7), 4.0, 0.35, PI - 0.35, 8, INK, 2.0, true)
-
-	# ön kol
-	limb(ci, sh + Vector2(3.0 * f, 0), hf, 8.0, shirt.darkened(0.06))
-	circle(ci, hf, 5.0, skin)
-	if o.get("bouquet", false):
-		bouquet(ci, hf + Vector2(f * 2.0, -2.0))
-	if o.has("ring_box"):
-		ring_box(ci, hf + Vector2(f * 6.0, -4.0), float(o["ring_box"]))
+	PxPerson.draw(ci, cur_xf, o)
 
 
 ## Yüzük kutusu. open: 0 kapalı, 1 tamamen açık (pırlanta parlar).
