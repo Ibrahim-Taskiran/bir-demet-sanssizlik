@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dk03lj1ud2di7"
-path="res://.godot/imported/Baloo2.ttf-c3e219a2a77cbf36f8f815e88f09ed02.fontdata"
+uid="uid://cxgjnvkdpeicy"
+path="res://.godot/imported/Tiny5.ttf-d04598974fc0b60118ba5c3bcaf9a3d4.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/Baloo2.ttf"
-dest_files=["res://.godot/imported/Baloo2.ttf-c3e219a2a77cbf36f8f815e88f09ed02.fontdata"]
+source_file="res://assets/fonts/Tiny5.ttf"
+dest_files=["res://.godot/imported/Tiny5.ttf-d04598974fc0b60118ba5c3bcaf9a3d4.fontdata"]
 
 [params]
 

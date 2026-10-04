@@ -1,0 +1,79 @@
+# Arayüz simgeleri. Renkler Px.ICON_PAL'dan.
+
+= heart 4 4
+.oo..oo.
+oRRooRpo
+oRRRRRpo
+oRRRRRRo
+.orRRRo.
+..orRo..
+...oo...
+
+= heart_empty 4 4
+.oo..oo.
+oGGooGgo
+oGeeeegO
+oGeeeeGo
+.oGeeGo.
+..oGGo..
+...oo...
+
+= clock 5 5
+...ooo...
+.ooWWWoo.
+.oWWKWWo.
+oWWWKWWWo
+oWWWKKKWo
+oWWWWWWWo
+.oWWWWWo.
+.ooWWWoo.
+...ooo...
+
+= sun 5 5
+....Y....
+.Y.ooo.Y.
+..oYYYo..
+.oYYYYYo.
+YoYYYYYoY
+.oYYYYyo.
+..oYyyo..
+.Y.ooo.Y.
+....Y....
+
+= skull 5 5
+..ooooo..
+.oWWWWWo.
+oWWWWWWWo
+oWKKWKKWo
+oWKKWKKWo
+oWWWKWWWo
+.ogWWWgo.
+..oWgWo..
+..ooooo..
+
+= clover 4 4
+.oo.oo..
+oNMooNo.
+oNNNNno.
+.oNnNo..
+oNNnNNo.
+oNnoNno.
+.oo.oo..
+....o...
+
+= clover_off 4 4
+.oo.oo..
+oGgooGo.
+oGGGGeo.
+.oGeGo..
+oGGeGGo.
+oGeoGeo.
+.oo.oo..
+....o...
+
+= daisy 4 4
+..oWo...
+.oWWWo..
+oWWYWWo.
+.oWWWo..
+..oWo...

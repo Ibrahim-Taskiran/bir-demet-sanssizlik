@@ -24,7 +24,7 @@ Hikâye durakları arasındaki yolculuk bölümlerini **rota haritasından** sen
 - **Devam Et:** yarım kalan tur, kaldığın bölümün başından sürer
 - **Affedici kontroller:** coyote time, zıplama tamponu, erken uyarılar, öğretici ipuçları, hızlı tekrar (R). Tırmanma odasında takılırsan bir süre sonra merdiven gelir
 - **Ayarlar:** müzik ve efekt sesi, tam ekran (F11), ekran sarsıntısı, kol titreşimi, tuş atama
-- **Görsel ve ses:** kodla çizilmiş gölgeli çizgi film grafikleri, parlama ve atmosfer efektleri; kodla üretilen müzik (elektrikli piyano, telli çalgı, flüt, zil, ped, davul) ve yankı/koro efektleri. Tek dış dosyalar OFL lisanslı yazı tipleridir (Baloo 2, Nunito)
+- **Görsel ve ses:** kodla çizilmiş gölgeli çizgi film grafikleri, parlama ve atmosfer efektleri; kodla üretilen müzik (elektrikli piyano, telli çalgı, flüt, zil, ped, davul) ve yankı/koro efektleri. Dış dosyalar: OFL lisanslı piksel yazı tipi Tiny5, yerel AI ile üretilmiş eşya görselleri (assets/ai) ve elle çizilmiş piksel parçalar (assets/px)
 
 ## Admin menüsü
 

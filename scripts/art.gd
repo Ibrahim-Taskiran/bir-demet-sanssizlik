@@ -191,6 +191,27 @@ static func arc_cap(ci: CanvasItem, c: Vector2, r: float, from: float, to: float
 	fill(ci, pts, col)
 
 
+# ------------------------------------------------------------ arayüz
+
+const PANEL := Color(0.13, 0.1, 0.15, 0.88)
+const PANEL_EDGE := Color("120d16")
+const PANEL_LINE := Color("5d4e63")
+
+
+## Piksel çerçeveli arayüz paneli: koyu kontur, açık iç çizgi, köşeleri kırık.
+static func panel(ci: CanvasItem, r: Rect2, bg: Color = PANEL, line: Color = PANEL_LINE, alpha: float = 1.0) -> void:
+	r = Rect2(r.position.round(), r.size.round())
+	var e := Color(PANEL_EDGE, PANEL_EDGE.a * alpha)
+	ci.draw_rect(Rect2(r.position.x + 3, r.position.y, r.size.x - 6, r.size.y), e)
+	ci.draw_rect(Rect2(r.position.x, r.position.y + 3, r.size.x, r.size.y - 6), e)
+	var i := r.grow(-3)
+	ci.draw_rect(Rect2(i.position.x + 2, i.position.y, i.size.x - 4, i.size.y), Color(line, line.a * alpha))
+	ci.draw_rect(Rect2(i.position.x, i.position.y + 2, i.size.x, i.size.y - 4), Color(line, line.a * alpha))
+	var f := i.grow(-2)
+	ci.draw_rect(f, Color(bg, bg.a * alpha))
+	ci.draw_rect(Rect2(f.position, Vector2(f.size.x, 2)), Color(1, 1, 1, 0.06 * alpha))
+
+
 # ------------------------------------------------------------ yazı
 
 static func text(ci: CanvasItem, pos: Vector2, s: String, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0, title: bool = false, outline: int = 0, ocol: Color = INK) -> void:

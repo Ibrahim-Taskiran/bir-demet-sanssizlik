@@ -24,6 +24,8 @@ func setup(s: Stage, m: String) -> void:
 	X1 = length + 900.0
 	if mode == "far":
 		X1 = length * 0.5 + 1400.0
+	# piksel dokular yan yana döşenir; başlangıç doku ızgarasına oturur
+	X0 = floorf(X0 / 480.0) * 480.0
 
 
 func _process(_delta: float) -> void:
@@ -79,6 +81,48 @@ func _ai(n: String, bottom: Vector2) -> bool:
 	return t != null
 
 
+## assets/px/tex_<ad>.png dokusunu r dikdörtgenine döşer (1 doku pikseli = 2 dünya birimi).
+## Çizim komutları dokuya referans tutmaz: dokular burada canlı kalmalı.
+static var _texs := {}
+
+
+func _tile(n: String, r: Rect2, mod: Color = Color.WHITE) -> bool:
+	if not _texs.has(n):
+		var p := "res://assets/px/tex_%s.png" % n
+		_texs[n] = load(p) if ResourceLoader.exists(p) else null
+	var t: Texture2D = _texs[n]
+	if t == null:
+		return false
+	var ts := t.get_size() * PxPerson.U
+	var y := r.position.y
+	while y < r.end.y:
+		var h := minf(ts.y, r.end.y - y)
+		var x := r.position.x
+		while x < r.end.x:
+			var w := minf(ts.x, r.end.x - x)
+			draw_texture_rect_region(t, Rect2(x, y, w, h), Rect2(Vector2.ZERO, Vector2(w, h) / PxPerson.U), mod)
+			x += ts.x
+		y += ts.y
+	return true
+
+
+## Dikey degrade bant (üst rengi alta doğru başka renge).
+func _vgrad(y0: float, y1: float, top: Color, bottom: Color) -> void:
+	draw_polygon(PackedVector2Array([Vector2(X0, y0), Vector2(X1, y0), Vector2(X1, y1), Vector2(X0, y1)]),
+		PackedColorArray([top, top, bottom, bottom]))
+
+
+## Pencereden içeri düşen güneş ışığı: eğik, yumuşak kenarlı huzme ve yerde aydınlık leke.
+func _sunbeam(x0: float, x1: float, top: float, slant: float, a: float = 0.2) -> void:
+	var warm := Color(1.0, 0.93, 0.72)
+	for i in 3:
+		var g := i * 14.0
+		var c := Color(warm, a * (0.45 if i > 0 else 1.0))
+		draw_polygon(PackedVector2Array([Vector2(x0 - g, top), Vector2(x1 + g, top), Vector2(x1 + g - slant, G + 40), Vector2(x0 - g - slant, G + 40)]),
+			PackedColorArray([c, c, Color(c, 0.0), Color(c, 0.0)]))
+	Art.ellipse(self, Vector2((x0 + x1) * 0.5 - slant, G + 26), (x1 - x0) * 0.75, 14, Color(warm, a * 1.4))
+
+
 func _free_at(x: float, w: float) -> bool:
 	for r in stage.avoid:
 		var v: Vector2 = r
@@ -94,6 +138,46 @@ func _fill(y0: float, y1: float, col: Color) -> void:
 # ------------------------------------------------------------ yatak odası
 
 func _bedroom() -> void:
+	if not _tile("duvar_yatak", Rect2(X0, 0, X1 - X0, 400)):
+		_bedroom_old()
+		return
+	_fill(-400, 0, Color("8f97ad"))
+	_tile("lambri_yatak", Rect2(X0, 400, X1 - X0, 178))
+	_tile("supurge_yatak", Rect2(X0, 576, X1 - X0, 24))
+	_tile("parke", Rect2(X0, G, X1 - X0, 160))
+	_fill(0, 10, Color("6e4a34"))
+	_fill(10, 14, Color("a0704c"))
+	_fill(14, 16, Color("4a3024"))
+	# tavana yakın gölge, zeminde duvar dibi gölgesi
+	_vgrad(16, 260, Color(0.2, 0.16, 0.3, 0.22), Color(0.2, 0.16, 0.3, 0.0))
+	_vgrad(G, G + 26, Color(0.18, 0.1, 0.06, 0.35), Color(0.18, 0.1, 0.06, 0.0))
+	var wx := 520.0
+	var wins: Array = []
+	while wx < length:
+		wins.append(wx + 90.0)
+		if not _ai("y_pencere", Vector2(wx + 90.0, 404)):
+			_window(Vector2(wx, 170), Color("bfe6ff"))
+		wx += 820.0
+	var deco := ["y_cerceve", "y_raf", "y_saat", "y_poster", "y_pano"]
+	var di := 0
+	var x := 950.0
+	while x < length - 200.0:
+		var m := fmod(x - 520.0, 820.0)
+		if m > 220.0 and m < 700.0:
+			var dn: String = deco[di % deco.size()]
+			di += 1
+			var bottom := {"y_raf": 290.0, "y_saat": 210.0}.get(dn, 330.0) as float
+			if not _ai(dn, Vector2(x, bottom)):
+				_wall_deco(Vector2(x, 250))
+		x += 430.0
+	if not _ai("y_yatak", Vector2(172, G + 2)):
+		_bed_old()
+	_ai("y_hali", Vector2(700, G + 52))
+	for c in wins:
+		_sunbeam(c - 70.0, c + 40.0, 120.0, 150.0)
+
+
+func _bedroom_old() -> void:
 	_fill(0, G, Color("f3dcc8"))
 	var x := X0
 	while x < X1:
@@ -108,13 +192,10 @@ func _bedroom() -> void:
 	while wx < length:
 		_window(Vector2(wx, 170), Color("bfe6ff"))
 		wx += 820.0
-	x = 950.0
-	while x < length - 200.0:
-		var m := fmod(x - 520.0, 820.0)
-		if m > 220.0 and m < 700.0:
-			_wall_deco(Vector2(x, 250))
-		x += 430.0
-	# yatak
+	_bed_old()
+
+
+func _bed_old() -> void:
 	draw_rect(Rect2(34, 440, 22, 160), Color("7a5232"))
 	Art.rrect(self, Rect2(34, 430, 22, 30), 8, Color("9b6b43"))
 	draw_rect(Rect2(50, 560, 10, 40), Color("7a5232"))
@@ -124,7 +205,6 @@ func _bedroom() -> void:
 	Art.rrect(self, Rect2(120, 500, 196, 60), 14, Color("6c8ed8"))
 	for i in 5:
 		Art.circle(self, Vector2(150 + i * 36, 530), 6, Color("8fb0ee"))
-	# halı
 	Art.ellipse(self, Vector2(620, 606), 130, 10, Color("d97a8c"))
 
 

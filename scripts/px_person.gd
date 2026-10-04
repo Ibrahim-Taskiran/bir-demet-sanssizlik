@@ -16,55 +16,12 @@ const SHIN := 11.0
 const UPPER := 8.0
 const FORE := 5.0
 
-static var _parts := {}
-static var _cache := {}
-
-
-static func _load() -> void:
-	var cur := ""
-	for line in FileAccess.get_file_as_string("res://assets/px/person.txt").split("\n"):
-		if line.begins_with("#") or line.strip_edges() == "":
-			continue
-		if line.begins_with("="):
-			var a := line.substr(1).split(" ", false)
-			cur = a[0]
-			_parts[cur] = {"pivot": Vector2(int(a[1]), int(a[2])), "rows": PackedStringArray()}
-		elif cur != "":
-			_parts[cur]["rows"].append(line)
-
-
-static func _tex(part: String, pal: Dictionary) -> Texture2D:
-	if _parts.is_empty():
-		_load()
-	var key := part
-	for k in pal:
-		key += k + (pal[k] as Color).to_html(false)
-	if _cache.has(key):
-		return _cache[key]
-	var rows: PackedStringArray = _parts[part]["rows"]
-	var w := 0
-	for r in rows:
-		w = maxi(w, r.length())
-	var img := Image.create(w, rows.size(), false, Image.FORMAT_RGBA8)
-	for y in rows.size():
-		var r: String = rows[y]
-		for x in r.length():
-			var ch := r[x]
-			if pal.has(ch):
-				img.set_pixel(x, y, pal[ch])
-	var t := ImageTexture.create_from_image(img)
-	_cache[key] = t
-	return t
-
-
 ## Parçayı pivotu "at" noktasına gelecek, "ang" kadar dönmüş çizer.
 static func _part(ci: CanvasItem, base: Transform2D, part: String, pal: Dictionary, at: Vector2, ang: float = 0.0, mod: Color = Color.WHITE) -> void:
-	if _parts.is_empty():
-		_load()
-	if not _parts.has(part):
+	if not Px.has("person", part):
 		return
-	var t := _tex(part, pal)
-	var piv: Vector2 = _parts[part]["pivot"]
+	var t := Px.tex("person", part, pal)
+	var piv := Px.pivot("person", part)
 	ci.draw_set_transform_matrix(base * Transform2D(ang, at * U))
 	ci.draw_texture_rect(t, Rect2(-piv * U, Vector2(t.get_width(), t.get_height()) * U), false, mod)
 
@@ -213,7 +170,7 @@ static func draw(ci: CanvasItem, base: Transform2D, o: Dictionary) -> void:
 			hp["h"] = Color("5a3e2c")
 			hp["d"] = Color("22160f")
 	var head := "head_" + style
-	if not _parts.has(head):
+	if not Px.has("person", head):
 		head = "head_short"
 	_part(ci, b, head, hp, HEAD, 0.0, tint)
 	var face := "face_normal"

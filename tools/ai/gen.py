@@ -3,7 +3,8 @@
 Kullanım (ComfyUI sunucusu 127.0.0.1:8188'de açıkken, ComfyUI venv python'u ile):
     python tools/ai/gen.py tools/ai/pazar.json [isim ...]
 
-Her öğe: {"name", "prompt", "w", "h", "seeds": [..], "pick": 0, "bg": true, "colors": 32}
+Her öğe: {"name", "prompt", "w", "h", "seeds": [..], "pick": 0, "bg": true, "colors": 32, "holes": true}
+("holes": false içteki beyaz alanları korur: çerçeve içi kağıt gibi)
 - Ham çıktı tools/ai/raw/<name>_<seed>.png
 - İşlenmiş (8x küçültülmüş, arka planı silinmiş, renkleri azaltılmış) assets/ai/<name>.png (pick'teki seed)
 - İnceleme için tools/ai/sheet_<json adı>.png
@@ -66,7 +67,7 @@ def render(prompt: str, w: int, h: int, seed: int, dest: str) -> None:
         f.write(data)
 
 
-def process(src: str, dest: str, block: int, remove_bg: bool, colors: int, world_h: float = 0.0) -> Image.Image:
+def process(src: str, dest: str, block: int, remove_bg: bool, colors: int, world_h: float = 0.0, holes: bool = True) -> Image.Image:
     im = Image.open(src).convert("RGB")
     key = (255, 0, 255)
     if remove_bg:
@@ -82,7 +83,7 @@ def process(src: str, dest: str, block: int, remove_bg: bool, colors: int, world
                 ImageDraw.floodfill(im, (sx, sy), key, thresh=14)
         # kapalı ama büyük saf beyaz boşluklar (tezgahın içi gibi) da arka plandır
         tmp = (1, 2, 3)
-        for sy in range(0, h, 24):
+        for sy in range(0, h if holes else 0, 24):
             for sx in range(0, w, 24):
                 c = px[sx, sy]
                 if c == key or min(c) < 247:
@@ -148,7 +149,7 @@ def main() -> None:
                 print("üretildi", it["name"], s, "%.0fs" % (time.time() - t0), flush=True)
         pick = it["seeds"][it.get("pick", 0)]
         process(os.path.join(RAW, "%s_%d.png" % (it["name"], pick)), os.path.join(OUT, it["name"] + ".png"),
-                it.get("block", 8), it.get("bg", True), it.get("colors", 32), it.get("world_h", 0.0))
+                it.get("block", 8), it.get("bg", True), it.get("colors", 32), it.get("world_h", 0.0), it.get("holes", True))
     sheet(items, os.path.splitext(os.path.basename(cfg_path))[0])
 
 

@@ -313,6 +313,31 @@ func _shade(r: Rect2, col: Color, rad: float = 6.0) -> void:
 	draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(r.size.x - 8, 3)), Color(1, 1, 1, 0.28))
 
 
+## Piksel sanat 9 dilim dokusu (assets/px/nine_<ad>.png): kenarlar sabit, orta döşenir. Yoksa false.
+static var _nines := {}
+
+
+func _nine(n: String, r: Rect2, margin: int = 4) -> bool:
+	if not _nines.has(n):
+		var p := "res://assets/px/nine_%s.png" % n
+		var sb: StyleBoxTexture = null
+		if ResourceLoader.exists(p):
+			sb = StyleBoxTexture.new()
+			sb.texture = load(p)
+			sb.set_texture_margin_all(margin)
+			sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+			sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+		_nines[n] = sb
+	var st: StyleBoxTexture = _nines[n]
+	if st == null:
+		return false
+	var u := PxPerson.U
+	draw_set_transform((r.position / u).round() * u, 0.0, Vector2(u, u))
+	draw_style_box(st, Rect2(Vector2.ZERO, (r.size / u).round()))
+	draw_set_transform(Vector2.ZERO)
+	return true
+
+
 func _draw_solid(r: Rect2, sk: String) -> void:
 	if sk.begins_with("pole:"):
 		_draw_pole(r, sk.substr(5))
@@ -326,6 +351,8 @@ func _draw_solid(r: Rect2, sk: String) -> void:
 		pt = Art.tex("p_" + sk)
 	if pt:
 		draw_texture_rect(pt, r, false, Color("c8b4cc") if theme_id == "son" else Color.WHITE)
+		return
+	if _nine(sk, r):
 		return
 	match sk:
 		"slab":
@@ -637,7 +664,15 @@ func _draw_head(r: Rect2, k: String) -> void:
 
 
 func _draw_plat(r: Rect2, sk: String, moving: bool) -> void:
+	if _nine(sk, Rect2(r.position, Vector2(r.size.x, 14)), 3):
+		if not moving:
+			for bx in [r.position.x + 16, r.end.x - 22]:
+				draw_rect(Rect2(bx, r.position.y + 14, 6, 14), Art.INK)
+				draw_rect(Rect2(bx + 2, r.position.y + 14, 2, 12), Color("7a5232"))
+		sk = "_done"
 	match sk:
+		"_done":
+			pass
 		"lily":
 			Art.ellipse(self, r.get_center() + Vector2(0, 4), r.size.x * 0.55, 12, Color("4f9a4a"))
 			Art.ellipse(self, r.get_center() + Vector2(0, 0), r.size.x * 0.5, 9, Color("6fbf5a"))
@@ -674,7 +709,13 @@ func _draw_bounce(r: Rect2, sk: String, squish: float) -> void:
 	var sq := r
 	sq.position.y += squish * 12.0
 	sq.size.y -= squish * 12.0
+	if sk == "bed" and _nine("bed", sq, 4):
+		var pw := 34.0
+		_nine("pillow", Rect2(sq.position + Vector2(6, -8), Vector2(pw, 14)), 3)
+		sk = "_done"
 	match sk:
+		"_done":
+			pass
 		"bed":
 			_shade(Rect2(sq.position + Vector2(0, 12), sq.size - Vector2(0, 12)), Color("8a5a3b"))
 			Art.rrect(self, Rect2(sq.position.x - 4, sq.position.y, sq.size.x + 8, 20), 10, Color("e8e0f0"))

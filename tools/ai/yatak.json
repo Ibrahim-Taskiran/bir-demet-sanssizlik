@@ -1,0 +1,8 @@
+[
+ {"name": "y_cerceve", "w": 832, "h": 1216, "world_h": 160, "seeds": [621, 622, 623], "pick": 2, "prompt": "wooden picture frame with a big red heart drawn on white paper, front view, single object, isolated on plain white background, no shadow, game asset", "holes": false},
+ {"name": "y_raf", "w": 1216, "h": 832, "world_h": 90, "seeds": [631, 632, 633], "pick": 1, "prompt": "small wooden wall shelf with colorful books, a potted succulent and a small photo frame, front view, single object, isolated on plain white background, no shadow, game asset"},
+ {"name": "y_saat", "w": 1024, "h": 1024, "world_h": 64, "seeds": [641, 642, 643], "pick": 2, "prompt": "round wall clock with wooden rim and white face, front view, single object, isolated on plain white background, no shadow, game asset"},
+ {"name": "y_poster", "w": 832, "h": 1216, "world_h": 150, "seeds": [651, 652, 653], "pick": 2, "prompt": "framed poster of a sunset over the sea with a small sailboat, thin black frame, front view, single object, isolated on plain white background, no shadow, game asset"},
+ {"name": "y_pano", "w": 1216, "h": 832, "world_h": 110, "seeds": [661, 662, 663], "pick": 0, "prompt": "cork pin board with polaroid photos and colorful sticky notes, wooden frame, front view, single object, isolated on plain white background, no shadow, game asset"},
+ {"name": "y_hali", "w": 1216, "h": 832, "world_h": 64, "seeds": [671, 672, 673], "pick": 0, "prompt": "rectangular green woven rug with cream border lying flat on the floor, low angle perspective view from the front, single object, isolated on plain white background, game asset"}
+]
