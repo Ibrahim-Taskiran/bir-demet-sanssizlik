@@ -8,7 +8,7 @@ uniform float posterize = 28.0;
 void fragment() {
 	vec2 ss = vec2(textureSize(screen_tex, 0));
 	vec2 cell = (floor(SCREEN_UV * pix_res) + 0.5) / pix_res;
-	vec3 c = texture(screen_tex, (floor(cell * ss) + 0.5) / ss).rgb;
+	vec3 c = textureLod(screen_tex, (floor(cell * ss) + 0.5) / ss, 0.0).rgb;
 	c = floor(clamp(c, 0.0, 1.0) * posterize + 0.5) / posterize;
 	COLOR = vec4(c, 1.0);
 }

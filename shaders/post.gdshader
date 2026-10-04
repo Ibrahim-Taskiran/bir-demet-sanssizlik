@@ -27,11 +27,12 @@ void fragment() {
 	vec3 c;
 	if (aberration > 0.0) {
 		vec2 o = d * aberration * 0.012;
-		c.r = texture(screen_tex, uv + o).r;
-		c.g = texture(screen_tex, uv).g;
-		c.b = texture(screen_tex, uv - o).b;
+		c.r = textureLod(screen_tex, uv + o, 0.0).r;
+		c.g = textureLod(screen_tex, uv, 0.0).g;
+		c.b = textureLod(screen_tex, uv - o, 0.0).b;
 	} else {
-		c = texture(screen_tex, uv).rgb;
+		// mip seviyesi sabit: hücre sınırlarında türev sıçrar, otomatik mip piksel kenarlarına ızgara çizer
+		c = textureLod(screen_tex, uv, 0.0).rgb;
 	}
 	// yumuşak parlama: parlak bölgelerin bulanık kopyası
 	if (bloom > 0.0) {
