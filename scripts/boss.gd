@@ -1,14 +1,19 @@
 extends Node2D
 ## Final boss: "Evren". Gökyüzündeki dev bulut piyano, yıldırım, göktaşı ve güvercin yağdırır.
-## Arenada beliren 3 nazar boncuğunu topla; her biri Evren'e vurur. Üçüncüde pes eder ve yol açılır.
+## Arenada beliren 5 nazar boncuğunu topla; her biri Evren'e vurur. Sonuncuda pes eder ve yol açılır.
+## Can azaldıkça saldırılar sıklaşır, çeşitlenir ve son iki canda ikişer gelir.
 
 const W := 1280.0
-const SPOTS := [Vector2(220, -60), Vector2(640, -330), Vector2(1060, -60), Vector2(400, -210), Vector2(880, -210)]
+const MAX_HP := 5
+## Platformlar zıplama yüksekliğine göre (≈136): yerden 110, üstteki 230'da. Boncuklar ayakta erişilir.
+const SPOTS := [Vector2(220, -60), Vector2(640, -300), Vector2(1060, -60), Vector2(400, -180), Vector2(880, -180)]
 
 var stage: Stage
 var tt := 0.0
 var started := false
-var hp := 3
+var hp := MAX_HP
+var orb_wait := 0.0
+var combo_t := 0.0
 var defeated := false
 var atk_t := 2.0
 var objs: Array = []
@@ -22,9 +27,9 @@ var spot_i := 0
 
 func setup_arena() -> void:
 	var g: Geo = stage.geo
-	g.oneway(position.x + 330, Stage.GROUND - 150, 140)
-	g.oneway(position.x + 810, Stage.GROUND - 150, 140)
-	g.oneway(position.x + 570, Stage.GROUND - 280, 140)
+	g.oneway(position.x + 330, Stage.GROUND - 110, 140)
+	g.oneway(position.x + 810, Stage.GROUND - 110, 140)
+	g.oneway(position.x + 570, Stage.GROUND - 230, 140)
 	wall_r = g.solid(position.x + W - 30, Stage.GROUND - 700, 30, 700, "girder", false)
 
 
@@ -48,10 +53,21 @@ func _process(delta: float) -> void:
 		_update_objs(delta, px)
 		queue_redraw()
 		return
+	var rage := float(MAX_HP - hp) / float(MAX_HP - 1)
 	atk_t -= delta
 	if atk_t <= 0.0:
 		_attack(px)
-		atk_t = [2.2, 1.8, 1.4][3 - hp]
+		atk_t = lerpf(2.0, 0.95, rage)
+		if hp <= 2:
+			combo_t = 0.45
+	if combo_t > 0.0:
+		combo_t -= delta
+		if combo_t <= 0.0:
+			_attack(px)
+	if orb_wait > 0.0:
+		orb_wait -= delta
+		if orb_wait <= 0.0:
+			_spawn_orb()
 	_update_objs(delta, px)
 	if orb_on and p.hitbox().grow(10).has_point(position + orb):
 		orb_on = false
@@ -83,21 +99,23 @@ func _hurt() -> void:
 		stage.geo.blocks.erase(wall_l)
 		stage.burst(position + Vector2(640, 140), "confetti", 60)
 		return
-	var lines := ["AAH! Nazar boncuğu mu?!", "Bu haksızlık!", "Daha bitmedi!"]
-	stage.say(position + Vector2(640, 260), lines[hp % 3], 1.6)
-	_spawn_orb()
+	var lines := ["Son şansın!", "Yeter artık!", "Daha bitmedi!", "Bu haksızlık!"]
+	stage.say(position + Vector2(640, 260), lines[clampi(hp - 1, 0, lines.size() - 1)], 1.6)
+	# yeni boncuk bir süre sonra, saldırılar arasında belirir
+	orb_wait = 1.4
 
 
 func _attack(px: float) -> void:
-	var kind: String = ["piano", "bolt", "meteor", "birds"][randi() % (2 + (3 - hp))]
+	var kinds := ["piano", "bolt", "meteor", "birds"]
+	var kind: String = kinds[randi() % mini(kinds.size(), 2 + (MAX_HP - hp))]
 	match kind:
 		"piano":
-			for i in (4 - hp):
+			for i in 1 + (MAX_HP - hp) / 2:
 				var tx := clampf(px + randf_range(-160, 160) + i * 140.0 * (1.0 if randf() < 0.5 else -1.0), 60.0, W - 60.0)
 				objs.append({"k": "piano", "x": tx, "y": -900.0, "vy": 0.0, "warn": 0.8 + i * 0.25})
 			Sfx.play("whistle")
 		"bolt":
-			for i in 2:
+			for i in 2 + (1 if hp <= 2 else 0):
 				objs.append({"k": "bolt", "x": clampf(px + (i * 2 - 1) * randf_range(0, 120), 40.0, W - 40.0), "warn": 0.9, "t": 0.0})
 			Sfx.play("crackle")
 		"meteor":
@@ -179,8 +197,8 @@ func _draw() -> void:
 			Art.circle(self, c + Vector2(s * 56, -6), 9, Art.INK)
 			draw_line(c + Vector2(s * 96, -42), c + Vector2(s * 30, -26), Art.INK, 7.0)
 		Art.arc_cap(self, c + Vector2(0, 50), 34, PI + 0.3, TAU - 0.3, 1.0, Art.INK)
-		for i in 3:
-			Art.heart(self, c + Vector2(-40 + i * 40, 110), 12, Color("e2445c") if i < hp else Color(1, 1, 1, 0.15))
+		for i in MAX_HP:
+			Art.heart(self, c + Vector2(-80 + i * 40, 110), 12, Color("e2445c") if i < hp else Color(1, 1, 1, 0.15))
 		# yıldırım kıvılcımları
 		if int(tt * 3.0) % 3 == 0:
 			draw_line(c + Vector2(-120, 60), c + Vector2(-140, 120), Art.YELLOW, 3.0)

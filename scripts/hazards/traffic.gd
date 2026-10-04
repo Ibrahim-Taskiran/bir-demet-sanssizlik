@@ -67,12 +67,25 @@ func _process(delta: float) -> void:
 				hit("kirmizi", "launch", {"v": Vector2(randf_range(-300, 300), -1300.0), "spin": 12.0})
 	cars = cars.filter(func(c): return float(c["y"]) < 260.0)
 	if not courier.is_empty():
-		courier["x"] = float(courier["x"]) + 980.0 * delta
-		if not courier["hit"] and player.alive:
+		if courier.get("fall", false):
+			courier["vy"] = float(courier["vy"]) + 1900.0 * delta
+			courier["y"] = float(courier["y"]) + float(courier["vy"]) * delta
+			courier["x"] = float(courier["x"]) + 300.0 * delta
+		else:
+			courier["x"] = float(courier["x"]) + 980.0 * delta
+			if over_pit(float(courier["x"]), 30.0):
+				courier["fall"] = true
+				courier["hit"] = true
+				courier["vy"] = -200.0
+				courier["y"] = 0.0
+				pit_fall_fx(float(courier["x"]), "Siparişiniz... düştü!")
+		if float(courier.get("y", 0.0)) > 420.0:
+			courier = {}
+		elif not courier["hit"] and player.alive:
 			if Rect2(float(courier["x"]) - 48, -68, 96, 68).intersects(prect()):
 				courier["hit"] = true
 				hit("kurye", "launch", {"v": Vector2(900, -700), "spin": 10.0})
-		if float(courier["x"]) > p + 1200.0:
+		if not courier.is_empty() and float(courier["x"]) > p + 1200.0:
 			courier = {}
 	queue_redraw()
 	front.queue_redraw()
@@ -112,7 +125,7 @@ func _draw() -> void:
 		if float(c["y"]) < 0.0:
 			_draw_car(c)
 	if not courier.is_empty():
-		_draw_courier(float(courier["x"]))
+		_draw_courier(float(courier["x"]), float(courier.get("y", 0.0)))
 
 
 func _draw_front() -> void:
@@ -142,15 +155,15 @@ func _draw_car_on(ci: CanvasItem, c: Dictionary) -> void:
 	ci.draw_rect(Rect2(x + w * 0.45 - 20.0 * s, y - 6.0 * s, 20.0 * s, 10.0 * s), Art.INK)
 
 
-func _draw_courier(x: float) -> void:
+func _draw_courier(x: float, y: float = 0.0) -> void:
 	for wx in [-32.0, 32.0]:
-		Art.circle(self, Vector2(x + wx, -16), 16, Art.INK)
-		Art.circle(self, Vector2(x + wx, -16), 7, Color("8a8f99"))
-	Art.rrect(self, Rect2(x - 36, -44, 72, 22), 8, Color("e0453a"))
-	Art.rrect(self, Rect2(x - 52, -84, 40, 36), 6, Color("f2a33a"))
-	Art.text(self, Vector2(x - 52, -60), "YEMEK", 10, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 40, true)
-	Art.xform(self, Vector2(x, -70), 0.0, Vector2(0.7, 0.7))
+		Art.circle(self, Vector2(x + wx, -16 + y), 16, Art.INK)
+		Art.circle(self, Vector2(x + wx, -16 + y), 7, Color("8a8f99"))
+	Art.rrect(self, Rect2(x - 36, -44 + y, 72, 22), 8, Color("e0453a"))
+	Art.rrect(self, Rect2(x - 52, -84 + y, 40, 36), 6, Color("f2a33a"))
+	Art.text(self, Vector2(x - 52, -60 + y), "YEMEK", 10, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 40, true)
+	Art.xform(self, Vector2(x, -70 + y), 0.0, Vector2(0.7, 0.7))
 	Art.person(self, {"facing": 1.0, "hair_style": "cap", "hair": Color("e0453a"), "shirt": Color("f2a33a"), "pants": Color("3c3f4a"), "pose": "give"})
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	for i in 3:
-		draw_line(Vector2(x - 60 - i * 14, -30 - i * 10), Vector2(x - 90 - i * 14, -30 - i * 10), Color(1, 1, 1, 0.6), 2.0)
+		draw_line(Vector2(x - 60 - i * 14, -30 - i * 10 + y), Vector2(x - 90 - i * 14, -30 - i * 10 + y), Color(1, 1, 1, 0.6), 2.0)

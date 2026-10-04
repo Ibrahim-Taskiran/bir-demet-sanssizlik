@@ -323,7 +323,7 @@ var debug_god := false
 ## Admin menüsünden başlatılan tur: rekor/zafer istatistiği yazılmaz.
 var admin_run := false
 var shot := ""
-## Test: oyuncuyu bir odanın önüne ya da x'e koy (--at=wall, --at=tunnel, --at=1500)
+## Test: oyuncuyu bir odanın önüne ya da x'e koy (--at=wall, --at=tunnel, --at=boss, --at=1500)
 var debug_at := ""
 var force_kinds: Array = []
 
@@ -1216,6 +1216,8 @@ func _do_shot() -> void:
 			ax = float(debug_at)
 		elif debug_at == "stealth" and current.stealth:
 			ax = current.stealth.position.x + 200.0
+		elif debug_at == "boss" and current.boss:
+			ax = current.boss.position.x + 300.0
 		else:
 			for rm in current.room_marks:
 				if rm["kind"] == debug_at:

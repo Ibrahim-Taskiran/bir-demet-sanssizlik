@@ -745,17 +745,23 @@ func _draw_bounce(r: Rect2, sk: String, squish: float) -> void:
 
 
 func _draw_pit(x0: float, x1: float) -> void:
-	if theme_id in ["kopru", "park"]:
-		# su
-		Art.grad_rect(self, Rect2(x0, G + 8, x1 - x0, 140), 0, Color("4aa3d8"), Color("1f5f8a"))
-		var wx := x0
-		while wx < x1 - 20.0:
-			draw_line(Vector2(wx, G + 14 + sin(tt * 3.0 + wx * 0.05) * 3.0), Vector2(wx + 18, G + 14 + sin(tt * 3.0 + wx * 0.05) * 3.0), Color(1, 1, 1, 0.5), 2.0)
-			wx += 40.0
-		return
 	var t := _pit_tex(x0, x1)
 	var u := PxPerson.U
 	draw_texture_rect(t, Rect2(Vector2(x0, G - 4.0), Vector2(t.get_width(), t.get_height()) * u), false)
+	if theme_id in WATER:
+		# dalga parıltıları: piksel ızgarasında kayan kısa çizgiler
+		var wy := G - 4.0 + WATER_Y * u
+		var i := 0
+		var wx := x0 + 14.0
+		while wx < x1 - 30.0:
+			var k := fmod(tt * 0.6 + i * 0.37, 1.0)
+			var ox := roundf((sin(tt * 1.4 + i) * 6.0) / u) * u
+			var row := float(2 + (i % 3) * 4) * u
+			var ln := roundf((10.0 + 8.0 * sin(k * PI)) / u) * u
+			draw_rect(Rect2(roundf((wx + ox) / u) * u, wy + row, ln, u), Color(1, 1, 1, 0.55 * sin(k * PI)))
+			wx += 46.0
+			i += 1
+		return
 	# kenarlarda uyarı konileri
 	for cx in [x0 - 16.0, x1 + 16.0]:
 		var ct := Px.tex("icons", "cone", Px.ICON_PAL)
@@ -765,6 +771,9 @@ func _draw_pit(x0: float, x1: float) -> void:
 ## Çukur kesiti: kırık kenar, katmanlı toprak (içeride beton), taşlar, kökler, derine doğru basamaklı karanlık.
 ## Bir kez üretilir, saklanır (geo her karede çizilir).
 static var _pits := {}
+const WATER := ["kopru", "park"]
+## Su yüzeyinin doku içindeki satırı (kenardan aşağı)
+const WATER_Y := 7
 
 
 func _pit_tex(x0: float, x1: float) -> Texture2D:
@@ -853,9 +862,56 @@ func _pit_tex(x0: float, x1: float) -> Texture2D:
 					img.set_pixel(rx, ry, Color("4a3020"))
 				ry += 1
 				rx += r.randi_range(-1, 1)
+	if theme_id in WATER:
+		_water(img, w, h, r)
 	var t := ImageTexture.create_from_image(img)
 	_pits[key] = t
 	return t
+
+
+## Su çukuru: kıyı kenarı (parkta çimen, köprüde taş rıhtım), yüzey köpüğü, derine doğru koyulaşan su.
+func _water(img: Image, w: int, h: int, r: RandomNumberGenerator) -> void:
+	var ink := Color("1a1320")
+	var park := theme_id == "park"
+	var bank := Color("6fae4f") if park else Color("9a958c")
+	var shallow := Color("5ab4e0")
+	var deep := Color("12385e")
+	for x in w:
+		for y in h:
+			var c: Color
+			if y < WATER_Y:
+				# kıyıdan suya inen eğim: yanlarda toprak/taş duvar, ortada boşluk (arka kıyı)
+				c = (Color("4f8a3a") if park else Color("7a756c")) if y > 1 else bank
+				if y == WATER_Y - 1:
+					c = ink
+			elif y == WATER_Y:
+				c = Color("e8f6ff") if (x + r.randi_range(0, 1)) % 5 != 0 else shallow.lightened(0.3)
+			else:
+				var d := clampf(float(y - WATER_Y) / float(h - WATER_Y - 8), 0.0, 1.0)
+				var band := floorf(pow(d, 0.8) * 5.0) / 5.0
+				c = shallow.lerp(deep, band)
+				# titreşimli bant kenarı
+				if (x + y) % 2 == 0 and fmod(pow(d, 0.8) * 5.0, 1.0) > 0.85:
+					c = shallow.lerp(deep, minf(1.0, band + 0.2))
+			# yan kıyılar
+			if x < 4 or x >= w - 4:
+				var side := x if x < 4 else w - 1 - x
+				c = (bank.darkened(0.15) if side > 0 else ink) if y < h else c
+				if side == 3 and y >= WATER_Y:
+					c = Color(c, 1.0).darkened(0.1)
+			img.set_pixel(x, y, c)
+	# köpük ve parıltı noktaları
+	for i in w / 6:
+		var sx := r.randi_range(5, w - 6)
+		var sy := r.randi_range(WATER_Y + 3, WATER_Y + 26)
+		img.set_pixel(sx, sy, shallow.lightened(0.45))
+	if park:
+		# kıyıda nilüfer ve saz
+		for i in maxi(1, w / 40):
+			var lx := r.randi_range(8, w - 14)
+			for xx in 5:
+				img.set_pixel(lx + xx, WATER_Y + 1, Color("4f9a4a"))
+			img.set_pixel(lx + 2, WATER_Y, Color("f38bb3"))
 
 
 func _draw_clover(p: Vector2) -> void:

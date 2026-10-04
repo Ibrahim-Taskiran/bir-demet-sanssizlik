@@ -130,7 +130,7 @@ func _physics_process(delta: float) -> void:
 		vel.x = signf(vel.x) * SLIDE_SPEED
 		stage.burst(position, "dust", 8, Color.WHITE, Vector2(-signf(vel.x) * 0.6, 0))
 		Sfx.play("whirr", -10.0, 1.8)
-	var low_ceiling := not _can_stand()
+	var low_ceiling := not can_stand()
 	ducking = on_ground and not in_hole and (slide_t > 0.0 or low_ceiling or (control and Input.is_action_pressed("duck")))
 
 	var spd := 270.0 * (1.15 if Game.has_charm("kahve") else 1.0)
@@ -315,7 +315,8 @@ func _land_on(b: Dictionary, top: float) -> void:
 		riding = b
 
 
-func _can_stand() -> bool:
+## Ayağa kalkacak yer var mı (üstte alçak pano yok mu)?
+func can_stand() -> bool:
 	var r := Rect2(position.x - 14.0, position.y - 112.0, 28.0, 110.0)
 	for b in stage.geo.blocks:
 		if b["type"] == "solid" and r.intersects(b["r"]):

@@ -29,6 +29,27 @@ func prect() -> Rect2:
 	return r
 
 
+## Yerel x bir çukurun (ya da suyun) üstünde mi? Kenarlardan biraz içeride sayılır.
+func over_pit(x: float, margin: float = 10.0) -> bool:
+	var wx := position.x + x
+	for pt in stage.geo.pits:
+		if wx > float(pt["x0"]) + margin and wx < float(pt["x1"]) - margin:
+			return true
+	return false
+
+
+## Çukura düşen canlı: suya düşerse sıçrar, yoksa toz kalkar; bir kez çağrılır.
+func pit_fall_fx(x: float, line: String) -> void:
+	var wp := position + Vector2(x, -20.0)
+	if stage.theme_id in ["kopru", "park"]:
+		stage.burst(wp, "splat", 14, Color("8fd0f0"))
+		Sfx.play("splash")
+	else:
+		stage.burst(wp, "dust", 10)
+		Sfx.play("whistle", -6.0, 1.6)
+	say(line, Vector2(x, -110.0), 1.0)
+
+
 ## Oyuncu bu tehlikenin bulunduğu zeminde mi duruyor?
 func on_floor() -> bool:
 	return player.on_ground and absf(player.position.y - position.y) < 4.0

@@ -247,9 +247,23 @@ func _process(delta: float) -> void:
 			while n < 60 and blocked(_body(e)):
 				e["x"] = float(e["x"]) + signf(float(e["vx"])) * 20.0
 				n += 1
+		if e.get("fall", false):
+			# çukura düştü: yavaşlayarak aşağı, ekrandan çıkınca kaybolur
+			e["vy"] = float(e["vy"]) + 1900.0 * delta
+			e["y"] = float(e["y"]) + float(e["vy"]) * delta
+			e["x"] = float(e["x"]) + float(e["vx"]) * 0.35 * delta
+			if float(e["y"]) > 420.0:
+				e["active"] = false
+			continue
 		# zaten bir engelin içindeyse (dönünce yine çarpıp yerinde titremesin) içinden geçsin
 		var stuck := blocked(_body(e))
 		e["x"] = float(e["x"]) + float(e["vx"]) * delta
+		if not e["flee"] and e["k"] in STOMPABLE and float(e["y"]) > -4.0 and over_pit(float(e["x"]), float(e["w"]) * 0.3):
+			e["fall"] = true
+			e["hit"] = true
+			e["vy"] = -120.0
+			pit_fall_fx(float(e["x"]), ["Aaaa!", "Çukur?!", "Annee!", "Ups!"][randi() % 4])
+			continue
 		if not stuck and not e["flee"] and not e["hit"] and blocked(_body(e)):
 			if e["k"] in STOMPABLE:
 				# kat farkı ya da alçak pano: geri dön
@@ -286,6 +300,12 @@ func _process(delta: float) -> void:
 			continue
 		if float(e["t"]) > 0.3 and float(e["y"]) > -40.0 and e["k"] in STOMPABLE:
 			tip("stomp")
+		if r.intersects(pr) and player.ducking and not player.can_stand() and e["k"] in STOMPABLE:
+			# pano altında eğilmiş oyuncunun kaçacak yeri yok: koşan sıyrılıp geçer
+			if not e.has("squeezed"):
+				e["squeezed"] = true
+				say("Pardon, pardon!", Vector2(float(e["x"]), -90.0), 0.8)
+			continue
 		if r.intersects(pr):
 			e["hit"] = true
 			var hp := position + Vector2(float(e["x"]), float(e["y"]) - h * 0.5)
