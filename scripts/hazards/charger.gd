@@ -415,9 +415,9 @@ func _bike(p: Vector2, f: float, et: float) -> void:
 	draw_line(p + Vector2(-26, -15), p + Vector2(0, -34), Color("3fb8a0"), 5.0)
 	draw_line(p + Vector2(26, -15), p + Vector2(0, -34), Color("3fb8a0"), 5.0)
 	draw_line(p + Vector2(f * 22.0, -15), p + Vector2(f * 20.0, -48), Color("3fb8a0"), 4.0)
-	draw_set_transform(p + Vector2(-f * 4.0, -58), 0.0, Vector2(0.55, 0.55))
+	Art.xform(self, p + Vector2(-f * 4.0, -58), 0.0, Vector2(0.55, 0.55))
 	Art.person(self, {"facing": f, "hair_style": "cap", "hair": Color("e0453a"), "shirt": Color("f2d13a"), "pants": Color("3a4f7a"), "pose": "up", "phase": et * 10.0, "shock": true})
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	Art.text(self, p + Vector2(-f * 30.0 - 20.0, -110), "DIN DIN!", 22, Art.YELLOW, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 4)
 
 
@@ -427,9 +427,9 @@ func _scooter(p: Vector2, f: float, et: float) -> void:
 	draw_line(p + Vector2(-22, -12), p + Vector2(22, -12), Color("3c3f4a"), 5.0)
 	draw_line(p + Vector2(f * 20.0, -12), p + Vector2(f * 16.0, -70), Color("3c3f4a"), 4.0)
 	draw_line(p + Vector2(f * 8.0, -70), p + Vector2(f * 24.0, -70), Color("3c3f4a"), 4.0)
-	draw_set_transform(p + Vector2(-f * 2.0, -46), 0.0, Vector2(0.62, 0.62))
+	Art.xform(self, p + Vector2(-f * 2.0, -46), 0.0, Vector2(0.62, 0.62))
 	Art.person(self, {"facing": f, "hair_style": "short", "hair": Color("e0b44a"), "shirt": Color("6c8ed8"), "pants": Color("3c3f4a"), "phase": 0.0, "pose": "give"})
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	for i in 3:
 		draw_line(p + Vector2(-f * (34.0 + i * 12.0), -20 - i * 8), p + Vector2(-f * (54.0 + i * 12.0), -20 - i * 8), Color(1, 1, 1, 0.6), 2.0)
 
@@ -503,10 +503,10 @@ func _stall(p: Vector2, k: String) -> void:
 		for i in 9:
 			Art.circle(self, p + Vector2(12 + (i % 5) * 32 + (i / 5) * 16, -86 - (i / 5) * 14), 12, Color("e0453a"))
 		Art.text(self, p + Vector2(-6, -26), "DOMATES", 22, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_CENTER, 164, true)
-	draw_set_transform(p + Vector2(110, -100), 0.0, Vector2(0.8, 0.8))
+	Art.xform(self, p + Vector2(110, -100), 0.0, Vector2(0.8, 0.8))
 	Art.person(self, {"facing": -1.0, "hair_style": "cap", "hair": Color("5a4a6a"), "shirt": Color("f2a33a"), "pants": Color("3c3f4a"),
 		"pose": "up" if triggered and t < 1.5 else "normal"})
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _melon(p: Vector2, et: float) -> void:
@@ -521,9 +521,9 @@ func _melon(p: Vector2, et: float) -> void:
 func _runner(p: Vector2, f: float, et: float, look: Dictionary, briefcase: bool) -> void:
 	var o := {"facing": f, "phase": et * 14.0, "swing": 1.0, "shock": briefcase}
 	o.merge(look)
-	draw_set_transform(p + Vector2(0, -56.0 * 0.78), 0.0, Vector2(0.78, 0.78))
+	Art.xform(self, p + Vector2(0, -56.0 * 0.78), 0.0, Vector2(0.78, 0.78))
 	Art.person(self, o)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	if briefcase:
 		Art.rrect(self, Rect2(p.x - f * 26.0 - 12.0, p.y - 44, 24, 18), 3, Color("6b4430"))
 	else:
@@ -540,9 +540,9 @@ func _hook(p: Vector2) -> void:
 
 func _fisher(p: Vector2, cast: bool) -> void:
 	draw_rect(Rect2(p.x - 26, p.y - 34, 30, 34), Color("6c8ed8"))
-	draw_set_transform(p + Vector2(-46, -56.0 * 0.85), 0.0, Vector2(0.85, 0.85))
+	Art.xform(self, p + Vector2(-46, -56.0 * 0.85), 0.0, Vector2(0.85, 0.85))
 	Art.person(self, {"facing": -1.0, "hair_style": "cap", "hair": Color("3c3f4a"), "shirt": Color("8a7a62"), "pants": Color("3a4f7a"), "pose": "up" if cast else "normal"})
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	if not cast:
 		draw_line(p + Vector2(-30, -60), p + Vector2(-150, -170), Color("5e3b24"), 3.0)
 		draw_line(p + Vector2(-150, -170), p + Vector2(-170, 0), Color(1, 1, 1, 0.5), 1.0)

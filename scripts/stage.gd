@@ -400,7 +400,7 @@ func pause() -> void:
 	if get_tree().paused:
 		return
 	hud.banner_t = 999.0
-	add_child(load("res://scripts/pause_menu.gd").new())
+	add_child.call_deferred(load("res://scripts/pause_menu.gd").new())
 
 
 func _update_sleep(delta: float) -> void:

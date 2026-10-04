@@ -83,12 +83,12 @@ func _draw() -> void:
 	Art.rrect(self, Rect2(-44, -4, 88, 8), 3, Color("3fb8a0"))
 	if st >= 2 and not (st == 5 and ax == 0.0 and door_open <= 0.0) and not (st == 4):
 		var walking := st == 2 or st == 3 or (st == 5 and ax != 0.0)
-		draw_set_transform(Vector2(ax, -56.0 * SCALE), 0.0, Vector2(SCALE, SCALE))
+		Art.xform(self, Vector2(ax, -56.0 * SCALE), 0.0, Vector2(SCALE, SCALE))
 		Art.person(self, {"facing": face, "hair_style": "scarf", "hair": Color("8e5ea2"), "shirt": Color("c05c7e"),
 			"pants": Color("5a4a6a"), "skirt": true, "phase": t * 9.0, "swing": 1.0 if walking else 0.0,
 			"pose": "up" if st == 2 else "normal", "shoe": Color("3c3f4a")})
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 		if st == 5 and ax != 0.0:
-			draw_set_transform(Vector2(ax - face * 26.0, -20), -face * 1.2, Vector2.ONE)
+			Art.xform(self, Vector2(ax - face * 26.0, -20), -face * 1.2, Vector2.ONE)
 			Art.person(self, {"facing": face, "dead": true, "shirt": Player.SHIRT, "pants": Player.PANTS, "hair": Player.HAIR, "stripe": true})
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)

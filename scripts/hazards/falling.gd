@@ -361,22 +361,22 @@ func _draw() -> void:
 			"piyano":
 				_draw_piano(pos, state == 2)
 			"tabure":
-				draw_set_transform(pos, rot * 0.2, Vector2.ONE)
+				Art.xform(self, pos, rot * 0.2, Vector2.ONE)
 				_draw_stool(Vector2.ZERO)
 			"cop":
 				if state == 2:
 					_draw_splat(pos, float(o["land_t"]))
 				else:
-					draw_set_transform(pos, rot, Vector2.ONE)
+					Art.xform(self, pos, rot, Vector2.ONE)
 					_draw_bag(Vector2.ZERO)
 			"vantilator":
-				draw_set_transform(pos, 0.0 if state == 2 else rot * 0.3, Vector2.ONE)
+				Art.xform(self, pos, 0.0 if state == 2 else rot * 0.3, Vector2.ONE)
 				_draw_fan(Vector2(0, -14), fan_angle, 0.0)
 			"kaktus":
-				draw_set_transform(pos, 0.0 if state == 2 else rot, Vector2.ONE)
+				Art.xform(self, pos, 0.0 if state == 2 else rot, Vector2.ONE)
 				_draw_cactus(Vector2.ZERO, 0.0)
 			"saksi":
-				draw_set_transform(pos, 0.0 if state == 2 else rot, Vector2.ONE)
+				Art.xform(self, pos, 0.0 if state == 2 else rot, Vector2.ONE)
 				_draw_pot(Vector2.ZERO, state == 2)
 			"kasa":
 				if state == 2:
@@ -387,7 +387,7 @@ func _draw() -> void:
 					_draw_crate(pos, rot)
 			"manken":
 				if state == 2:
-					draw_set_transform(pos + Vector2(0, -12), PI * 0.5, Vector2.ONE)
+					Art.xform(self, pos + Vector2(0, -12), PI * 0.5, Vector2.ONE)
 					_draw_mannequin(Vector2(0, 40), 0.0)
 				else:
 					_draw_mannequin(pos, rot * 1.4)
@@ -397,7 +397,7 @@ func _draw() -> void:
 				else:
 					_draw_chandelier(pos + Vector2(0, -30), rot * 0.3)
 			"yaprak":
-				draw_set_transform(pos + Vector2(0, -8), rot, Vector2.ONE)
+				Art.xform(self, pos + Vector2(0, -8), rot, Vector2.ONE)
 				Art.ellipse(self, Vector2.ZERO, 16, 7, Color("6fae3f"))
 				draw_line(Vector2(-16, 0), Vector2(16, 0), Color("4f7a2a"), 2.0)
 			"gokta":
@@ -405,7 +405,7 @@ func _draw() -> void:
 					_draw_crater(pos, float(o["land_t"]))
 				else:
 					_draw_meteor(pos, o["from"])
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_piano(p: Vector2, broken: bool) -> void:
@@ -414,7 +414,7 @@ func _draw_piano(p: Vector2, broken: bool) -> void:
 		for i in 6:
 			var kp := p + Vector2(-90 + i * 36, -8 - (i % 2) * 10)
 			draw_rect(Rect2(kp.x, kp.y, 14, 6), Color("f5f0e6"))
-		draw_set_transform(p, 0.06, Vector2(1.05, 0.9))
+		Art.xform(self, p, 0.06, Vector2(1.05, 0.9))
 		p = Vector2.ZERO
 	Art.rrect(self, Rect2(p.x - 65, p.y - 95, 130, 75), 8, dark)
 	draw_rect(Rect2(p.x - 70, p.y - 102, 140, 12), Color("3a2f40"))
@@ -425,7 +425,7 @@ func _draw_piano(p: Vector2, broken: bool) -> void:
 	draw_rect(Rect2(p.x + 51, p.y - 22, 9, 22), dark)
 	draw_line(Vector2(p.x - 52, p.y - 88), Vector2(p.x - 14, p.y - 88), Color(1, 1, 1, 0.25), 3.0)
 	if broken:
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_stool(p: Vector2) -> void:
@@ -464,7 +464,7 @@ func _draw_fan(hub: Vector2, ang: float, wob: float) -> void:
 
 
 func _draw_cactus(p: Vector2, wob: float) -> void:
-	draw_set_transform(p, wob, Vector2.ONE)
+	Art.xform(self, p, wob, Vector2.ONE)
 	Art.poly(self, [Vector2(-20, -24), Vector2(20, -24), Vector2(15, 0), Vector2(-15, 0)], Color("c8693f"))
 	draw_rect(Rect2(-22, -28, 44, 7), Color("b35a33"))
 	Art.rrect(self, Rect2(-10, -60, 20, 36), 9, Color("4f9a4a"))
@@ -473,7 +473,7 @@ func _draw_cactus(p: Vector2, wob: float) -> void:
 	for i in 6:
 		draw_line(Vector2(-10 + (i % 2) * 20, -54 + i * 5), Vector2(-14 + (i % 2) * 28, -56 + i * 5), Art.INK, 1.0)
 	Art.circle(self, Vector2(0, -62), 5, Color("f38bb3"))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_pot(p: Vector2, broken: bool) -> void:
@@ -512,28 +512,28 @@ func _draw_crater(p: Vector2, lt: float) -> void:
 
 
 func _draw_crate(p: Vector2, r: float) -> void:
-	draw_set_transform(p, r, Vector2.ONE)
+	Art.xform(self, p, r, Vector2.ONE)
 	draw_rect(Rect2(-30, -40, 60, 40), Color("c48c5c"))
 	draw_rect(Rect2(-30, -40, 60, 6), Color("9b6b43"))
 	draw_rect(Rect2(-30, -20, 60, 5), Color("9b6b43"))
 	for i in 3:
 		Art.circle(self, Vector2(-18 + i * 18, -42), 9, Color("f2a33a"))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_mannequin(p: Vector2, r: float) -> void:
-	draw_set_transform(p, r, Vector2.ONE)
+	Art.xform(self, p, r, Vector2.ONE)
 	draw_line(Vector2(0, -6), Vector2(0, 0), Color("8a8f99"), 4.0)
 	Art.ellipse(self, Vector2(0, 0), 18, 4, Color("8a8f99"))
-	draw_set_transform(p + Vector2(0, -62).rotated(r), r, Vector2(0.95, 0.95))
+	Art.xform(self, p + Vector2(0, -62).rotated(r), r, Vector2(0.95, 0.95))
 	Art.person(self, {"facing": -1.0, "hair_style": "bald", "skin": Color("e8e0d0"), "shirt": Color("e0453a"),
 		"pants": Color("e8e0d0"), "shoe": Color("e8e0d0"), "skirt": true, "pose": "give"})
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_chandelier(p: Vector2, r: float, broken: bool = false) -> void:
 	var gold := Color("e0b44a")
-	draw_set_transform(p, r, Vector2.ONE)
+	Art.xform(self, p, r, Vector2.ONE)
 	if broken:
 		for i in 9:
 			Art.poly(self, [Vector2(-60 + i * 15, 14), Vector2(-56 + i * 15, 4 - (i % 3) * 3), Vector2(-52 + i * 15, 14)], Color("d8f4ff"))
@@ -548,4 +548,4 @@ func _draw_chandelier(p: Vector2, r: float, broken: bool = false) -> void:
 				Art.poly(self, [cp + Vector2(-4, 4), cp + Vector2(4, 4), cp + Vector2(0, 18)], Color("d8f4ff"))
 				Art.ellipse(self, cp + Vector2(0, -10), 3, 6, Color("ffe08a"))
 		Art.poly(self, [Vector2(-6, 8), Vector2(6, 8), Vector2(0, 30)], Color("d8f4ff"))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)

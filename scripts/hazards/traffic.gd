@@ -149,8 +149,8 @@ func _draw_courier(x: float) -> void:
 	Art.rrect(self, Rect2(x - 36, -44, 72, 22), 8, Color("e0453a"))
 	Art.rrect(self, Rect2(x - 52, -84, 40, 36), 6, Color("f2a33a"))
 	Art.text(self, Vector2(x - 52, -60), "YEMEK", 10, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 40, true)
-	draw_set_transform(Vector2(x, -70), 0.0, Vector2(0.7, 0.7))
+	Art.xform(self, Vector2(x, -70), 0.0, Vector2(0.7, 0.7))
 	Art.person(self, {"facing": 1.0, "hair_style": "cap", "hair": Color("e0453a"), "shirt": Color("f2a33a"), "pants": Color("3c3f4a"), "pose": "give"})
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	for i in 3:
 		draw_line(Vector2(x - 60 - i * 14, -30 - i * 10), Vector2(x - 90 - i * 14, -30 - i * 10), Color(1, 1, 1, 0.6), 2.0)
