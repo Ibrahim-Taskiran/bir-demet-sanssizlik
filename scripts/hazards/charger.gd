@@ -247,8 +247,10 @@ func _process(delta: float) -> void:
 			while n < 60 and blocked(_body(e)):
 				e["x"] = float(e["x"]) + signf(float(e["vx"])) * 20.0
 				n += 1
+		# zaten bir engelin içindeyse (dönünce yine çarpıp yerinde titremesin) içinden geçsin
+		var stuck := blocked(_body(e))
 		e["x"] = float(e["x"]) + float(e["vx"]) * delta
-		if not e["flee"] and not e["hit"] and blocked(_body(e)):
+		if not stuck and not e["flee"] and not e["hit"] and blocked(_body(e)):
 			if e["k"] in STOMPABLE:
 				# kat farkı ya da alçak pano: geri dön
 				e["x"] = float(e["x"]) - float(e["vx"]) * delta
@@ -358,7 +360,7 @@ func _draw() -> void:
 				Art.circle(self, pos + Vector2(-3, -14), 3, Color(1, 1, 1, 0.4))
 				Art.poly(self, [pos + Vector2(-5, -20), pos + Vector2(5, -20), pos + Vector2(0, -24)], Color("4f8a3a"))
 			"yolcu":
-				_runner(pos, f, et, {"hair": Color("2b2233"), "shirt": Color("3c3f4a"), "pants": Color("2e3240"), "pose": "up"}, true)
+				_runner(pos, f, et, {"hair": Color("2b2233"), "shirt": Color("3c3f4a"), "pants": Color("2e3240"), "case": true}, true)
 			"kosucu":
 				_runner(pos, f, et, {"hair": Color("e0b44a"), "hair_style": "cap", "shirt": Color("3fb8a0"), "pants": Color("e0453a")}, false)
 			"olta":
@@ -524,9 +526,7 @@ func _runner(p: Vector2, f: float, et: float, look: Dictionary, briefcase: bool)
 	Art.xform(self, p + Vector2(0, -56.0 * 0.78), 0.0, Vector2(0.78, 0.78))
 	Art.person(self, o)
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
-	if briefcase:
-		Art.rrect(self, Rect2(p.x - f * 26.0 - 12.0, p.y - 44, 24, 18), 3, Color("6b4430"))
-	else:
+	if not briefcase:
 		Art.circle(self, p + Vector2(-f * 2.0, -86), 5, Art.INK)
 	for i in 3:
 		draw_line(p + Vector2(-f * (26.0 + i * 12.0), -30 - i * 14), p + Vector2(-f * (46.0 + i * 12.0), -30 - i * 14), Color(1, 1, 1, 0.6), 2.0)

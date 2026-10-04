@@ -393,3 +393,14 @@ odHHHHHHHoSSSSSSSo..
 occcCCCCClCCCCCo
 occccccccccccccco
 .oooooooooooooooo
+
+= case 5 0
+...oo.....
+..o..o....
+oooooooooo
+offfFFFFfo
+oFFFFFFFFo
+oFFFYYFFFo
+oFFFFFFFFo
+offffffffo
+oooooooooo

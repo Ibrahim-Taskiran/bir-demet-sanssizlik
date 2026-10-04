@@ -145,7 +145,7 @@ static func draw(ci: CanvasItem, base: Transform2D, o: Dictionary) -> void:
 		ci.draw_set_transform_matrix(b * Transform2D(0.0, Vector2.ZERO).scaled(Vector2(U, U)))
 		Art.poly(ci, [Vector2(-4, -11), Vector2(4, -11), Vector2(-(10.0 + fl), 10.0), Vector2(-(4.0 + fl * 0.4), 12.0)], Color("b82a3e") * tint)
 
-	_limb(ci, b, "arm_up", "arm_lo", pal, sb, eb, UPPER, FORE, -1.0, back)
+	var bhand := _limb(ci, b, "arm_up", "arm_lo", pal, sb, eb, UPPER, FORE, -1.0, back)
 	_limb(ci, b, "leg_up", "leg_lo", pal, hb, fb, THIGH, SHIN, 1.0, back)
 	_limb(ci, b, "leg_up", "leg_lo", pal, hf, ff, THIGH, SHIN, 1.0, tint)
 	var torso := "torso_plain"
@@ -195,6 +195,12 @@ static func draw(ci: CanvasItem, base: Transform2D, o: Dictionary) -> void:
 	if style == "long":
 		_part(ci, b, "flower", pal, HEAD, 0.0, tint)
 
+	if o.get("case", false):
+		# arka elde evrak çantası: tutamak elde, çanta altında sallanır
+		var cp := pal.duplicate()
+		cp["F"] = Color("6b4430")
+		cp["f"] = Color("4a2e20")
+		_part(ci, b, "case", cp, bhand.round(), 0.0, tint)
 	var hand := _limb(ci, b, "arm_up", "arm_lo", pal, sf, ef, UPPER, FORE, -1.0, tint)
 	ci.draw_set_transform_matrix(b)
 	var hw := hand * U
