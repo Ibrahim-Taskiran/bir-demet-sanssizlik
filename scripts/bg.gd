@@ -1010,15 +1010,15 @@ func _metro_ad(p: Vector2, n: int) -> void:
 # ------------------------------------------------------------ köprü
 
 func _bridge() -> void:
-	# Boğaz suyu katmanı (once_sonra_kopru.png hedefindeki sakin turkuaz-yeşil sular)
-	_fill(450, G, Color("426b70"))
+	# Boğaz suyu katmanı: renkler uzak panoramadaki (kopru_panorama.png) denizle aynı
+	_fill(450, G, Color("5f9c9d"))
 	# Su dalgaları ve gün batımı altın parıltıları
 	for r in 6:
 		var wy := 456.0 + r * 22.0
 		var wx := X0 + (r % 2) * 30.0
 		while wx < X1:
 			var ww := rng.randf_range(24, 60)
-			draw_rect(Rect2(wx, wy, ww, 3), Color("5b898f", 0.6))
+			draw_rect(Rect2(wx, wy, ww, 3), Color("86b8b6", 0.6))
 			if rng.randf() < 0.4:
 				draw_rect(Rect2(wx + 4, wy + 1, ww - 8, 2), Color("fed494", 0.45))
 			wx += ww + rng.randf_range(30, 70)
