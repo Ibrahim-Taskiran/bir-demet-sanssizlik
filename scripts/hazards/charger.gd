@@ -122,7 +122,9 @@ func _process(delta: float) -> void:
 	match kind:
 		"kedi", "cihuahua":
 			var e: Dictionary = ents[0]
-			if not e["active"] and p > -270.0:
+			# tek seferlik: çukura düşüp kaybolunca (active=false) yeniden doğup havlamasın
+			if not triggered and not e["active"] and p > -270.0:
+				triggered = true
 				e["active"] = true
 				e["vx"] = (-600.0 if kind == "kedi" else -470.0) * (1.0 if p < 0.0 else -1.0)
 				if kind == "kedi":
