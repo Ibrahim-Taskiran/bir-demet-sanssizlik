@@ -9,7 +9,10 @@ var ready_t := 0.9
 var t := 0.0
 var canvas: Node2D
 var retry_btn: Button
+var box: HBoxContainer
 var menu_btn: Button
+## Ana menüye dönüş onayı: ilk basış sorar, ikincisi gider (duraklatma menüsündeki gibi).
+var confirm_menu := false
 
 
 func _ready() -> void:
@@ -23,7 +26,7 @@ func _ready() -> void:
 	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ui)
-	var box := HBoxContainer.new()
+	box = HBoxContainer.new()
 	box.add_theme_constant_override("separation", 18)
 	box.position = Vector2(540 if Game.game_over else 560, 630)
 	if compact:
@@ -36,7 +39,7 @@ func _ready() -> void:
 	box.add_child(retry_btn)
 	menu_btn = Button.new()
 	menu_btn.text = "Ana Menü  [%s]" % Game.label("back")
-	menu_btn.pressed.connect(Game.goto_title)
+	menu_btn.pressed.connect(_menu)
 	box.add_child(menu_btn)
 	retry_btn.disabled = true
 	menu_btn.disabled = true
@@ -55,9 +58,27 @@ func _unhandled_input(event: InputEvent) -> void:
 	if t < ready_t:
 		return
 	if event.is_action_pressed("restart"):
+		# işlendi say: yoksa aynı R olayı Stage._unhandled_input'a da gider ve bölüm iki kez yeniden başlar
+		get_viewport().set_input_as_handled()
 		_retry()
 	elif event.is_action_pressed("back"):
-		Game.goto_title()
+		get_viewport().set_input_as_handled()
+		_menu()
+
+
+func _menu() -> void:
+	if not confirm_menu:
+		confirm_menu = true
+		Sfx.play("select")
+		menu_btn.text = ("Emin misin? Ana menüye dön  [%s]" if Game.game_over else "Emin misin? Tur kayıtlı, sonra devam et  [%s]") % Game.label("back")
+		menu_btn.add_theme_color_override("font_color", Color("c0392b"))
+		menu_btn.add_theme_color_override("font_focus_color", Color("c0392b"))
+		menu_btn.grab_focus()
+		# uzayan yazı ekrandan taşmasın (küçük kart sağda duruyor)
+		box.reset_size()
+		box.position.x = minf(box.position.x, 1280.0 - box.size.x - 24.0)
+		return
+	Game.goto_title()
 
 
 func _retry() -> void:

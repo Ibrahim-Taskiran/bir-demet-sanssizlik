@@ -2,3 +2,9 @@
 tools/ai/raw/
 tools/ai/sheet_*.png
 __pycache__/
+
+# İnceleme raporu ve görselleri (repoya girmez)
+Rapor ve fotoğraflar/
+
+# Test ekran görüntüleri (tools/shots.ps1 çıktısı)
+shots/

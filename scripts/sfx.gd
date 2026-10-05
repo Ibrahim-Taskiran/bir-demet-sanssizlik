@@ -3,16 +3,28 @@ extends Node
 ## ilk üretimden sonra user://muzik klasöründe saklanır, sonraki açılışlar anında başlar.
 
 const RATE := 32000
-const MUSIC_VERSION := 3
+const MUSIC_VERSION := 5
+## Ses önceliği: 0 = asla çalınmaz (ölüm), küçük sayı = daha önemli. Listede yoksa 2.
+const PRIORITY := {
+	"scratch": 0, "sad": 0,
+	"select": 1, "chime": 1, "pickup": 1, "ding": 1, "jump": 1, "land": 1, "ouch": 1,
+	"crackle": 3, "hiss": 3, "buzz": 3, "flap": 3, "creak": 3, "whirr": 3, "sniff": 3, "rumble": 3,
+}
 
 var sounds := {}
 var pool: Array[AudioStreamPlayer] = []
+var voice_prio: Array[int] = []
+var voice_start: Array[int] = []
 var music_player: AudioStreamPlayer
 var tracks := {}
 var want_track := ""
+var want_mutex := Mutex.new()
 var thread: Thread
+var cancel_music := false
 var music_db := -13.0
 var ducked := false
+var vol_tween: Tween
+var pending_stream: AudioStream
 
 
 func _ready() -> void:
@@ -30,6 +42,8 @@ func _ready() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		pool.append(p)
+		voice_prio.append(3)
+		voice_start.append(0)
 	music_player = AudioStreamPlayer.new()
 	music_player.volume_db = music_db
 	music_player.bus = "Music"
@@ -70,18 +84,48 @@ func _setup_effects() -> void:
 
 
 func _exit_tree() -> void:
+	# Sentez thread'ine dur de; yarım kalan parça bir sonraki açılışta yeniden üretilir.
+	cancel_music = true
 	if thread and thread.is_started():
 		thread.wait_to_finish()
+	# Çıkışta ObjectDB sızıntısı kalmasın: çalanları durdur, akışları bırak.
+	if vol_tween:
+		vol_tween.kill()
+	pending_stream = null
+	for p in pool:
+		p.stop()
+		p.stream = null
+	if music_player:
+		music_player.stop()
+		music_player.stream = null
+	tracks.clear()
+	sounds.clear()
+	# Durdurulan çalma nesnelerini ses sunucusu bir sonraki karışımda bırakır; ona kısa bir süre tanı.
+	OS.delay_msec(50)
 
 
+## Boş ses yoksa en düşük öncelikli, en eski sesi çalar; ölüm sesleri (öncelik 0) hiç çalınmaz.
 func play(sound_name: String, vol_db: float = 0.0, pitch: float = 1.0) -> void:
 	if not sounds.has(sound_name):
 		return
-	var target: AudioStreamPlayer = pool[0]
-	for p in pool:
-		if not p.playing:
-			target = p
+	var prio: int = PRIORITY.get(sound_name, 2)
+	var idx := -1
+	for i in pool.size():
+		if not pool[i].playing:
+			idx = i
 			break
+	if idx < 0:
+		for i in pool.size():
+			if voice_prio[i] == 0 or voice_prio[i] < prio:
+				continue
+			if idx < 0 or voice_prio[i] > voice_prio[idx] \
+					or (voice_prio[i] == voice_prio[idx] and voice_start[i] < voice_start[idx]):
+				idx = i
+		if idx < 0:
+			return # hepsi daha önemli seslerle dolu
+	var target := pool[idx]
+	voice_prio[idx] = prio
+	voice_start[idx] = Time.get_ticks_msec()
 	target.stream = sounds[sound_name]
 	target.volume_db = vol_db - 5.0
 	target.pitch_scale = pitch * randf_range(0.97, 1.03)
@@ -90,7 +134,9 @@ func play(sound_name: String, vol_db: float = 0.0, pitch: float = 1.0) -> void:
 
 ## İstenen parça henüz üretilmediyse ana tema çalar; parça hazır olunca geçilir.
 func music(track: String) -> void:
+	want_mutex.lock()
 	want_track = track
+	want_mutex.unlock()
 	if tracks.has(track):
 		_play_track(track)
 	elif tracks.has("main"):
@@ -99,9 +145,26 @@ func music(track: String) -> void:
 
 func duck(on: bool) -> void:
 	ducked = on
-	var tw := create_tween()
-	tw.set_ignore_time_scale(true)
-	tw.tween_property(music_player, "volume_db", -34.0 if on else music_db, 0.4)
+	# Parça geçişi sürüyorsa yükseliş zaten güncel `ducked`a göre yapılacak.
+	if pending_stream == null:
+		_fade_to_target(0.4)
+
+
+func _music_target() -> float:
+	return -34.0 if ducked else music_db
+
+
+## Müzik sesini süren tek tween: yenisi başlamadan eskisi öldürülür, ölüm yavaşlatmasından etkilenmez.
+func _new_vol_tween() -> Tween:
+	if vol_tween:
+		vol_tween.kill()
+	vol_tween = create_tween()
+	vol_tween.set_ignore_time_scale(true)
+	return vol_tween
+
+
+func _fade_to_target(dur: float) -> void:
+	_new_vol_tween().tween_property(music_player, "volume_db", _music_target(), dur)
 
 
 func _track_ready(track: String, stream: AudioStreamWAV) -> void:
@@ -117,22 +180,33 @@ func _music_done() -> void:
 
 ## Parça değişiminde kısa geçiş (crossfade benzeri: sön, değiştir, yüksel).
 func _play_track(track: String) -> void:
-	if music_player.stream == tracks[track] and music_player.playing:
+	var stream: AudioStream = tracks[track]
+	if music_player.playing and music_player.stream == stream:
+		if pending_stream != null: # başka parçaya geçiş iptal: bu parçada kal
+			pending_stream = null
+			_fade_to_target(0.3)
 		return
-	var target := -34.0 if ducked else music_db
 	if not music_player.playing:
-		music_player.stream = tracks[track]
+		pending_stream = null
+		music_player.stream = stream
 		music_player.volume_db = -30.0
 		music_player.play()
-		create_tween().tween_property(music_player, "volume_db", target, 0.6)
+		_fade_to_target(0.6)
 		return
-	var tw := create_tween()
-	tw.set_ignore_time_scale(true)
+	pending_stream = stream
+	var tw := _new_vol_tween()
 	tw.tween_property(music_player, "volume_db", -40.0, 0.25)
-	tw.tween_callback(func():
-		music_player.stream = tracks[track]
-		music_player.play())
-	tw.tween_property(music_player, "volume_db", target, 0.5)
+	tw.tween_callback(_swap_track)
+
+
+## Geçişin ortası: parçayı değiştir, hedef sesi şimdiki `ducked`a göre hesaplayıp yüksel.
+func _swap_track() -> void:
+	if pending_stream == null:
+		return
+	music_player.stream = pending_stream
+	pending_stream = null
+	music_player.play()
+	_fade_to_target(0.5)
 
 
 # ------------------------------------------------------------ sentez yardımcıları
@@ -229,6 +303,43 @@ func add_into(buf: PackedFloat32Array, at: int, b: PackedFloat32Array) -> void:
 	var n := mini(b.size(), buf.size() - at)
 	for i in n:
 		buf[at + i] += b[i]
+
+
+## Döngülü parça için: buffer sonunu aşan kuyruk başa sarılır, döngü noktasında tık olmaz.
+func add_wrap(buf: PackedFloat32Array, at: int, b: PackedFloat32Array) -> void:
+	add_into(buf, at, b)
+	var rest := b.size() - (buf.size() - at)
+	if rest > 0:
+		add_into(buf, 0, b.slice(b.size() - rest))
+
+
+## Müzik önbelleği: yalnız ham 16-bit örnekler (kaynak dosyası değil, içinden betik yüklenemez).
+func _save_pcm(stream: AudioStreamWAV, path: String) -> void:
+	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_buffer(stream.data)
+	f.close()
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+	DirAccess.rename_absolute(path + ".tmp", path)
+
+
+func _load_pcm(path: String) -> AudioStreamWAV:
+	if not FileAccess.file_exists(path):
+		return null
+	var data := FileAccess.get_file_as_bytes(path)
+	if data.size() < 4 or data.size() % 2 != 0:
+		return null
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.stereo = false
+	w.data = data
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = data.size() / 2
+	return w
 
 
 func wav(buf: PackedFloat32Array, loop: bool = false) -> AudioStreamWAV:
@@ -465,7 +576,7 @@ func _render_song(mel: Array, bass: Array, bpm: float, lead: String, lead_vol: f
 	var step := 60.0 / bpm / 2.0
 	var steps := mel.size()
 	var total := steps * 2
-	var n := int(total * step * RATE) + 1
+	var n := int(total * step * RATE)
 	var buf := PackedFloat32Array()
 	buf.resize(n)
 	buf.fill(0.0)
@@ -473,6 +584,8 @@ func _render_song(mel: Array, bass: Array, bpm: float, lead: String, lead_vol: f
 	for pass_i in 2:
 		var off := pass_i * steps
 		for i in steps:
+			if cancel_music:
+				return null
 			var sv: int = mel[i]
 			if sv <= -90:
 				continue
@@ -480,21 +593,23 @@ func _render_song(mel: Array, bass: Array, bpm: float, lead: String, lead_vol: f
 			while i + len_steps < steps and int(mel[i + len_steps]) == -98:
 				len_steps += 1
 			var f := 523.25 * pow(2.0, sv / 12.0)
-			add_into(buf, int((off + i) * step * RATE), _inst(lead, f, step * len_steps * 0.92, lead_vol * 1.8))
+			add_wrap(buf, int((off + i) * step * RATE), _inst(lead, f, step * len_steps * 0.92, lead_vol * 1.8))
 		for b in bars:
+			if cancel_music:
+				return null
 			var root: float = bass[b * 4] if b * 4 < bass.size() else 130.81
 			var at := int((off + b * 8) * step * RATE)
 			# ped: kök, beşli, oktav (üçlü yok: her tona uyar)
 			var pd := step * 8.0
 			for fr in [root * 2.0, root * 3.0, root * 4.0]:
-				add_into(buf, at, _pad(fr, pd, 0.035))
+				add_wrap(buf, at, _pad(fr, pd, 0.035))
 			if pass_i == 1:
 				var arp := [root * 4.0, root * 6.0, root * 8.0, root * 6.0]
 				for k in 8:
-					add_into(buf, int((off + b * 8 + k) * step * RATE), _bell(arp[k % 4], step * 0.6, 0.05))
+					add_wrap(buf, int((off + b * 8 + k) * step * RATE), _bell(arp[k % 4], step * 0.6, 0.05))
 		for i in bass.size():
 			var bf: float = bass[i]
-			add_into(buf, int((off + i * 2) * step * RATE), _bass_note(bf, step * 1.9, 0.26))
+			add_wrap(buf, int((off + i * 2) * step * RATE), _bass_note(bf, step * 1.9, 0.26))
 		if drums:
 			var kick := _kick()
 			var snare := _snare()
@@ -503,10 +618,10 @@ func _render_song(mel: Array, bass: Array, bpm: float, lead: String, lead_vol: f
 			for i in steps:
 				var at2 := int((off + i) * step * RATE)
 				if i % 4 == 0 or (pass_i == 1 and i % 8 == 7):
-					add_into(buf, at2, kick)
+					add_wrap(buf, at2, kick)
 				if i % 4 == 2:
-					add_into(buf, at2, snare)
-				add_into(buf, at2, ohat if i % 4 == 3 and pass_i == 1 else hat)
+					add_wrap(buf, at2, snare)
+				add_wrap(buf, at2, ohat if i % 4 == 3 and pass_i == 1 else hat)
 	# yumuşak doygunluk + düzey
 	for i in buf.size():
 		buf[i] = tanh(buf[i] * 1.1) * 0.9
@@ -632,13 +747,30 @@ func _build_music() -> void:
 	var inst := {"main": "pluck", "love": "epiano", "ev": "epiano", "magaza": "epiano", "pazar": "pluck", "park": "flute",
 		"kuyumcu": "bell", "metro": "pluck", "cicekci": "flute", "kopru": "epiano", "son": "pluck"}
 	DirAccess.make_dir_recursive_absolute("user://muzik")
-	for song in songs:
-		var path := "user://muzik/%s_v%d.res" % [song[0], MUSIC_VERSION]
-		var stream: AudioStreamWAV = null
-		if FileAccess.file_exists(path):
-			stream = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as AudioStreamWAV
+	# eski sürüm önbelleklerini sil (eski .res dosyaları dahil: yazılabilir klasörden kaynak yüklemiyoruz)
+	var suffix := "_v%d.pcm" % MUSIC_VERSION
+	for f in DirAccess.get_files_at("user://muzik"):
+		if (f.ends_with(".res") or f.ends_with(".pcm")) and not f.ends_with(suffix):
+			DirAccess.remove_absolute("user://muzik/" + f)
+	while not songs.is_empty():
+		if cancel_music:
+			return
+		# önce o an istenen parça (yoksa sıradaki; "main" listede ilk)
+		want_mutex.lock()
+		var want := want_track
+		want_mutex.unlock()
+		var pick := 0
+		for i in songs.size():
+			if songs[i][0] == want:
+				pick = i
+				break
+		var song: Array = songs.pop_at(pick)
+		var path := "user://muzik/%s_v%d.pcm" % [song[0], MUSIC_VERSION]
+		var stream := _load_pcm(path)
 		if stream == null:
 			stream = _render_song(song[1], song[2], song[3], inst.get(song[0], song[4]), song[5], song[6])
-			ResourceSaver.save(stream, path)
+			if stream == null: # iptal edildi
+				return
+			_save_pcm(stream, path)
 		call_deferred("_track_ready", song[0], stream)
 	call_deferred("_music_done")

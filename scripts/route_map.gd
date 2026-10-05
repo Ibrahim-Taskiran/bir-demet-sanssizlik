@@ -125,10 +125,13 @@ func _draw() -> void:
 			for k in 3:
 				Art.sparkle(self, r.position + Vector2(CW * 0.5 - 30 + k * 30, 280), 8.0, Color(Art.YELLOW, a) if md[k] else Color(0, 0, 0, 0.15 * a))
 		else:
-			Art.text(self, r.position + Vector2(0, 286), "Bölüm yok, madalya yok", 14, Color(Art.INK, 0.5 * a), HORIZONTAL_ALIGNMENT_CENTER, CW)
+			Art.text(self, r.position + Vector2(0, 286), "Bölüm yok, madalya yok, +1 can yok", 14, Color(Art.INK, 0.5 * a), HORIZONTAL_ALIGNMENT_CENTER, CW)
 
 	var left := Game.SUNSET - Game.clock
-	var msg := "Şu an saat %s. Gün batımına %d saat %d dakika var." % [Game.fmt_clock(Game.clock), int(left) / 60, int(left) % 60] if left > 0.0 \
+	var left_txt := "%d dakika" % (int(left) % 60) if int(left) >= 1 else "bir dakikadan az"
+	if int(left) >= 60:
+		left_txt = "%d saat %s" % [int(left) / 60, left_txt] if int(left) % 60 > 0 else "%d saat" % (int(left) / 60)
+	var msg := "Şu an saat %s. Gün batımına %s var." % [Game.fmt_clock(Game.clock), left_txt] if left > 0.0 \
 		else "Saat %s. Gün battı bile... ama hâlâ bekliyor olabilir!" % Game.fmt_clock(Game.clock)
 	Art.text(self, Vector2(0, 600), msg, 22, Color("8a3b2e") if left <= 60.0 else Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
 	Art.text(self, Vector2(0, 640), "%s/%s seç  ·  %s onayla  ·  ya da tıkla" % [Game.label("left"), Game.label("right"), Game.label("confirm")], 16, Color(Art.INK, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 1280)

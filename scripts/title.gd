@@ -45,14 +45,16 @@ func _ready() -> void:
 	_btn(box2, "Ölüm Albümü", Game.goto_album)
 	_btn(box2, "Gardırop", Game.goto_wardrobe)
 	_btn(box2, "Ayarlar", _open_settings)
-	_btn(box2, "Admin", _toggle_admin)
+	if Game.admin_allowed():
+		_btn(box2, "Admin", _toggle_admin)
 	_btn(box2, "Çıkış", get_tree().quit)
 	box.reset_size()
 	box.position = Vector2((1280.0 - box.size.x) * 0.5, 498)
 	box2.reset_size()
 	box2.position = Vector2((1280.0 - box2.size.x) * 0.5, 562)
-	(box.get_child(0) as Button).grab_focus()
 	Game.pixelate(self, ui)
+	# pixelate arayüzü yeniden yerleştirir; odak ondan sonra verilmeli
+	(box.get_child(0) as Button).grab_focus.call_deferred()
 	ui_draw = Node2D.new()
 	ui.get_parent().add_child(ui_draw)
 	ui_draw.draw.connect(func(): _draw_ui(ui_draw))
@@ -124,6 +126,8 @@ func _toggle_admin() -> void:
 
 
 func _admin_go(id: String) -> void:
+	if not Game.admin_allowed():
+		return
 	Sfx.play("select")
 	Game.admin_start(id)
 
@@ -180,7 +184,7 @@ func _draw() -> void:
 func _draw_ui(ci: CanvasItem) -> void:
 	Art.text(ci, Vector2(0, 252), "Evlenme teklif etmek hiç bu kadar ölümcül olmamıştı.", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 1280)
 
-	var stats := "Ölüm albümü: %d/%d   ·   Toplam ölüm: %d   ·   Evlilik: %d" % [Game.unlocked_count(), Game.DEATHS.size(), Game.total_deaths, Game.wins]
+	var stats := "Ölüm albümü: %d/%d   ·   Toplam ölüm: %d   ·   Evet: %d" % [Game.unlocked_count(), Game.DEATHS.size(), Game.total_deaths, Game.wins]
 	if Game.best_run >= 0:
 		stats += "   ·   En az ölüm: %d" % Game.best_run
 	if Game.best_time >= 0.0:
@@ -188,7 +192,7 @@ func _draw_ui(ci: CanvasItem) -> void:
 	if Game.medal_count() > 0:
 		stats += "   ·   Madalya: %d/%d" % [Game.medal_count(), Game.STAGES.size() * 3]
 	if Game.tek_wins > 0:
-		stats += "   ·   Tek canla evlilik: %d" % Game.tek_wins
+		stats += "   ·   Tek canla evet: %d" % Game.tek_wins
 	var md: Dictionary = Game.MODES.get(mode_hint, Game.MODES["normal"])
 	if mode_hint == "devam":
 		md = {"n": "Devam Et", "d": "Yarım kalan turun kaldığın bölümün başından sürer."}

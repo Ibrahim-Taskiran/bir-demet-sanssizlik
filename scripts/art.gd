@@ -41,6 +41,58 @@ static func sprite(ci: CanvasItem, t: Texture2D, bottom: Vector2, mod: Color = C
 	return sz
 
 
+static var _texs := {}
+
+
+## assets/px/tex_<ad>.png dokusunu r alanına piksel ızgarasıyla döşer.
+static func tile(ci: CanvasItem, n: String, r: Rect2, mod: Color = Color.WHITE) -> bool:
+	if not _texs.has(n):
+		var p := "res://assets/px/tex_%s.png" % n
+		_texs[n] = load(p) if ResourceLoader.exists(p) else null
+	var t: Texture2D = _texs[n]
+	if t == null:
+		return false
+	var ts := t.get_size() * PxPerson.U
+	var y := r.position.y
+	while y < r.end.y:
+		var h := minf(ts.y, r.end.y - y)
+		var x := r.position.x
+		while x < r.end.x:
+			var w := minf(ts.x, r.end.x - x)
+			ci.draw_texture_rect_region(t, Rect2(x, y, w, h), Rect2(Vector2.ZERO, Vector2(w, h) / PxPerson.U), mod)
+			x += ts.x
+		y += ts.y
+	return true
+
+
+static var _nines := {}
+
+
+## assets/px/nine_<ad>.png 9-dilim kutu çizer.
+static func nine(ci: CanvasItem, n: String, r: Rect2, margin: int = 4) -> bool:
+	if not _nines.has(n):
+		var p := "res://assets/px/nine_%s.png" % n
+		var sb: StyleBoxTexture = null
+		if ResourceLoader.exists(p):
+			sb = StyleBoxTexture.new()
+			sb.texture = load(p)
+			sb.texture_margin_left = margin
+			sb.texture_margin_top = margin
+			sb.texture_margin_right = margin
+			sb.texture_margin_bottom = margin
+			sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+			sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+		_nines[n] = sb
+	var st: StyleBoxTexture = _nines[n]
+	if st == null:
+		return false
+	var u := PxPerson.U
+	ci.draw_set_transform((r.position / u).round() * u, 0.0, Vector2(u, u))
+	ci.draw_style_box(st, Rect2(Vector2.ZERO, (r.size / u).round()))
+	ci.draw_set_transform(Vector2.ZERO)
+	return true
+
+
 ## Dikey degrade dolgulu yuvarlak dikdörtgen (üst açık, alt koyu).
 static func grad_rect(ci: CanvasItem, r: Rect2, rad: float, top: Color, bottom: Color) -> void:
 	rad = minf(rad, minf(r.size.x, r.size.y) * 0.5)

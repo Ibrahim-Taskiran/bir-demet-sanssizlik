@@ -25,10 +25,10 @@ func _draw() -> void:
 		bot = Color("f0fbff")
 		sun = Vector2(220, 110)
 	elif theme_id == "kopru":
-		top = Color("6fa8dc")
-		bot = Color("ffd9a0")
-		sun = Vector2(1080, 250)
-		sun_col = Color("ffc070")
+		top = Color("9c7860")
+		bot = Color("e5c39c")
+		sun = Vector2(1080, 220)
+		sun_col = Color("ffd494")
 	elif theme_id == "son":
 		top = Color("4b3f7a")
 		bot = Color("ffc07a")

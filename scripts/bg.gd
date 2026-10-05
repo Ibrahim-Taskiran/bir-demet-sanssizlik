@@ -267,31 +267,24 @@ func _apartment() -> void:
 	if not stage.floors.is_empty():
 		_apartment_tower()
 		return
-	_fill(0, G, Color("e8dfc4"))
-	_fill(380, 582, Color("8fa77f"))
-	_fill(376, 382, Color("6e8660"))
-	_fill(0, 70, Color("cfc6a9"))
-	_fill(66, 72, Color("b8ae90"))
-	_fill(582, G, Color("5c6e50"))
-	var x := X0
-	while x < X1:
-		draw_rect(Rect2(x, 70, 60, 10), Color("f5f5f0"))
-		Art.poly(self, [Vector2(x - 20, 80), Vector2(x + 80, 80), Vector2(x + 130, 260), Vector2(x - 70, 260)], Color(1, 1, 0.85, 0.12))
-		x += 520.0
-	_fill(G, 760, Color("cdbb9f"))
-	for i in int((X1 - X0) / 6.0):
-		Art.circle(self, Vector2(rng.randf_range(X0, X1), rng.randf_range(G + 4, 720)), rng.randf_range(1.5, 3.5), [Color("8a7a62"), Color("efe6d4"), Color("a05a3c")][rng.randi() % 3])
+	if not _tile("duvar_apartman", Rect2(X0, 0, X1 - X0, 420)):
+		_fill(0, G, Color("e8dfc4"))
+	_fill(-400, 0, Color("cfc6a9"))
+	_tile("lambri_apartman", Rect2(X0, 420, X1 - X0, 180))
+	_tile("mozaik", Rect2(X0, G, X1 - X0, 160))
 	_fill(G, G + 4, Color("a8987c"))
-	# ilan panosu
-	draw_rect(Rect2(250, 190, 160, 120), Color("7a5232"))
-	draw_rect(Rect2(258, 198, 144, 104), Color("c9a06b"))
-	draw_rect(Rect2(270, 206, 60, 44), Color.WHITE)
-	draw_rect(Rect2(338, 212, 54, 60), Color("fff3a8"))
-	Art.text(self, Vector2(272, 226), "AİDAT", 18, Color("c0392b"))
-	Art.text(self, Vector2(272, 242), "Daire 7!", 11, Art.INK)
-	Art.text(self, Vector2(341, 232), "Asansör", 11, Art.INK)
-	Art.text(self, Vector2(341, 248), "bozuk.", 11, Art.INK)
-	Art.text(self, Vector2(341, 264), "Yine.", 11, Art.INK)
+
+	# tavan aydınlatma aplikleri ve ışık huzmeleri
+	var lx := X0 + 160.0
+	while lx < X1:
+		_ai("apt_lamba", Vector2(lx, 200))
+		Art.poly(self, [Vector2(lx - 20, 208), Vector2(lx + 20, 208), Vector2(lx + 90, 420), Vector2(lx - 90, 420)], Color(1, 0.95, 0.75, 0.08))
+		lx += 480.0
+
+	# giriş alanı: posta kutuları, zil paneli ve yönetim panosu
+	_ai("apt_pano", Vector2(280, 310))
+	_ai("apt_posta", Vector2(460, 390))
+
 	var dx := 720.0
 	var n := 2
 	while dx < length - 380.0:
@@ -303,7 +296,8 @@ func _apartment() -> void:
 
 ## Katlı apartman: her katın duvarı, kapıları ve lambaları kendi aralığında.
 func _apartment_tower() -> void:
-	_fill(stage.top_y - 900.0, G, Color("e8dfc4"))
+	if not _tile("duvar_apartman", Rect2(X0, stage.top_y - 900.0, X1 - X0, G - (stage.top_y - 900.0))):
+		_fill(stage.top_y - 900.0, G, Color("e8dfc4"))
 	var segs := [Vector2(X0, G)]
 	for f in stage.floors:
 		segs.append(f)
@@ -312,9 +306,11 @@ func _apartment_tower() -> void:
 		var x_end: float = (segs[i + 1] as Vector2).x - 250.0 if i + 1 < segs.size() else X1
 		var dy := s0.y - G
 		draw_set_transform(Vector2(0, dy))
-		draw_rect(Rect2(s0.x, 380, x_end - s0.x, 202), Color("8fa77f"))
-		draw_rect(Rect2(s0.x, 376, x_end - s0.x, 6), Color("6e8660"))
-		Art.text(self, Vector2(s0.x + 40, 150), "KAT %d" % (i + 1), 40, Color(0, 0, 0, 0.22), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		_tile("lambri_apartman", Rect2(s0.x, 420, x_end - s0.x, 180))
+		Art.text(self, Vector2(s0.x + 40, 150), "KAT %d" % (i + 1), 36, Color("2b2233", 0.3), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		if i == 0:
+			_ai("apt_pano", Vector2(s0.x + 280, 310))
+			_ai("apt_posta", Vector2(s0.x + 460, 390))
 		var dx := s0.x + 320.0
 		var n := i * 4 + 1
 		while dx < x_end - 160.0:
@@ -324,14 +320,24 @@ func _apartment_tower() -> void:
 			dx += 560.0
 		var lx := s0.x + 200.0
 		while lx < x_end:
-			draw_rect(Rect2(lx, 330 - 300 + 300 - 270, 60, 10), Color("f5f5f0"))
+			_ai("apt_lamba", Vector2(lx, 200))
+			Art.poly(self, [Vector2(lx - 20, 208), Vector2(lx + 20, 208), Vector2(lx + 90, 420), Vector2(lx - 90, 420)], Color(1, 0.95, 0.75, 0.08))
 			lx += 520.0
 	draw_set_transform(Vector2.ZERO)
-	_fill(G, 760, Color("cdbb9f"))
+	_tile("mozaik", Rect2(X0, G, X1 - X0, 160))
 	_fill(G, G + 4, Color("a8987c"))
 
 
 func _apt_door(x: float, n: int) -> void:
+	if _ai("apt_kapi", Vector2(x, G + 2)):
+		Art.text(self, Vector2(x - 20, 412), str(n), 13, Color("2b2233"), HORIZONTAL_ALIGNMENT_CENTER, 40, true)
+		_ai("apt_zil", Vector2(x + 46, 520))
+		# paspas
+		Art.rrect(self, Rect2(x - 34, G - 2, 68, 7), 2, Color("b5534b"))
+		# kapı önü ayakkabılar
+		Art.ellipse(self, Vector2(x + 46, G - 2), 6, 3, Color("2b2233"))
+		Art.ellipse(self, Vector2(x + 58, G - 2), 6, 3, Color("2b2233"))
+		return
 	draw_rect(Rect2(x - 50, 400, 100, 200), Color("5e3b24"))
 	draw_rect(Rect2(x - 42, 408, 84, 192), Color("8a5a3b"))
 	draw_rect(Rect2(x - 32, 420, 64, 70), Color("7a4e32"))
@@ -435,34 +441,83 @@ func _girl_house(x: float) -> void:
 # ------------------------------------------------------------ park
 
 func _park() -> void:
-	_fill(440, G, Color("9bd67f"))
-	Art.ellipse(self, Vector2(900, 505), 240, 30, Color("7cc6e8"))
-	Art.ellipse(self, Vector2(900, 500), 200, 18, Color("a9dcf2"))
-	for d in [Vector2(840, 498), Vector2(900, 504), Vector2(960, 497)]:
-		Art.ellipse(self, d, 12, 7, Color.WHITE)
-		Art.circle(self, d + Vector2(10, -7), 5, Color("2e7d4a"))
-		Art.poly(self, [d + Vector2(14, -7), d + Vector2(20, -6), d + Vector2(14, -4)], Color("f2a33a"))
-	var x := X0
-	while x < X1:
-		Art.circle(self, Vector2(x, 470), 36, Color("7cc26b"))
-		x += rng.randf_range(90, 220)
-	x = 200.0
+	# Üst çim zemin (ufuk 440'ta başlar, üstünde gökyüzü ve uzak tepeler görünür)
+	if not _tile("cim", Rect2(X0, 440, X1 - X0, G - 440)):
+		_fill(440, G, Color("629e4d"))
+
+	# Arka ahşap çit hattı (ağaçların ve çalıların arkasından uzanır)
+	var fx := X0 + 40.0
+	while fx < X1:
+		_ai("park_cit", Vector2(fx, 462))
+		fx += 96.0
+
+	# Gölet (900-1340 aralığında organik piksel gölet)
+	var pond_r := Rect2(820, 480, 480, 68)
+	draw_rect(pond_r.grow(4), Color("3d5a2d"))
+	draw_rect(pond_r, Color("1d4157"))
+	# Su derinlik katmanları ve ışıltılar
+	draw_rect(Rect2(pond_r.position.x + 8, pond_r.position.y + 6, pond_r.size.x - 16, pond_r.size.y - 12), Color("265f7c"))
+	draw_rect(Rect2(pond_r.position.x + 18, pond_r.position.y + 14, pond_r.size.x - 36, pond_r.size.y - 28), Color("32789c"))
+	for py in [pond_r.position.y + 12, pond_r.position.y + 28, pond_r.position.y + 44]:
+		var px := pond_r.position.x + 24.0
+		while px < pond_r.end.x - 30.0:
+			draw_rect(Rect2(px, py, rng.randf_range(16, 36), 2), Color(1, 1, 1, 0.4))
+			px += rng.randf_range(50, 90)
+
+	# Nilüferler
+	_ai("park_nilufer", Vector2(880, 508))
+	_ai("park_nilufer", Vector2(1010, 524))
+	_ai("park_nilufer", Vector2(1160, 502))
+	_ai("park_nilufer", Vector2(1240, 520))
+
+	# Gölette yüzen piksel ördekler
+	for d in [Vector2(940, 504), Vector2(1080, 514)]:
+		draw_rect(Rect2(d.x - 8, d.y - 4, 16, 8), Color("f4efe6"))
+		draw_rect(Rect2(d.x + 6, d.y - 10, 8, 8), Color("2e6b3f"))
+		draw_rect(Rect2(d.x + 12, d.y - 8, 6, 4), Color("e09228"))
+		draw_rect(Rect2(d.x + 8, d.y - 9, 2, 2), Art.INK)
+
+	# Çalı kümeleri
+	var bx := X0 + 80.0
+	while bx < X1:
+		if bx < pond_r.position.x - 40.0 or bx > pond_r.end.x + 40.0:
+			_ai("park_cali", Vector2(bx, 480))
+		bx += rng.randf_range(160, 320)
+
+	# Ağaçlar ve banklar
+	var x := 200.0
 	while x < length + 400.0:
 		if rng.randf() < 0.65:
-			_tree(Vector2(x, 520), rng.randf_range(0.7, 1.0))
+			_tree(Vector2(x, 506), rng.randf_range(0.85, 1.05))
 		else:
 			_bench(Vector2(x, G))
-		x += rng.randf_range(380, 560)
-	_fill(G, 760, Color("79c267"))
-	_fill(G, G + 22, Color("e2cf9f"))
-	_fill(G + 22, G + 26, Color("c9b27f"))
-	for i in int((X1 - X0) / 30.0):
-		var p := Vector2(rng.randf_range(X0, X1), rng.randf_range(G + 34, 715))
-		draw_line(p, p + Vector2(-3, -9), Color("5a9e4c"), 2.0)
-		draw_line(p, p + Vector2(3, -8), Color("5a9e4c"), 2.0)
-	for i in int((X1 - X0) / 90.0):
-		var p2 := Vector2(rng.randf_range(X0, X1), rng.randf_range(450, 590))
-		Art.circle(self, p2, 3.5, [Color.WHITE, Color("ffd35a"), Color("f38bb3")][rng.randi() % 3])
+		x += rng.randf_range(340, 520)
+
+	# Park lambaları (düzenli aralıklarla)
+	var lx := 320.0
+	while lx < length + 400.0:
+		if _free_at(lx - 20.0, 40.0):
+			_ai("park_lamba", Vector2(lx, G))
+		lx += 480.0
+
+	# Yürüyüş yolu: toprak / çakıl yol dokusu
+	if not _tile("toprak_yol", Rect2(X0, G, X1 - X0, 32)):
+		_fill(G, G + 32, Color("c9b27f"))
+	# Yol sınır çizgileri
+	draw_rect(Rect2(X0, G, X1 - X0, 3), Color("4a331c", 0.6))
+	draw_rect(Rect2(X0, G + 29, X1 - X0, 3), Color("3d2714", 0.7))
+
+	# Yol altındaki çim alan
+	if not _tile("cim", Rect2(X0, G + 32, X1 - X0, 160)):
+		_fill(G + 32, 760, Color("5a9e48"))
+
+	# Çimen üstündeki minik çiçekler
+	for i in int((X1 - X0) / 70.0):
+		var cp := Vector2(rng.randf_range(X0, X1), rng.randf_range(G + 36, 720))
+		var col: Color = [Color("fff5ea"), Color("ffd166"), Color("f596ad"), Color("f27141")][rng.randi() % 4]
+		draw_rect(Rect2(cp.x, cp.y, 4, 4), col)
+		draw_rect(Rect2(cp.x + 1, cp.y + 1, 2, 2), Color("fff8d4"))
+
 
 
 func _bench(p: Vector2) -> void:
@@ -845,54 +900,91 @@ func _building(r: Rect2, col: Color, evening: bool) -> void:
 # ------------------------------------------------------------ metro
 
 func _metro() -> void:
-	_fill(0, G, Color("ece7da"))
-	var y := 90.0
-	while y < 580.0:
-		draw_line(Vector2(X0, y), Vector2(X1, y), Color("d8d1c0"), 2.0)
-		y += 24.0
-	var x := X0
-	while x < X1:
-		draw_line(Vector2(x, 70), Vector2(x, 580), Color("d8d1c0"), 2.0)
-		x += 48.0
-	_fill(0, 70, Color("4a4f59"))
-	_fill(66, 72, Color("2e3240"))
-	x = X0 + 80.0
-	while x < X1:
-		Art.rrect(self, Rect2(x, 76, 140, 10), 4, Color("fffbe8"))
-		Art.poly(self, [Vector2(x, 86), Vector2(x + 140, 86), Vector2(x + 200, 300), Vector2(x - 60, 300)], Color(1, 1, 0.85, 0.08))
-		x += 420.0
-	_fill(250, 290, Color("e0453a"))
-	_fill(256, 260, Color(1, 1, 1, 0.5))
-	x = 560.0
-	while x < length:
-		Art.rrect(self, Rect2(x, 256, 250, 28), 6, Color("2e3240"))
-		Art.text(self, Vector2(x, 278), "ŞANSSIZLAR İSTASYONU", 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 250, true)
-		x += 900.0
-	x = 700.0
-	while x < length - 200.0:
-		if _free_at(x - 80.0, 160.0):
-			_metro_ad(Vector2(x, 340), rng.randi() % 3)
-		x += 560.0
-	# hat haritası
-	draw_rect(Rect2(120, 330, 300, 90), Color.WHITE)
-	draw_rect(Rect2(120, 330, 300, 90), Art.INK, false, 3.0)
-	draw_line(Vector2(140, 390), Vector2(400, 390), Color("e0453a"), 6.0)
+	# Tavan beton kirişleri ve havalandırma boruları
+	_fill(-200, 70, Color("1e2026"))
+	draw_rect(Rect2(X0, 20, X1 - X0, 14), Color("2d3038"))
+	draw_rect(Rect2(X0, 46, X1 - X0, 8), Color("383b45"))
+	draw_rect(Rect2(X0, 68, X1 - X0, 4), Color("15171c"))
+
+	# Duvar: glazed metro fayans dokusu
+	if not _tile("metro_fayans", Rect2(X0, 70, X1 - X0, 500)):
+		_fill(70, G, Color("ece7da"))
+
+	# Tavan floresan lambaları ve yumuşak ışık huzmeleri
+	var lx := X0 + 80.0
+	while lx < X1:
+		Art.rrect(self, Rect2(lx, 74, 160, 10), 3, Color("fffdf0"))
+		Art.poly(self, [Vector2(lx + 10, 84), Vector2(lx + 150, 84), Vector2(lx + 210, 360), Vector2(lx - 50, 360)], Color(1, 1, 0.9, 0.06))
+		lx += 420.0
+
+	# Kırmızı metro hat şeridi
+	_fill(246, 286, Color("d62828"))
+	draw_rect(Rect2(X0, 246, X1 - X0, 3), Color("a81818"))
+	draw_rect(Rect2(X0, 283, X1 - X0, 3), Color("8c1212"))
+	draw_rect(Rect2(X0, 252, X1 - X0, 3), Color(1, 1, 1, 0.45))
+
+	# İstasyon isim levhaları
+	var nx := 560.0
+	while nx < length:
+		Art.rrect(self, Rect2(nx, 252, 260, 28), 6, Color("1c1f26"))
+		Art.text(self, Vector2(nx, 273), "ŞANSSIZLAR İSTASYONU", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 260, true)
+		nx += 880.0
+
+	# Dijital LED varış bilgi ekranı
+	var dx := 920.0
+	while dx < length:
+		if _free_at(dx - 10.0, 160.0):
+			draw_rect(Rect2(dx - 80, 130, 160, 44), Color("15161a"))
+			draw_rect(Rect2(dx - 76, 134, 152, 36), Color("0a0a0d"))
+			draw_line(Vector2(dx - 40, 72), Vector2(dx - 40, 130), Color("383b45"), 3.0)
+			draw_line(Vector2(dx + 40, 72), Vector2(dx + 40, 130), Color("383b45"), 3.0)
+			Art.text(self, Vector2(dx - 70, 148), "1. TREN  KADIKÖY", 12, Color("f2a33a"), HORIZONTAL_ALIGNMENT_LEFT, 140, true)
+			Art.text(self, Vector2(dx - 70, 164), "2 DK     GELİYOR", 12, Color("e0453a"), HORIZONTAL_ALIGNMENT_LEFT, 140, true)
+		dx += 960.0
+
+	# Reklam panoları
+	var ax := 720.0
+	while ax < length - 220.0:
+		if _free_at(ax - 80.0, 160.0):
+			_metro_ad(Vector2(ax, 340), rng.randi() % 3)
+		ax += 540.0
+
+	# Hat haritası panosu
+	draw_rect(Rect2(120, 320, 310, 96), Color("f7f7fa"))
+	draw_rect(Rect2(120, 320, 310, 96), Color("2e3240"), false, 4.0)
+	draw_line(Vector2(140, 386), Vector2(410, 386), Color("d62828"), 6.0)
 	for i in 5:
-		Art.circle(self, Vector2(150 + i * 62, 390), 7, Color.WHITE)
-		Art.ring(self, Vector2(150 + i * 62, 390), 7, Color("e0453a"), 3)
-	Art.text(self, Vector2(130, 356), "M9 · Ev → Çiçekçi → Sevgili", 20, Art.INK, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	_fill(560, G, Color("6b6f7a"))
-	_fill(G, 760, Color("9aa0aa"))
-	_fill(G, G + 16, Color("f2d13a"))
-	x = X0
-	while x < X1:
-		for i in 4:
-			Art.circle(self, Vector2(x + 8 + i * 16, G + 8), 3, Color("d9b82a"))
-		x += 64.0
-	x = X0
-	while x < X1:
-		draw_line(Vector2(x, G + 16), Vector2(x - 40, 720), Color(0, 0, 0, 0.1), 2.0)
-		x += 90.0
+		Art.circle(self, Vector2(150 + i * 62, 386), 7, Color.WHITE)
+		Art.ring(self, Vector2(150 + i * 62, 386), 7, Color("d62828"), 3)
+	Art.text(self, Vector2(130, 348), "M9 · Ev → Çiçekçi → Sevgili", 19, Art.INK, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+
+	# İstasyon girişi turnikeleri
+	_ai("metro_turnike", Vector2(240, G))
+	_ai("metro_turnike", Vector2(300, G))
+	_ai("metro_turnike", Vector2(360, G))
+
+	# Arka planda raylarda bekleyen metro treni
+	var vx := 620.0
+	while vx < length - 320.0:
+		_ai("metro_vagon", Vector2(vx, G))
+		vx += 320.0
+
+	# Platform taşıyıcı çelik kolonlar
+	var cx := 460.0
+	while cx < length + 300.0:
+		if _free_at(cx - 30.0, 60.0):
+			_ai("metro_kolon", Vector2(cx, G))
+		cx += 420.0
+
+	# Zemin: sarı hissedilir kabartma şerit (peron güvenlik çizgisi)
+	if not _tile("hissedilir_serit", Rect2(X0, G, X1 - X0, 18)):
+		_fill(G, G + 18, Color("f2d13a"))
+
+	# Zemin: pürüzsüz beton peron kaplaması
+	if not _tile("peron", Rect2(X0, G + 18, X1 - X0, 150)):
+		_fill(G + 18, 760, Color("8d94a0"))
+	draw_rect(Rect2(X0, G + 16, X1 - X0, 2), Color("3d414a", 0.7))
+
 
 
 func _metro_ad(p: Vector2, n: int) -> void:
@@ -918,57 +1010,85 @@ func _metro_ad(p: Vector2, n: int) -> void:
 # ------------------------------------------------------------ köprü
 
 func _bridge() -> void:
-	_fill(470, G, Color("4f8fc0"))
-	for i in int((X1 - X0) / 40.0):
-		var p := Vector2(rng.randf_range(X0, X1), rng.randf_range(480, 580))
-		draw_line(p, p + Vector2(rng.randf_range(16, 40), 0), Color(1, 1, 1, 0.35), 2.0)
-	var x := X0
-	while x < X1:
-		if rng.randf() < 0.3:
-			var bp := Vector2(x, rng.randf_range(490, 520))
-			Art.poly(self, [bp + Vector2(-50, 0), bp + Vector2(50, 0), bp + Vector2(36, 16), bp + Vector2(-40, 16)], Color("f5f0e6"))
-			draw_rect(Rect2(bp.x - 14, bp.y - 20, 30, 20), Color("e0453a"))
-		x += 400.0
-	_fill(G - 6, 760, Color("8a8f99"))
-	_fill(G, 760, Color("6b6f7a"))
-	x = X0
-	while x < X1:
-		draw_rect(Rect2(x, G + 60, 50, 6), Color(1, 1, 1, 0.5))
-		x += 110.0
-	# korkuluk
-	_fill(G - 84, G - 76, Color("5f6b7a"))
-	_fill(G - 44, G - 40, Color("5f6b7a"))
-	x = X0
-	while x < X1:
-		draw_rect(Rect2(x, G - 84, 5, 84), Color("5f6b7a"))
-		x += 36.0
-	x = 300.0
-	while x < length + 400.0:
-		_lamp(x, false)
-		x += 700.0
-	x = X0
-	while x < X1:
-		Art.text(self, Vector2(x, 160 + rng.randf_range(-30, 30)), "v", 18, Color(1, 1, 1, 0.7))
-		x += rng.randf_range(220, 420)
+	# Boğaz suyu katmanı (once_sonra_kopru.png hedefindeki sakin turkuaz-yeşil sular)
+	_fill(450, G, Color("426b70"))
+	# Su dalgaları ve gün batımı altın parıltıları
+	for r in 6:
+		var wy := 456.0 + r * 22.0
+		var wx := X0 + (r % 2) * 30.0
+		while wx < X1:
+			var ww := rng.randf_range(24, 60)
+			draw_rect(Rect2(wx, wy, ww, 3), Color("5b898f", 0.6))
+			if rng.randf() < 0.4:
+				draw_rect(Rect2(wx + 4, wy + 1, ww - 8, 2), Color("fed494", 0.45))
+			wx += ww + rng.randf_range(30, 70)
+
+	# Köprü ayakları (korkuluk taş sütunları)
+	var px := X0 + 240.0
+	while px < X1:
+		Art.nine(self, "pier", Rect2(px - 14, G - 68, 28, 68), 4)
+		px += 520.0
+
+	# Köprü korkuluğu (Galata köprüsü demir korkulukları)
+	if not Art.nine(self, "kopru_korkuluk", Rect2(X0, G - 68, X1 - X0, 68), 4):
+		_fill(G - 68, G - 60, Color("3d4b58"))
+		_fill(G - 34, G - 30, Color("3d4b58"))
+
+	# Korkuluğa dayalı yaşlı balıkçı (once_sonra_kopru.png hedefindeki balıkçı)
+	var bx := 340.0
+	while bx < length + 200.0:
+		if _free_at(bx - 20.0, 40.0):
+			_ai("kopru_balikci_adam", Vector2(bx, G - 4))
+		bx += rng.randf_range(440, 640)
+
+	# Korkulukta açmış çiçek saksıları (once_sonra_kopru.png hedefindeki saksılar)
+	var fx := 260.0
+	while fx < length + 200.0:
+		if _free_at(fx - 20.0, 40.0):
+			_ai("kopru_cicek", Vector2(fx, G - 4))
+		fx += rng.randf_range(480, 720)
+
+	# Korkuluk üzerinde dinlenen martılar
+	var mx := 420.0
+	while mx < length + 300.0:
+		if _free_at(mx - 20.0, 40.0):
+			_ai("kopru_marti", Vector2(mx, G - 68))
+		mx += rng.randf_range(380, 560)
+
+	# Köprü sokak lambaları
+	var lx := 300.0
+	while lx < length + 400.0:
+		_lamp(lx, true)
+		lx += 620.0
+
+	# Kaldırım bordürü / beton kenar
+	draw_rect(Rect2(X0, G - 6, X1 - X0, 6), Color("7a6d63"))
+	draw_rect(Rect2(X0, G - 6, X1 - X0, 2), Color("9e8e82"))
+	draw_rect(Rect2(X0, G - 1, X1 - X0, 1), Color("2e2723"))
+
+	# Asfalt yol yüzeyi
+	if not _tile("asfalt", Rect2(X0, G, X1 - X0, 160)):
+		_fill(G, 760, Color("4a4c54"))
+
+	# Şerit çizgileri
+	var rx := X0
+	while rx < X1:
+		draw_rect(Rect2(rx, G + 54, 48, 5), Color(1, 1, 1, 0.75))
+		rx += 110.0
 
 
 func _far_bridge() -> void:
-	var col := Color("b9a3c9")
-	var x := X0
-	while x < X1:
-		var w := rng.randf_range(160, 300)
-		var h := rng.randf_range(60, 120)
-		Art.ellipse(self, Vector2(x + w * 0.5, 470), w * 0.6, h, Color("a9c79a"))
-		if rng.randf() < 0.45:
-			var c := Vector2(x + w * 0.5, 470 - h - 20)
-			draw_rect(Rect2(c.x - 60, c.y, 120, 60), col)
-			Art.circle(self, c, 52, col)
-			Art.circle(self, c + Vector2(-70, 20), 26, col)
-			Art.circle(self, c + Vector2(70, 20), 26, col)
-			for mx in [c.x - 110.0, c.x + 110.0]:
-				draw_rect(Rect2(mx - 6, c.y - 90, 12, 150), col)
-				Art.poly(self, [Vector2(mx - 8, c.y - 90), Vector2(mx + 8, c.y - 90), Vector2(mx, c.y - 130)], col)
-		x += w + rng.randf_range(20, 120)
+	# Tarihi yarımada panoraması (once_sonra_kopru.png hedefi birebir)
+	var t := Art.tex("kopru_panorama")
+	if t:
+		var pw := t.get_width() * Art.PIX
+		var x := floorf(X0 / pw) * pw
+		while x < X1 + pw:
+			Art.sprite(self, t, Vector2(x + pw * 0.5, 480.0))
+			x += pw
+	else:
+		_fill(430, 480, Color("1e3d54"))
+
 
 
 # ------------------------------------------------------------ çıkış tabelası
@@ -1019,13 +1139,46 @@ func _draw_far() -> void:
 				_building(Rect2(x, 470 - h, w, h), col, evening)
 				x += w + rng.randf_range(4, 30)
 		"park":
-			Art.ellipse(self, Vector2(300, 470), 520, 120, Color("a9dc8f"))
-			var x2 := X0
-			while x2 < X1:
-				Art.ellipse(self, Vector2(x2, 470), rng.randf_range(260, 420), rng.randf_range(70, 130), Color("b6e39c"))
-				x2 += rng.randf_range(300, 500)
-			x2 = X0
-			while x2 < X1:
-				var h2 := rng.randf_range(60, 140)
-				draw_rect(Rect2(x2, 440 - h2, rng.randf_range(40, 80), h2), Color(0.6, 0.7, 0.85, 0.35))
-				x2 += rng.randf_range(60, 150)
+			_fill(340, G, Color("6e9e5b"))
+			# 1. Uzak tepe katmanı
+			var pts1 := PackedVector2Array([Vector2(X0, G)])
+			var hx := X0
+			while hx <= X1 + 100.0:
+				var hy := 370.0 + sin(hx * 0.003) * 35.0 + cos(hx * 0.007) * 20.0
+				pts1.append(Vector2(hx, hy))
+				hx += 50.0
+			pts1.append(Vector2(X1, G))
+			draw_polygon(pts1, PackedColorArray([Color("7ea86d")]))
+
+			# 2. Şehir binaları silueti (tepelerin arasından yükselen)
+			var bx := X0 + 60.0
+			while bx < X1:
+				var bw := rng.randf_range(40, 90)
+				var bh := rng.randf_range(60, 130)
+				draw_rect(Rect2(bx, 380 - bh, bw, bh), Color("8cb2c4", 0.4))
+				var wy := 380 - bh + 8
+				while wy < 370:
+					for wi in int(bw / 16.0):
+						draw_rect(Rect2(bx + 4 + wi * 14, wy, 6, 6), Color(1, 1, 1, 0.25))
+					wy += 16
+				bx += bw + rng.randf_range(20, 80)
+
+			# 3. Yakın tepe katmanı
+			var pts2 := PackedVector2Array([Vector2(X0, G)])
+			hx = X0
+			while hx <= X1 + 100.0:
+				var hy2 := 410.0 + sin(hx * 0.004 + 1.2) * 28.0 + cos(hx * 0.009) * 15.0
+				pts2.append(Vector2(hx, hy2))
+				hx += 50.0
+			pts2.append(Vector2(X1, G))
+			draw_polygon(pts2, PackedColorArray([Color("669654")]))
+
+			# Tepeler üzerinde minik uzak ağaç kümeleri
+			hx = X0 + 40.0
+			while hx < X1:
+				var th := rng.randf_range(18, 32)
+				var ty := 405.0 + sin(hx * 0.004 + 1.2) * 28.0 + cos(hx * 0.009) * 15.0
+				draw_rect(Rect2(hx - 2, ty - 6, 4, 8), Color("4a331c"))
+				draw_rect(Rect2(hx - th * 0.5, ty - th - 4, th, th), Color("46733a"))
+				hx += rng.randf_range(80, 200)
+

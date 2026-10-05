@@ -35,6 +35,13 @@ var new_record := false
 var when := "gun"
 
 
+func _ai(n: String, bottom: Vector2, mod: Color = Color.WHITE) -> bool:
+	var t := Art.tex(n)
+	if t:
+		Art.sprite(self, t, bottom, mod)
+	return t != null
+
+
 func _ready() -> void:
 	Sfx.duck(false)
 	Sfx.music("love")
@@ -133,30 +140,37 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	var top := Color("4b3f7a")
-	var mid := Color("f07a6a")
-	var bot := Color("ffc07a")
+	# 1. Gökyüzü ve Arka Plan Panoraması (once_sonra_final.png hedefi birebir)
+	var tint := Color.WHITE
 	if when == "aksam":
-		top = Color("2b2550")
-		mid = Color("7a4a7a")
-		bot = Color("c07a7a")
+		tint = Color(0.88, 0.76, 0.95)
 	elif when == "gece":
-		top = Color("0e0d24")
-		mid = Color("1e1e44")
-		bot = Color("3a3460")
-	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1280, 0), Vector2(1280, 320), Vector2(0, 320)]), PackedColorArray([top, top, mid, mid]))
-	draw_polygon(PackedVector2Array([Vector2(0, 320), Vector2(1280, 320), Vector2(1280, 720), Vector2(0, 720)]), PackedColorArray([mid, mid, bot, bot]))
-	# güneş batıyor
-	if when == "gun":
-		var sun_y := 400.0 + minf(tt, 20.0) * 3.0
-		Art.circle(self, Vector2(300, sun_y), 110, Color(1, 0.8, 0.5, 0.3))
-		Art.circle(self, Vector2(300, sun_y), 80, Color("ffb070"))
-	elif when == "gece":
+		tint = Color(0.35, 0.38, 0.65)
+
+	# Hedef teras gün batımı panoraması: 640x280 -> 1280x560 (GROUND'a oturur)
+	if not _ai("teras_panorama", Vector2(640, GROUND), tint):
+		var top := Color("4b3f7a")
+		var mid := Color("f07a6a")
+		var bot := Color("ffc07a")
+		if when == "aksam":
+			top = Color("2b2550")
+			mid = Color("7a4a7a")
+			bot = Color("c07a7a")
+		elif when == "gece":
+			top = Color("0e0d24")
+			mid = Color("1e1e44")
+			bot = Color("3a3460")
+		draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1280, 0), Vector2(1280, 320), Vector2(0, 320)]), PackedColorArray([top, top, mid, mid]))
+		draw_polygon(PackedVector2Array([Vector2(0, 320), Vector2(1280, 320), Vector2(1280, 720), Vector2(0, 720)]), PackedColorArray([mid, mid, bot, bot]))
+		_ai("teras_istanbul", Vector2(440, GROUND - 44))
+
+	# Gece ise ay ve yıldızlar
+	if when == "gece":
 		Art.circle(self, Vector2(260, 140), 70, Color(1, 1, 0.9, 0.12))
 		Art.circle(self, Vector2(260, 140), 46, Color("f5f0d0"))
-		Art.circle(self, Vector2(278, 128), 40, top)
-	for i in 20:
-		Art.circle(self, Vector2(fmod(i * 137.0, 1280.0), fmod(i * 53.0, 220.0)), 1.5, Color(1, 1, 1, 0.3 + 0.3 * sin(tt * 2.0 + i)))
+		Art.circle(self, Vector2(278, 128), 40, Color("0e0d24"))
+		for i in 20:
+			Art.circle(self, Vector2(fmod(i * 137.0, 1280.0), fmod(i * 53.0, 220.0)), 1.5, Color(1, 1, 1, 0.3 + 0.3 * sin(tt * 2.0 + i)))
 
 	# uzaktaki piyano şakası
 	if tt > T_PIANO:
@@ -166,17 +180,26 @@ func _draw() -> void:
 		if piano_done:
 			Art.text(self, Vector2(40, 420), "...uzakta bir yerde bir piyano düştü.", 22, Color(1, 1, 1, 0.7))
 
-	# ev
-	var hx := 920.0
-	draw_rect(Rect2(hx - 60, 290, 360, 270), Color("f6d1c1"))
-	Art.poly(self, [Vector2(hx - 90, 296), Vector2(hx + 330, 296), Vector2(hx + 120, 170)], Color("b5534b"))
-	draw_rect(Rect2(hx - 30, 400, 84, 160), Color("8a5a3b"))
-	Art.heart(self, Vector2(hx + 12, 430), 12, Color("e2445c"))
-	for wx in [hx + 110.0, hx + 210.0]:
-		draw_rect(Rect2(wx - 6, 356, 72, 72), Color("fffaf2"))
-		draw_rect(Rect2(wx, 362, 60, 60), Color("ffe08a"))
-	draw_rect(Rect2(0, GROUND, 1280, 200), Color("a79eb0"))
-	draw_rect(Rect2(0, GROUND, 1280, 4), Color(1, 1, 1, 0.4))
+	# 2. Teras zemin karoları
+	if not Art.tile(self, "teras_karo", Rect2(0, GROUND, 1280, 160)):
+		draw_rect(Rect2(0, GROUND, 1280, 160), Color("a79eb0"))
+	draw_rect(Rect2(0, GROUND, 1280, 4), Color(1, 1, 1, 0.35))
+
+	# 3. Teras taş balustrad / korkuluk (tüm ekran boyunca açık manzara, 1280px)
+	Art.nine(self, "teras_korkuluk", Rect2(0, GROUND - 48, 1280, 48), 4)
+
+	# 4. Viktoryen döküm teras lambası ve sıcak amber parıltı (once_sonra_final.png hedefi)
+	var lx := 1150.0
+	Art.circle(self, Vector2(lx, GROUND - 190), 90, Color(1, 0.85, 0.4, 0.16))
+	Art.circle(self, Vector2(lx, GROUND - 190), 45, Color(1, 0.92, 0.6, 0.28))
+	if not _ai("teras_lamba_victorian", Vector2(lx, GROUND)):
+		_ai("teras_lamba", Vector2(lx, GROUND))
+
+	# 5. Zengin güllü saksılar (korkuluk boyunca dizili)
+	var pots := [1220.0, 1060.0, 480.0, 120.0]
+	for px_pos in pots:
+		if not _ai("teras_saksi_lush", Vector2(px_pos, GROUND)):
+			_ai("teras_saksi", Vector2(px_pos, GROUND))
 
 	# karakterler
 	var boy_x := minf(-60.0 + tt * 250.0, 690.0)
@@ -226,14 +249,25 @@ func _draw() -> void:
 
 	# konuşmalar
 	if tt > 3.2 and tt < 5.4:
-		var greet: String = {"gun": "Tam gün batımında! Nerede kaldın?!", "aksam": "Gün batımı dedin, güneş gitti!", "gece": "Saat kaç biliyor musun?!"}[when]
+		var greet: String = {"gun": "Tam zamanında! Saçların neden yanık kokuyor?", "aksam": "Gün batımı dedin, güneş gitti!", "gece": "Saat kaç biliyor musun?!"}[when]
 		Art.bubble(self, Vector2(girl_x, GROUND - 170), greet, 22)
 	if tt > 5.6 and tt < 7.6:
 		Art.bubble(self, Vector2(boy_x, GROUND - 170), "Uzun hikâye...", 22)
-	if tt > 7.6 and tt < 9.8:
+	# kızın ölüm sayısına tepkisi (varsa) ve ardından çiçeğe tepkisi
+	var react := ""
+	if Game.run_deaths == 0:
+		react = "Bu sefer hiç mi?"
+	elif Game.run_deaths > 30:
+		react = "Sigortan hâlâ geçerli mi?"
+	elif Game.run_deaths > 10:
+		react = "...yine mi?"
+	var flowers_at := 9.4 if react == "" else 10.6
+	if tt > 7.6 and tt < (9.8 if react == "" else 9.4):
 		var line := "Sadece %d kez öldüm." % Game.run_deaths if Game.run_deaths > 0 else "Bir kere bile ölmedim!"
 		Art.bubble(self, Vector2(boy_x, GROUND - 170), line, 22)
-	if tt > 9.4 and tt < 11.0:
+	if react != "" and tt > 9.4 and tt < 10.6:
+		Art.bubble(self, Vector2(girl_x, GROUND - 190), react, 22)
+	if tt > flowers_at and tt < flowers_at + 1.6:
 		Art.bubble(self, Vector2(girl_x, GROUND - 190), "Çok güzeller!", 22)
 	if tt > T_ASK and tt < T_ASK + 2.6:
 		Art.bubble(self, Vector2(boy_x + 20, GROUND - 150), "Benimle evlenir misin?", 24)
@@ -242,7 +276,8 @@ func _draw() -> void:
 	if tt > T_YES and tt < T_YES + 2.0:
 		Art.bubble(self, Vector2(girl_x, GROUND - 210), "EVET! EVET! EVET!", 28)
 	if tt > T_HUG + 0.3 and tt < T_HUG + 2.4:
-		Art.bubble(self, Vector2(girl_x - 20, GROUND - 200), "İyi ki geldin.", 22)
+		var last: String = {"gun": "İyi ki geldin.", "aksam": "Mumlar bitti ama ben buradayım.", "gece": "(esner) Rüyamda da geç kalıyordun."}[when]
+		Art.bubble(self, Vector2(girl_x - 20, GROUND - 200), last, 22)
 
 
 ## Sonuç paneli piksel katmanının üstünde net çizilir.
@@ -253,7 +288,7 @@ func _draw_ui(ci: CanvasItem) -> void:
 		Art.text(ci, Vector2(340, 104), "MUTLU SON", 64, Color(Art.YELLOW, a2), HORIZONTAL_ALIGNMENT_CENTER, 600, true, 12, Color(Art.INK, a2))
 		var lines := ["Bu turdaki ölüm: %d" % Game.run_deaths]
 		if Game.mode == "tek":
-			lines = ["TEK CANLA EVLENDİN! Efsanesin."]
+			lines = ["TEK CANLA EVET ALDIN! Efsanesin."]
 		lines.append("Süre: %s%s" % [Game.fmt_time(Game.run_time), "   YENİ REKOR!" if new_record else ""])
 		lines.append("Varış: %s  %s" % [Game.fmt_clock(Game.clock), {"gun": "(tam gün batımında!)", "aksam": "(biraz geç kaldın)", "gece": "(yıldızların altında)"}[when]])
 		var fav := Game.most_common_death()

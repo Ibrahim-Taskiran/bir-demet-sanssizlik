@@ -12,7 +12,7 @@ Hikâye durakları arasındaki yolculuk bölümlerini **rota haritasından** sen
 ## Oynanış
 
 - **Platform hareketi:** zıpla (basılı tutunca daha yüksek), duvardan duvara zıpla, koşarken eğilip kay, koşan hayvanların ve insanların kafasına basıp sek
-- **Piksel sanat görünümü:** dünya 480×270 sanal çözünürlükte keskin piksellerle çizilir (ekran sonrası shader, kamera piksel ızgarasına oturur); HUD ve menü yazıları net kalır. Arnavut kaldırımı, çerçeveli ve saksılı pencereli binalar, ahşap pazar tezgâhları
+- **Piksel sanat görünümü:** dünya 640×360 sanal çözünürlükte keskin piksellerle çizilir (ekran sonrası shader, kamera piksel ızgarasına oturur); HUD ve menü yazıları net kalır. Arnavut kaldırımı, çerçeveli ve saksılı pencereli binalar, ahşap pazar tezgâhları
 - **Platformlu bölümler:** çöp kovası, elektrik dolabı, büfe, raf, komodin, otomat gibi eşyaların ve trafik lambası / lambader tepelerinin üstünden zıplayarak ilerlersin; altından eğilerek geçilen asılı reklam panoları, çukurlar, zıplatan minderler, hareketli platformlar, açılan köprü. Apartmanda kat kat yukarı tırmanırsın
 - **Engel bilen canlılar:** koşan kedi, köpek, velet ve diğerleri eşyalara çarpınca geri döner; pano altından sadece boyu kısa olanlar (kedi, köpek, kaz) geçebilir
 - **Saat:** oyun 07:30'da başlar, hedef gün batımı (19:00). Bölüm süresi, ölümler, çukurlar ve yol seçimi saati ilerletir. Varış saatine göre son değişir
@@ -20,15 +20,15 @@ Hikâye durakları arasındaki yolculuk bölümlerini **rota haritasından** sen
 - **Madalyalar:** her bölümde ölmeden bitirme, süre hedefi ve 3 gizli uğurlu yonca
 - **Tılsımlar:** bölüm aralarında kask, kaymaz çorap, köpek bisküvisi, nazar boncuğu gibi tılsımlardan birini seç
 - **Açılımlar:** albümde farklı ölüm topladıkça yeni tılsımlar ve **Gardırop**'ta yeni pijama ve takım elbiseler açılır
-- **Oyun modları:** Normal (3 can, bölüm sonunda +1), Tek Can ve oyunu bitirince açılan **Kötü Gün** (rüzgarlı, kaygan, ters, hafif, sisli ya da telaşlı gün)
+- **Oyun modları:** Normal (3 can, bölüm sonunda +1), Tek Can ve oyunu bitirince açılan **Kötü Gün** (rüzgârlı, kaygan, ters, hafif, sisli ya da telaşlı gün)
 - **Devam Et:** yarım kalan tur, kaldığın bölümün başından sürer
 - **Affedici kontroller:** coyote time, zıplama tamponu, erken uyarılar, öğretici ipuçları, hızlı tekrar (R). Tırmanma odasında takılırsan bir süre sonra merdiven gelir
 - **Ayarlar:** müzik ve efekt sesi, tam ekran (F11), ekran sarsıntısı, kol titreşimi, tuş atama
-- **Görsel ve ses:** kodla çizilmiş gölgeli çizgi film grafikleri, parlama ve atmosfer efektleri; kodla üretilen müzik (elektrikli piyano, telli çalgı, flüt, zil, ped, davul) ve yankı/koro efektleri. Dış dosyalar: OFL lisanslı piksel yazı tipi Tiny5, yerel AI ile üretilmiş eşya görselleri (assets/ai) ve elle çizilmiş piksel parçalar (assets/px)
+- **Görsel ve ses:** piksel sanat grafikler. Karakterler ve dokular elle çizilmiş piksel parçalardan (`assets/px`) kurulur; binalar, tezgâhlar ve eşyalar `assets/ai` içindeki piksel görsellerdir (çoğu yerel SDXL ile üretildi). Yazılar OFL lisanslı Tiny5 piksel yazı tipiyle. Üstte ekran sonrası shader (piksel ızgarası, renk doygunluğu, kenar kararması). Kodla üretilen müzik (elektrikli piyano, telli çalgı, flüt, zil, ped, davul) ve yankı/koro efektleri
 
 ## Admin menüsü
 
-Ana menüdeki **Admin** düğmesi istenen bölüme (ya da doğrudan final sahnesine) götürür. Önceki hikâye durakları geçilmiş sayılır, yani takım elbise, yüzük ve buket hazırdır. Aynı panelden ölümsüzlük açılıp kapatılabilir. Admin turları zafer ve rekor istatistiklerine yazılmaz. Komut satırından: `-- --admin=kuyumcu` (ya da `final`).
+Yalnızca hata ayıklama (debug) sürümlerinde görünür; dışa aktarılmış oyunda yoktur. Ana menüdeki **Admin** düğmesi istenen bölüme (ya da doğrudan final sahnesine) götürür. Önceki hikâye durakları geçilmiş sayılır, yani takım elbise, yüzük ve buket hazırdır. Aynı panelden ölümsüzlük açılıp kapatılabilir. Admin turları zafer ve rekor istatistiklerine yazılmaz. Komut satırından: `-- --admin=kuyumcu` (ya da `final`).
 
 ## Kontroller
 
@@ -61,13 +61,20 @@ scripts/stage.gd          Bölüm kurulumu, kamera, ölüm akışı
 scripts/player.gd         Oyuncu hareketi ve ölüm animasyonları
 scripts/bg.gd, sky.gd     Bölüm arka planları
 scripts/hazards/*.gd      Tehlikeler (düşen nesneler, koşan hayvanlar, tuzaklar...)
-scripts/art.gd, sfx.gd    Kodla çizim ve kodla ses/müzik üretimi
+scripts/art.gd, sfx.gd    Çizim yardımcıları ve kodla ses/müzik üretimi
+scripts/px.gd, px_person.gd   Metin olarak saklanan piksel parçalar ve piksel karakterler
+scripts/particles.gd      Parçacıklar (toz, kıvılcım, konfeti...)
+scripts/npc.gd, bubble.gd, float_text.gd   Sabit karakterler, konuşma balonu, süzülen yazı
 scripts/title.gd, hud.gd, death_screen.gd, charm_select.gd, album.gd, wardrobe.gd, ending.gd   Ekranlar
 scripts/pause_menu.gd, settings.gd, controls.gd   Duraklatma, ayarlar, tuş atama
 scripts/geo.gd            Platformlar, odalar, çukurlar, yoncalar
 scripts/chase.gd, stealth.gd, boss.gd   Mağaza kovalaması, kuyumcu gizliliği, final boss
 scripts/route_map.gd      Rota haritası
+shaders/                  Ekran sonrası efekt (post) ve menü piksel görünümü (pixel)
 assets/fonts/             OFL lisanslı yazı tipleri
+assets/px/                Elle çizilmiş piksel parçalar ve dokular
+assets/ai/                Yerel AI ile üretilmiş eşya ve bina görselleri
+tools/                    Piksel doku/nesne üretme ve önizleme betikleri (px_*.py), AI görsel üretimi (ai/)
 ```
 
 ## AI ile üretilen görseller

@@ -105,7 +105,11 @@ func _process(delta: float) -> void:
 		p["v"] = v
 		p["p"] = pos
 		p["rot"] = float(p["rot"]) + float(p["spin"]) * delta
-	parts = parts.filter(func(p): return float(p["t"]) < float(p["life"]))
+	# ömrü dolanları yerinde sil (sıra korunur; her karede yeni dizi ve lambda yok)
+	for i in range(parts.size() - 1, -1, -1):
+		var p: Dictionary = parts[i]
+		if not (float(p["t"]) < float(p["life"])):
+			parts.remove_at(i)
 	queue_redraw()
 
 

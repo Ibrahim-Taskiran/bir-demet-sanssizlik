@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Ayarlar paneli: müzik/efekt sesi, tam ekran, ekran sarsıntısı. Başlıkta ve duraklatma menüsünde açılır.
+## Ayarlar paneli: müzik/efekt sesi, tam ekran, ekran sarsıntısı, efektleri azaltma. Başlıkta ve duraklatma menüsünde açılır.
 
 signal closed
 
@@ -42,6 +42,7 @@ func _ready() -> void:
 	_toggle(box, "Tam ekran  (F11)", "fullscreen")
 	_toggle(box, "Ekran sarsıntısı", "shake")
 	_toggle(box, "Kol titreşimi", "rumble")
+	_toggle(box, "Efektleri azalt", "reduce_fx")
 
 	var ctl := Button.new()
 	ctl.text = "Kontroller (klavye ve kol)"
@@ -96,11 +97,38 @@ func _slider(parent: Node, label: String, key: String) -> HSlider:
 func _toggle(parent: Node, label: String, key: String) -> void:
 	var row := _row(parent, label)
 	var b := CheckButton.new()
-	b.button_pressed = bool(Game.settings[key])
-	b.toggled.connect(func(on: bool): Game.set_setting(key, on))
+	b.button_pressed = _get_toggle(key)
 	row.add_child(b)
+	# durum yalnız düğme konumuyla değil, yazıyla da belli olsun
+	var state := Label.new()
+	state.custom_minimum_size = Vector2(110, 0)
+	state.add_theme_color_override("font_color", Art.INK)
+	row.add_child(state)
+	var show_state := func(on: bool):
+		state.text = "AÇIK" if on else "KAPALI"
+	show_state.call(b.button_pressed)
+	b.toggled.connect(func(on: bool):
+		_set_toggle(key, on)
+		show_state.call(on))
 	if key == "fullscreen":
-		Game.fullscreen_changed.connect(func(on: bool): b.set_pressed_no_signal(on))
+		Game.fullscreen_changed.connect(func(on: bool):
+			if is_instance_valid(b):
+				b.set_pressed_no_signal(on)
+				show_state.call(on))
+
+
+## "reduce_fx" Game'de ayrı bir değişken olarak da tutulabilir; ikisini de destekle.
+func _get_toggle(key: String) -> bool:
+	if key in Game.settings:
+		return bool(Game.settings[key])
+	return Game.get(key) == true
+
+
+func _set_toggle(key: String, on: bool) -> void:
+	if key in Game.settings:
+		Game.set_setting(key, on)
+	if key in Game:
+		Game.set(key, on)
 
 
 func _controls() -> void:

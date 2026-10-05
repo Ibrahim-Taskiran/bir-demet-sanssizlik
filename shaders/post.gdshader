@@ -14,6 +14,18 @@ uniform float grain = 0.025;
 // sanal çözünürlük: dünya bu kadar büyük piksellerle çizilir (0 = kapalı)
 uniform vec2 pix_res = vec2(640.0, 360.0);
 uniform float posterize = 28.0;
+// düz geçişlerde halka (bantlama) oluşmasın diye posterize öncesi sıralı titreşim; 0 = kapalı
+uniform float dither = 1.0;
+// bu parlaklığın üstü parlar; düşük olunca beyaz duvarlar (mağaza, metro) patlıyordu
+uniform float bloom_threshold = 0.9;
+
+// 4x4 Bayer matrisi, 0..1 aralığında (piksel merkezli)
+float bayer4(vec2 p) {
+	ivec2 i = ivec2(mod(p, 4.0));
+	int idx = i.x + i.y * 4;
+	const float m[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+	return (m[idx] + 0.5) / 16.0;
+}
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
@@ -43,9 +55,10 @@ void fragment() {
 			vec2 o = vec2(cos(a), sin(a)) * px * 9.0;
 			vec3 s1 = textureLod(screen_tex, uv + o, 2.0).rgb;
 			vec3 s2 = textureLod(screen_tex, uv + o * 2.2, 2.0).rgb;
-			b += max(s1 - 0.78, 0.0) + max(s2 - 0.78, 0.0) * 0.6;
+			b += max(s1 - bloom_threshold, 0.0) + max(s2 - bloom_threshold, 0.0) * 0.6;
 		}
-		c += b / 8.0 * bloom * 1.6;
+		// eşik yükseldi: gerçek parlak noktalar (lamba, güneş) eskisi kadar parlasın diye kazanç biraz arttı
+		c += b / 8.0 * bloom * 2.2;
 	}
 	float g = dot(c, vec3(0.299, 0.587, 0.114));
 	// canlılık: az doygun renkleri daha çok doyur
@@ -58,6 +71,11 @@ void fragment() {
 	c *= mix(1.0 - vignette, 1.0, v);
 	c = mix(c, flash.rgb, flash.a);
 	if (posterize > 0.0) {
+		if (dither > 0.0) {
+			// sanal piksel ızgarasında (pix_res) desen: her büyük piksel tek renk kalır
+			vec2 grid = pix_res.x > 0.0 ? floor(SCREEN_UV * pix_res) : floor(FRAGCOORD.xy);
+			c += (bayer4(grid) - 0.5) * dither / posterize;
+		}
 		c = floor(clamp(c, 0.0, 1.0) * posterize + 0.5) / posterize;
 	}
 	float n = fract(sin(dot(uv * 1000.0 + TIME, vec2(12.9898, 78.233))) * 43758.5453);

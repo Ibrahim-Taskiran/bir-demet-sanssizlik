@@ -79,6 +79,9 @@ func _settings() -> void:
 	Game.open_settings(self, func():
 		in_settings = false
 		box.visible = true
+		# "Efektleri azalt" değiştiyse bölümün post efektini hemen güncelle
+		if get_parent() and get_parent().has_method("apply_fx_settings"):
+			get_parent().apply_fx_settings()
 		resume_btn.grab_focus())
 
 
@@ -86,7 +89,7 @@ func _menu() -> void:
 	if not confirm_menu:
 		confirm_menu = true
 		Sfx.play("select")
-		menu_btn.text = "Emin misin? Tur kaybolacak"
+		menu_btn.text = "Emin misin? Bu bölüm baştan başlar"
 		menu_btn.add_theme_color_override("font_color", Color("c0392b"))
 		menu_btn.add_theme_color_override("font_focus_color", Color("c0392b"))
 		return

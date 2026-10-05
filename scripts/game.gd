@@ -11,7 +11,7 @@ const H := 720.0
 
 const STAGES := [
 	{"id": "yatak", "name": "Yatak Odası", "flavor": "Saat 07:30. Bugün büyük gün: ona evlenme teklif edeceksin. Önce yataktan çık."},
-	{"id": "apartman", "name": "Apartman", "flavor": "Altı kat merdiven, bir kapıcı ve meraklı komşular. Sen de pijamalısın."},
+	{"id": "apartman", "name": "Apartman", "flavor": "Altı kat merdiven, bir kapıcı ve meraklı komşular. Üstelik hâlâ pijamalısın."},
 	{"id": "sokak", "name": "Sokak", "flavor": "Pijamayla sokaktasın. Herkes bakıyor. Hedef: giyim mağazası."},
 	{"id": "magaza", "name": "Giyim Mağazası", "flavor": "Büyük indirim günü. Takım elbise kabinde seni bekliyor. Kalabalık da."},
 	{"id": "pazar", "name": "Semt Pazarı", "flavor": "Takım elbiseyle pazardan geçmek. “Gel abi gel, damat mısın?”"},
@@ -34,18 +34,20 @@ const ROUTE_PLAN := [
 ]
 ## Haritadaki yolun saat maliyeti (dakika) ve kısa açıklaması
 const TRAVEL := {
-	"sokak": {"min": 20, "d": "Kısa yol, ama yukarıdan bir şeyler düşüyor."},
-	"pazar": {"min": 35, "d": "Uzun ve kalabalık, ama zıplatan tenteler var."},
-	"park": {"min": 30, "d": "Yeşil ve sakin. Kazlar dışında."},
-	"metro": {"min": 15, "d": "En hızlısı. Turnikeye dikkat."},
-	"kopru": {"min": 25, "d": "Manzaralı. Balıkçılar oltalarıyla hazır."},
-	"taksi": {"min": 85, "d": "Bölümü atla. Trafik yüzünden saat uçar gider."},
+	"sokak": {"min": 70, "d": "Kısa yol, ama yukarıdan bir şeyler düşüyor."},
+	"pazar": {"min": 100, "d": "Uzun ve kalabalık, ama zıplatan tenteler var."},
+	"park": {"min": 90, "d": "Yeşil ve sakin. Kazlar dışında."},
+	"metro": {"min": 60, "d": "En hızlısı. Turnikeye dikkat."},
+	"kopru": {"min": 95, "d": "Manzaralı. Balıkçılar oltalarıyla hazır."},
+	"taksi": {"min": 150, "d": "Bölümü atla. Trafik yüzünden saat uçar gider; bölüm bonusu canı da gelmez."},
 }
 const SUNSET := 1140.0
-const CLOCK_RATE := 0.3
-const DEATH_MINUTES := 10.0
+## Saat baskısı: zamanın çoğu yolculukta harcanır. Par sürede hatasız tur 16:10-16:40 arası
+## biter; her ölüm (+6 dk + bölümü yeniden oynama) ~18 dk, gün batımı ~8-9 ölümde kaçar.
+const CLOCK_RATE := 0.5
+const DEATH_MINUTES := 6.0
 const MODIFIERS := {
-	"ruzgar": {"n": "Rüzgarlı Gün", "d": "Havadayken sürekli sağa savrulursun."},
+	"ruzgar": {"n": "Rüzgârlı Gün", "d": "Havadayken sürekli sağa savrulursun."},
 	"kaygan": {"n": "Kaygan Gün", "d": "Her yer buz gibi. Durmak zor."},
 	"ters": {"n": "Ters Gün", "d": "Sağ sol karıştı. Gerçekten."},
 	"hafif": {"n": "Hafif Gün", "d": "Yerçekimi izinde. Daha yükseğe zıplarsın."},
@@ -58,7 +60,7 @@ const START_LIVES := 3
 const MODES := {
 	"normal": {"n": "Normal", "d": "3 canla başla, her bölümü bitirince +1 can (en fazla 5). Canın biterse yolculuk baştan başlar."},
 	"tek": {"n": "Tek Can", "d": "Tek bir ölüm ve her şey baştan. Tılsımlar da gider. Sadece gerçek şanssızlar için."},
-	"kotu": {"n": "Kötü Gün", "d": "Normal kurallar, ama evren bugün ayrıca bir garip: her turda rastgele bir kötü gün kuralı."},
+	"kotu": {"n": "Kötü Gün", "d": "Normal kurallar, ama evren bugün iyice tuhaf: her turda rastgele bir kötü gün kuralı."},
 }
 
 # t: başlık, d: açıklama, c: kategori (tılsımlar buna göre korur), s: bölüm, h: ipucu
@@ -115,7 +117,7 @@ const DEATHS := {
 		"d": "Otobüs su birikintisine daldı. Oluşan dalga 4 metreydi. Şoför “Görmedim abi” dedi.",
 		"h": "Korna sesini duyunca birikintiden uzak dur."},
 	"scooter": {"t": "Elektrikli Scooter", "c": "arac", "s": "sokak",
-		"d": "Dakikası 3,5 lira. Kaskı yok, freni yok, sürücüsü 11 yaşında.",
+		"d": "Scooter'ı 11 yaşında biri sürüyordu. Çarpışmadan sonra uygulamada ona 5 yıldız verdi: “Çok yumuşak bir yolcuydu.”",
 		"h": "Uğultuyu duyunca zıpla."},
 	"saksi": {"t": "Saksı", "c": "kafa", "s": "sokak",
 		"d": "Düşen yaprağa güldü. Yaprağın saksısı ona gülmedi.",
@@ -124,7 +126,7 @@ const DEATHS := {
 		"d": "Kaza bakmaması gerekiyordu. Baktı. Kaz da ona baktı. Olayın görüntüleri hâlâ parkın güvenlik kamerasında izleniyor.",
 		"h": "Kazın üstünden zıpla, sonra hiç durmadan yürü."},
 	"frizbi": {"t": "Frizbi", "c": "kafa", "s": "park",
-		"d": "Tam alnının ortasından. Frizbi federasyonu atışa 10 puan verdi.",
+		"d": "Sahibi “Yakala!” diye bağırdı. Teknik olarak yakaladı. Alnıyla.",
 		"h": "Havada dönen bir şey gelirse eğil."},
 	"kopek": {"t": "Golden Retriever", "c": "hayvan", "s": "park",
 		"d": "Köpek frizbiyi kaçırdı. Onu kaçırmadı. 38 kilo sevgi, saatte 40 kilometre hızla.",
@@ -136,7 +138,7 @@ const DEATHS := {
 		"d": "Kovana dokunmadı bile. Arılar yine de ona dokundu. Toplam 212 kez.",
 		"h": "Arılar kovalarken durma."},
 	"hapsirik": {"t": "Hapşırık", "c": "doga", "s": "cicekci",
-		"d": "Polen alerjisi olduğunu çiçekçide öğrendi. Hapşırığın hızı 160 km/s'ydi. Vitrin camınınki 0.",
+		"d": "Polen alerjisi olduğunu çiçekçide öğrendi. Hapşırığın hızı saatte 160 km'ydi. Vitrin camınınki 0.",
 		"h": "Sarı polen bulutlarına üst üste değme."},
 	"kaktus": {"t": "Kaktüs", "c": "kafa", "s": "cicekci",
 		"d": "Raftaki kaktüs “Beni de al” der gibi bakıyordu. Aldı. Kafasıyla.",
@@ -160,7 +162,7 @@ const DEATHS := {
 		"d": "Sevgilisinin iki kiloluk Chihuahua'sı onu tehdit olarak algıladı. Belki de haklıydı.",
 		"h": "Küçük olması zararsız olduğu anlamına gelmez. Zıpla."},
 	"karpuz": {"t": "Kaçak Karpuz", "c": "zemin", "s": "pazar",
-		"d": "Pazarcı “Kesmeden alana karpuz bedava!” diye bağırdı. Karpuz bunu duydu ve kaçmaya karar verdi. Kaçış rotası tam onun üstündendi.",
+		"d": "Pazarcı “Kesmece karpuz! Kırmızı çıkmazsa para yok!” diye bağırdı. Karpuz bunu duydu ve kaçmaya karar verdi. Kaçış rotası tam onun üstündendi.",
 		"h": "Tezgâhtan yuvarlanan karpuzun üstünden zıpla."},
 	"domates": {"t": "Çürük Domates", "c": "kafa", "s": "pazar",
 		"d": "Pazarcı çürük domatesi çöpe değil, havaya fırlattı. Nedenini kendisi de bilmiyordu. Domates çok iyi biliyordu.",
@@ -172,7 +174,7 @@ const DEATHS := {
 		"d": "Kartında 1,40 lira eksik vardı. Turnike bunu şahsına yapılmış bir hakaret olarak algıladı.",
 		"h": "Turnikenin üstünden zıpla. Kart basmak kimin aklına gelir ki?"},
 	"yolcu": {"t": "Geç Kalan Yolcu", "c": "sosyal", "s": "metro",
-		"d": "Metro kapısı kapanıyordu. Takım elbiseli adam 90 kiloyu saatte 40 kilometreye çıkardı. Arada o vardı.",
+		"d": "“Tutun kapıyı!” Kimse kapıyı tutmadı. Adam onu tuttu. Kapıyla birlikte.",
 		"h": "“Tutun kapıyı!” sesini duyunca zıpla."},
 	"olta": {"t": "Olta", "c": "kafa", "s": "kopru",
 		"d": "Balıkçı oltasını geriye doğru savurdu. Günün ilk ve tek avı: 72 kilo, elinde çiçek var.",
@@ -181,10 +183,10 @@ const DEATHS := {
 		"d": "Koşucu kulaklığından hiçbir şey duymuyordu. Akıllı saatine göre bu sabah 10 kilometre, 2.400 kalori ve bir insan devirmişti.",
 		"h": "Arkadan ayak sesleri gelirse zıpla."},
 	"manken": {"t": "Manken", "c": "kafa", "s": "magaza",
-		"d": "Raftaki manken ona doğru eğildi. Hayatında ilk kez biri ona bu kadar ilgi göstermişti. Bu kadarı fazlaydı.",
+		"d": "Raftaki manken üstüne devrildi. Aynı takımı giyiyorlardı. Ekipler hangisinin hangisi olduğunu on dakika tartıştı.",
 		"h": "Raftaki manken sallanınca gölgesinden uzak dur."},
 	"indirim": {"t": "İndirim Kalabalığı", "c": "sosyal", "s": "magaza",
-		"d": "Hoparlörden “Son 5 dakika, her şey %70 indirimli!” anonsu geldi. Teyzeler onu askılık sandı. Şu an bir vitrinde, üstünde “%70” etiketiyle duruyor.",
+		"d": "Hoparlörden “Son 5 dakika, her şey %70 indirimli!” anonsu geldi. Teyzeler onun takım elbisesini de indirimde sandı. İçinde o varken.",
 		"h": "“İNDİRİM!” sesini duyunca zıpla."},
 	"aski": {"t": "Kaçak Askılık", "c": "arac", "s": "magaza",
 		"d": "Tekerlekli askılık yokuş aşağı üstüne geldi. Mağazada yokuş yoktu. Fizik bu konuda açıklama yapmadı.",
@@ -250,7 +252,7 @@ const TIPS := {
 	"stomp": "Koşan hayvanların ve insanların kafasına zıplayıp basabilirsin!",
 	"stealth": "Lazerler yanıp söner: kapalıyken geç. Görevlinin fenerine yakalanma, vitrin arkasında {duck} ile saklan.",
 	"flowers": "Sevgilin papatya sever: çiçekçiye varmadan en az 5 papatya topla.",
-	"boss": "Evren'e karşı: beliren nazar boncuğunu kap! Üç boncuk onu yener.",
+	"boss": "Evren'e karşı: beliren nazar boncuğunu kap! Beş boncuk onu yener.",
 	"charm": "Tılsımlar seni bir kez kurtarır. Üstte hangilerinin sende olduğu yazar.",
 }
 
@@ -299,6 +301,7 @@ var stage_index := 0
 ## Bu turun bölüm kimlikleri; seçilmemiş yollar "?" olarak durur.
 var route: Array = []
 var stage_deaths := 0
+var _resume_stage_deaths := 0
 var medals := {}
 var last_medals: Array = []
 var new_medals: Array = []
@@ -315,13 +318,17 @@ var last_stage_record := false
 var last_run_record := false
 
 # Ayarlar (ayrı dosyada)
-var settings := {"music": 0.8, "sfx": 0.9, "fullscreen": false, "shake": true, "rumble": true, "binds": {}}
+var settings := {"music": 0.8, "sfx": 0.9, "fullscreen": false, "shake": true, "rumble": true, "reduce_fx": false, "binds": {}}
 
 # Hata ayıklama
 var debug_auto := false
 var debug_god := false
 ## Admin menüsünden başlatılan tur: rekor/zafer istatistiği yazılmaz.
 var admin_run := false
+## admin turu modu "normal" yapar; kayda oyuncunun seçtiği mod yazılsın
+var _mode_before_admin := "normal"
+## Komut satırından --god verildiyse new_run ölümsüzlüğü buna sıfırlar.
+var _cli_god := false
 var shot := ""
 ## Test: oyuncuyu bir odanın önüne ya da x'e koy (--at=wall, --at=tunnel, --at=boss, --at=1500)
 var debug_at := ""
@@ -463,19 +470,26 @@ func reset_binds() -> void:
 	save_settings()
 
 
-func _load_binds(data) -> void:
-	if typeof(data) != TYPE_DICTIONARY:
-		return
+func _load_binds(data: Variant) -> void:
+	var d := _dict(data)
 	for a in BINDABLE:
-		var b = data.get(a)
-		if typeof(b) != TYPE_DICTIONARY:
+		var b := _dict(d.get(a))
+		if b.is_empty():
 			continue
-		var keys = b.get("keys", [])
-		if typeof(keys) == TYPE_ARRAY and keys.size() == 2:
-			binds[a]["keys"] = [int(keys[0]), int(keys[1])]
+		var keys := _arr(b.get("keys"))
+		if keys.size() == 2:
+			var defk: Array = DEFAULT_BINDS[a]["keys"]
+			binds[a]["keys"] = [_key_code(keys[0], int(defk[0])), _key_code(keys[1], int(defk[1]))]
 		if b.has("pad"):
-			binds[a]["pad"] = int(b["pad"])
+			var p := _int(b["pad"], int(DEFAULT_BINDS[a]["pad"]))
+			binds[a]["pad"] = p if p >= -1 and p < JOY_BUTTON_MAX else int(DEFAULT_BINDS[a]["pad"])
 	apply_binds()
+
+
+## Kayıttaki tuş kodu: sayı değilse ya da negatifse varsayılan.
+func _key_code(v: Variant, def: int) -> int:
+	var k := _int(v, def)
+	return k if k >= 0 else def
 
 
 func key_name(code: int) -> String:
@@ -497,7 +511,7 @@ func key_name(code: int) -> String:
 	return OS.get_keycode_string(code)
 
 
-## PlayStation kolu ise ✕ ○ □ △ adları, değilse Xbox adları.
+## PlayStation kolu ise Çarpı/Daire/Kare/Üçgen, değilse Xbox adları.
 func pad_name(button: int) -> String:
 	if button < 0:
 		return "—"
@@ -507,10 +521,11 @@ func pad_name(button: int) -> String:
 		var n := Input.get_joy_name(pads[0]).to_lower()
 		ps = n.contains("ps") or n.contains("dualsense") or n.contains("playstation") or n.contains("sony") or n.contains("dualshock")
 	match button:
-		JOY_BUTTON_A: return "✕" if ps else "A"
-		JOY_BUTTON_B: return "○" if ps else "B"
-		JOY_BUTTON_X: return "□" if ps else "X"
-		JOY_BUTTON_Y: return "△" if ps else "Y"
+		# PS simgeleri piksel fontta küçük kalıyor ("△" → "^" gibi): adlarını yaz
+		JOY_BUTTON_A: return "Çarpı" if ps else "A"
+		JOY_BUTTON_B: return "Daire" if ps else "B"
+		JOY_BUTTON_X: return "Kare" if ps else "X"
+		JOY_BUTTON_Y: return "Üçgen" if ps else "Y"
 		JOY_BUTTON_BACK: return "Create" if ps else "View"
 		JOY_BUTTON_GUIDE: return "PS" if ps else "Xbox"
 		JOY_BUTTON_START: return "Options" if ps else "Menu"
@@ -560,12 +575,13 @@ func rumble(weak: float, strong: float, dur: float) -> void:
 		Input.start_joy_vibration(d, clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), dur)
 
 
-## Açık lisanslı (OFL) piksel yazı tipi Tiny5. Simgeler için sistem yedeği.
+## Açık lisanslı (OFL) piksel yazı tipi Tiny5'in ok glifleri düzeltilmiş kopyası (Tiny5Oklar).
+## Tiny5'in 5x5 okları küçük boyda "+" gibi görünüyordu. Simgeler için sistem yedeği.
 func _setup_fonts() -> void:
 	var sys := SystemFont.new()
 	sys.font_names = PackedStringArray(["Segoe UI Symbol", "Segoe UI", "Arial"])
-	font_title = _pixel_font("res://assets/fonts/Tiny5.ttf", sys)
-	font_body = _pixel_font("res://assets/fonts/Tiny5.ttf", sys)
+	font_title = _pixel_font("res://assets/fonts/Tiny5Oklar.ttf", sys)
+	font_body = font_title
 
 	ui_theme = Theme.new()
 	ui_theme.default_font = font_body
@@ -574,7 +590,19 @@ func _setup_fonts() -> void:
 	ui_theme.set_stylebox("hover", "Button", _box(Color("ffd166")))
 	ui_theme.set_stylebox("pressed", "Button", _box(Color("f4a259")))
 	ui_theme.set_stylebox("disabled", "Button", _box(Color("8a8491")))
-	ui_theme.set_stylebox("focus", "Button", _box(Color(0, 0, 0, 0), Color("ffffff"), 4))
+	# Klavye/kol odağı: hover gibi sarı dolgu + kalın koyu çerçeve (yazının altında çizilir)
+	var focus := _box(Color("ffd166"), Color("2b2233"), 6)
+	focus.shadow_size = 0
+	ui_theme.set_stylebox("focus", "Button", focus)
+	ui_theme.set_stylebox("focus", "CheckButton", focus)
+	# Kaydırıcıda dolgu çubuğu örtmesin: yarı saydam sarı + kalın çerçeve
+	var sfocus := _box(Color(1.0, 0.82, 0.4, 0.45), Color("2b2233"), 5)
+	sfocus.shadow_size = 0
+	sfocus.expand_margin_left = 6
+	sfocus.expand_margin_right = 6
+	sfocus.expand_margin_top = 6
+	sfocus.expand_margin_bottom = 6
+	ui_theme.set_stylebox("focus", "HSlider", sfocus)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color", "font_disabled_color"]:
 		ui_theme.set_color(c, "Button", Color("2b2233"))
 
@@ -607,79 +635,239 @@ func _box(bg: Color, border: Color = Color("2b2233"), bw: int = 3) -> StyleBoxFl
 
 # ---------------------------------------------------------------- kayıt
 
-func load_save() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+## Kayıt dosyalarının şema sürümü. Daha yeni sürümlü bir dosya okunur ama üstüne yazılmaz.
+const SAVE_VERSION := 1
+## Bu oturumda üstüne yazılmayacak dosyalar (okunamayan ya da daha yeni sürümlü).
+var _write_blocked := {}
+
+
+# Tip güvenli okuyucular: JSON'dan gelen null/yanlış tip asla çökertmesin (int(null) 4.7'de hata verir).
+static func _int(v: Variant, def: int) -> int:
+	match typeof(v):
+		TYPE_INT:
+			return v
+		TYPE_FLOAT:
+			return int(v) if is_finite(v) else def
+		TYPE_BOOL:
+			return 1 if v else 0
+		TYPE_STRING:
+			return int(v) if (v as String).is_valid_int() else def
+	return def
+
+
+static func _float(v: Variant, def: float) -> float:
+	match typeof(v):
+		TYPE_INT:
+			return float(v)
+		TYPE_FLOAT:
+			return v if is_finite(v) else def
+		TYPE_STRING:
+			return float(v) if (v as String).is_valid_float() else def
+	return def
+
+
+static func _bool(v: Variant, def: bool) -> bool:
+	match typeof(v):
+		TYPE_BOOL:
+			return v
+		TYPE_INT, TYPE_FLOAT:
+			return v != 0
+	return def
+
+
+static func _dict(v: Variant) -> Dictionary:
+	return v if typeof(v) == TYPE_DICTIONARY else {}
+
+
+static func _arr(v: Variant) -> Array:
+	return v if typeof(v) == TYPE_ARRAY else []
+
+
+## Dosyayı sözlük olarak çözer. Yoksa, okunamıyorsa ya da bozuksa null.
+func _parse_file(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
+		return null
+	var json := JSON.new()
+	if json.parse(f.get_as_text()) != OK:
+		return null
+	return json.data if typeof(json.data) == TYPE_DICTIONARY else null
+
+
+## Kayıt okur. Dosya çözülemiyorsa <ad>.bozuk-<zaman>.json olarak kenara alır ve .bak yedeğini
+## dener; yedek sağlamsa onu ana dosyaya geri koyar. Çözülebilen ama valid'in reddettiği dosya
+## tolerant ise olduğu gibi döner (çağıran tip güvenli okur; yeni ilerleme .bak ile ezilmesin),
+## değilse yine .bak denenir. Hiçbiri yoksa reddedilen sözlük ya da boş sözlük döner.
+func _read_json(path: String, valid: Callable, tolerant: bool = false) -> Dictionary:
+	var abs_path := ProjectSettings.globalize_path(path)
+	var data: Variant = null
+	if FileAccess.file_exists(path):
+		var f := FileAccess.open(path, FileAccess.READ)
+		if f == null:
+			# kilitli/okunamıyor: içeriği bilinmiyor, bu oturumda üstüne yazma
+			push_warning("Kayıt okunamadı, bu oturumda yazılmayacak: %s (%s)" % [path, error_string(FileAccess.get_open_error())])
+			_write_blocked[path] = true
+			return {}
+		f.close()
+		data = _parse_file(path)
+		if data != null and (tolerant or valid.call(data)):
+			_check_version(path, data)
+			return data
+		# test modu gerçek kayıt klasörünü değiştirmez; yalnız okur
+		if data == null and shot == "":
+			var stamp := Time.get_datetime_string_from_system().replace(":", "-")
+			var bad := "%s.bozuk-%s.json" % [abs_path.get_basename(), stamp]
+			if DirAccess.copy_absolute(abs_path, bad) == OK:
+				push_warning("Kayıt bozuk, %s olarak kenara alındı: %s" % [bad.get_file(), path])
+				DirAccess.remove_absolute(abs_path)
+			else:
+				# kopya alınamadıysa asıl dosyayı silme ve üstüne yazma
+				push_warning("Bozuk kayıt kenara alınamadı, bu oturumda yazılmayacak: %s" % path)
+				_write_blocked[path] = true
+	var bak: Variant = _parse_file(path + ".bak")
+	if bak != null and valid.call(bak):
+		push_warning("Yedekten yüklendi: %s.bak" % path)
+		if shot == "" and not _write_blocked.has(path):
+			DirAccess.copy_absolute(abs_path + ".bak", abs_path)
+		_check_version(path, bak)
+		return bak
+	if data != null:
+		_check_version(path, data)
+		return data
+	return {}
+
+
+## Bilinen alanlar varsa doğru tipte mi (yoksa dosya bozuk sayılır ve .bak denenir).
+static func _types_ok(d: Dictionary, nums: Array, dicts: Array, bools: Array = []) -> bool:
+	for k in nums:
+		if d.has(k) and typeof(d[k]) != TYPE_FLOAT and typeof(d[k]) != TYPE_INT:
+			return false
+	for k in dicts:
+		if d.has(k) and typeof(d[k]) != TYPE_DICTIONARY:
+			return false
+	for k in bools:
+		if d.has(k) and typeof(d[k]) != TYPE_BOOL:
+			return false
+	return true
+
+
+func _valid_save(d: Dictionary) -> bool:
+	if not _types_ok(d, ["total", "wins", "best", "tek_wins", "games_over", "best_time"],
+			["album", "medals", "stage_best", "tips", "look"]):
+		return false
+	if d.has("album"):
+		for k in d["album"]:
+			if typeof(d["album"][k]) != TYPE_FLOAT and typeof(d["album"][k]) != TYPE_INT:
+				return false
+	return true
+
+
+func _valid_settings(d: Dictionary) -> bool:
+	return _types_ok(d, ["music", "sfx"], ["binds"], ["fullscreen", "shake", "rumble"])
+
+
+func _valid_run(d: Dictionary) -> bool:
+	return _valid_route(_arr(d.get("route")), _int(d.get("stage_index"), -1))
+
+
+func _check_version(path: String, data: Dictionary) -> void:
+	if _int(data.get("v"), 0) > SAVE_VERSION:
+		push_warning("Kayıt daha yeni bir sürümden, üstüne yazılmayacak: %s" % path)
+		_write_blocked[path] = true
+
+
+## Atomik yazım: önce .tmp, sonra hedefin üstüne taşıma. Önceki sağlam dosya .bak olarak kalır.
+func _write_json(path: String, data: Dictionary) -> void:
+	if shot != "" or _write_blocked.has(path):
 		return
-	var data = JSON.parse_string(f.get_as_text())
-	if typeof(data) != TYPE_DICTIONARY:
+	data["v"] = SAVE_VERSION
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		push_warning("Kayıt yazılamadı: %s (%s)" % [path, error_string(FileAccess.get_open_error())])
 		return
-	var a = data.get("album", {})
-	if typeof(a) == TYPE_DICTIONARY:
-		for k in a:
-			album[k] = int(a[k])
-	total_deaths = int(data.get("total", 0))
-	wins = int(data.get("wins", 0))
-	best_run = int(data.get("best", -1))
-	tek_wins = int(data.get("tek_wins", 0))
-	games_over = int(data.get("games_over", 0))
-	best_time = float(data.get("best_time", -1.0))
-	var md = data.get("medals", {})
-	if typeof(md) == TYPE_DICTIONARY:
-		for k in md:
-			if typeof(md[k]) == TYPE_ARRAY and md[k].size() == 3:
-				medals[k] = [bool(md[k][0]), bool(md[k][1]), bool(md[k][2])]
-	var lk = data.get("look", {})
-	if typeof(lk) == TYPE_DICTIONARY:
-		if PIJAMAS.has(str(lk.get("pijama", ""))):
-			look["pijama"] = str(lk["pijama"])
-		if SUITS.has(str(lk.get("suit", ""))):
-			look["suit"] = str(lk["suit"])
-	var ts = data.get("tips", {})
-	if typeof(ts) == TYPE_DICTIONARY:
-		tips_seen = ts
-	var sb = data.get("stage_best", {})
-	if typeof(sb) == TYPE_DICTIONARY:
-		for k in sb:
-			stage_best[k] = float(sb[k])
+	f.store_string(JSON.stringify(data))
+	var err := f.get_error()
+	f.close()
+	var abs_path := ProjectSettings.globalize_path(path)
+	var abs_tmp := ProjectSettings.globalize_path(tmp)
+	if err != OK:
+		push_warning("Kayıt yazılamadı: %s (%s)" % [path, error_string(err)])
+		DirAccess.remove_absolute(abs_tmp)
+		return
+	if FileAccess.file_exists(path):
+		DirAccess.copy_absolute(abs_path, abs_path + ".bak")
+	err = DirAccess.rename_absolute(abs_tmp, abs_path)
+	if err != OK:
+		push_warning("Kayıt taşınamadı: %s (%s)" % [path, error_string(err)])
+
+
+func load_save() -> void:
+	var data := _read_json(SAVE_PATH, _valid_save, true)
+	if data.is_empty():
+		return
+	var a := _dict(data.get("album"))
+	for k in a:
+		var n := _int(a[k], 0)
+		if n > 0:
+			album[str(k)] = n
+	total_deaths = maxi(0, _int(data.get("total"), 0))
+	wins = maxi(0, _int(data.get("wins"), 0))
+	best_run = maxi(-1, _int(data.get("best"), -1))
+	tek_wins = maxi(0, _int(data.get("tek_wins"), 0))
+	games_over = maxi(0, _int(data.get("games_over"), 0))
+	best_time = _float(data.get("best_time"), -1.0)
+	if best_time < 0.0:
+		best_time = -1.0
+	var md := _dict(data.get("medals"))
+	for k in md:
+		var m := _arr(md[k])
+		if m.size() == 3:
+			medals[str(k)] = [_bool(m[0], false), _bool(m[1], false), _bool(m[2], false)]
+	var lk := _dict(data.get("look"))
+	if PIJAMAS.has(str(lk.get("pijama", ""))):
+		look["pijama"] = str(lk["pijama"])
+	if SUITS.has(str(lk.get("suit", ""))):
+		look["suit"] = str(lk["suit"])
+	var ts := _dict(data.get("tips"))
+	for k in ts:
+		tips_seen[str(k)] = true
+	var sb := _dict(data.get("stage_best"))
+	for k in sb:
+		var t := _float(sb[k], -1.0)
+		if t >= 0.0:
+			stage_best[str(k)] = t
 	if MODES.has(str(data.get("mode", ""))):
 		mode = str(data.get("mode"))
 
 
 func save() -> void:
-	if shot != "":
-		return
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_string(JSON.stringify({"album": album, "total": total_deaths, "wins": wins, "best": best_run,
-		"tek_wins": tek_wins, "games_over": games_over, "mode": mode, "best_time": best_time, "stage_best": stage_best, "tips": tips_seen, "look": look, "medals": medals}))
+	_write_json(SAVE_PATH, {"album": album, "total": total_deaths, "wins": wins, "best": best_run,
+		"tek_wins": tek_wins, "games_over": games_over, "mode": _mode_before_admin if admin_run else mode, "best_time": best_time, "stage_best": stage_best, "tips": tips_seen, "look": look, "medals": medals})
 
 
 # ---------------------------------------------------------------- ayarlar
 
 func load_settings() -> void:
-	if FileAccess.file_exists(SETTINGS_PATH):
-		var f := FileAccess.open(SETTINGS_PATH, FileAccess.READ)
-		if f:
-			var data = JSON.parse_string(f.get_as_text())
-			if typeof(data) == TYPE_DICTIONARY:
-				for k in settings:
-					if data.has(k) and typeof(data[k]) == typeof(settings[k]):
-						settings[k] = data[k]
-				_load_binds(data.get("binds"))
+	var data := _read_json(SETTINGS_PATH, _valid_settings, true)
+	for k in settings:
+		if k == "binds" or not data.has(k):
+			continue
+		match typeof(settings[k]):
+			TYPE_FLOAT:
+				settings[k] = clampf(_float(data[k], settings[k]), 0.0, 1.0)
+			TYPE_BOOL:
+				settings[k] = _bool(data[k], settings[k])
+	_load_binds(data.get("binds"))
+	settings["binds"] = binds
 	for k in settings:
 		_apply_setting(k)
 
 
 func save_settings() -> void:
-	if shot != "":
-		return
-	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(settings))
+	_write_json(SETTINGS_PATH, settings.duplicate())
 
 
 func set_setting(key: String, value) -> void:
@@ -692,7 +880,8 @@ func _apply_setting(key: String) -> void:
 		"music", "sfx":
 			var bus := AudioServer.get_bus_index("Music" if key == "music" else "SFX")
 			if bus >= 0:
-				var v := float(settings[key])
+				var v := clampf(_float(settings[key], 0.8), 0.0, 1.0)
+				settings[key] = v
 				AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(v, 0.0001)))
 				AudioServer.set_bus_mute(bus, v <= 0.001)
 		"fullscreen":
@@ -734,24 +923,37 @@ func open_settings(parent: Node, on_close: Callable = Callable()) -> void:
 
 func boot(r: Node) -> void:
 	root = r
-	for a in OS.get_cmdline_user_args():
+	# test argümanları yalnız hata ayıklama derlemesinde (yayında yok sayılır)
+	var args := OS.get_cmdline_user_args() if admin_allowed() else PackedStringArray()
+	for a in args:
 		if a == "--auto":
 			debug_auto = true
-		elif a == "--god":
+		elif a == "--god" and admin_allowed():
+			_cli_god = true
 			debug_god = true
 		elif a.begins_with("--shot="):
 			shot = a.substr(7)
 		elif a.begins_with("--at="):
 			debug_at = a.substr(5)
 		elif a.begins_with("--kinds="):
-			force_kinds = Array(a.substr(8).split(","))
-		elif a.begins_with("--admin="):
+			force_kinds = Array(a.substr(8).split(",")).filter(func(k): return Stage.KIND_SCRIPT.has(k))
+		elif a.begins_with("--admin=") and admin_allowed():
 			admin_start.call_deferred(a.substr(8))
 			return
 	if shot != "":
 		_do_shot()
 	else:
 		goto_title()
+
+
+## Admin menüsü ve --admin=/--god yalnız hata ayıklama derlemesinde ya da "admin" özellikli dışa aktarımda.
+func admin_allowed() -> bool:
+	return OS.is_debug_build() or OS.has_feature("admin")
+
+
+## Admin/ölümsüz/otomatik turda kalıcı rekor, madalya, zafer ve albüm yazılmaz.
+func records_off() -> bool:
+	return admin_run or debug_god or debug_auto
 
 
 func change(script: Script) -> Node:
@@ -792,6 +994,8 @@ func new_run(m: String = "") -> void:
 		route.append(step.get("fixed", "?"))
 	clock = 450.0
 	admin_run = false
+	# admin panelinde açılan ölümsüzlük normal tura taşınmasın
+	debug_god = _cli_god
 	stage_deaths = 0
 	stage_index = 0
 	run_deaths = 0
@@ -807,7 +1011,9 @@ func new_run(m: String = "") -> void:
 
 func start_stage() -> void:
 	charms_snapshot = charms.duplicate()
-	stage_deaths = 0
+	# "Devam Et" ile dönülen bölümde önceki ölümler sayılmaya devam eder ("ölmeden" madalyası)
+	stage_deaths = _resume_stage_deaths
+	_resume_stage_deaths = 0
 	save_run()
 	change(load("res://scripts/stage.gd"))
 
@@ -815,6 +1021,8 @@ func start_stage() -> void:
 ## Admin: istenen bölümden başlar. Önceki hikâye durakları ziyaret edilmiş sayılır
 ## (takım elbise, yüzük, buket hazır). id == "final" ise doğrudan bitiş sahnesi.
 func admin_start(id: String) -> void:
+	if not admin_run:
+		_mode_before_admin = mode
 	new_run_state()
 	admin_run = true
 	route = []
@@ -891,8 +1099,23 @@ func _remaining_legs() -> int:
 	return n
 
 
+## Sokak ve pazar mağazadan önce de sonra da gelebilir: bant metni takım elbiseye göre değişir.
+## [0] = pijamayla, [1] = takım elbiseyle.
+const FLAVOR_BY_SUIT := {
+	"sokak": ["Pijamayla sokaktasın. Herkes bakıyor. Hedef: giyim mağazası.",
+		"Takım elbiseyle sokaktasın. Hedef: kuyumcu. Arada bir yukarı da bak."],
+	"pazar": ["Pijamayla pazardan geçmek. “Gel abi gel, pijamaya da indirim var!”",
+		"Takım elbiseyle pazardan geçmek. “Gel abi gel, damat mısın?”"],
+}
+
+
 func cur() -> Dictionary:
-	return stage_info(route[stage_index] if stage_index < route.size() else "son")
+	var info := stage_info(route[stage_index] if stage_index < route.size() else "son")
+	var id := str(info["id"])
+	if FLAVOR_BY_SUIT.has(id):
+		info = info.duplicate()
+		info["flavor"] = FLAVOR_BY_SUIT[id][1 if has_suit() else 0]
+	return info
 
 
 func stage_info(id: String) -> Dictionary:
@@ -914,8 +1137,11 @@ func time_base() -> float:
 ## Bölüm bitince madalyalar: ölmeden, süre hedefi, 3 yonca.
 func award_medals(id: String, t: float, par: float, clovers_got: int) -> void:
 	last_medals = [stage_deaths == 0, t <= par, clovers_got >= 3]
-	var old: Array = medals.get(id, [false, false, false])
 	new_medals = []
+	if records_off():
+		new_medals = [false, false, false]
+		return
+	var old: Array = medals.get(id, [false, false, false]).duplicate()
 	for i in 3:
 		new_medals.append(last_medals[i] and not old[i])
 		old[i] = old[i] or last_medals[i]
@@ -949,6 +1175,9 @@ static func fmt_clock(m: float) -> String:
 
 func record_stage_time(id: String, t: float) -> void:
 	last_stage_time = t
+	if records_off():
+		last_stage_record = false
+		return
 	last_stage_record = not stage_best.has(id) or t < float(stage_best[id])
 	if last_stage_record:
 		stage_best[id] = t
@@ -967,10 +1196,12 @@ func stage_cleared() -> void:
 	if mode != "tek":
 		lives = mini(lives + (2 if has_charm("para") else 1), MAX_LIVES)
 	if stage_index >= route.size():
-		clear_run()
-		if admin_run:
+		if records_off():
+			# admin/ölümsüz/otomatik tur oyuncunun yarım kalan gerçek turunu silmesin
+			last_run_record = false
 			change(load("res://scripts/ending.gd"))
 			return
+		clear_run()
 		wins += 1
 		if mode == "tek":
 			tek_wins += 1
@@ -982,6 +1213,9 @@ func stage_cleared() -> void:
 		save()
 		change(load("res://scripts/ending.gd"))
 	else:
+		# temizlenen bölüm hemen yazılır: tılsım/harita ekranında kapanırsa aynı bölüm tekrar oynanmasın
+		charms_snapshot = charms.duplicate()
+		save_run()
 		change(load("res://scripts/charm_select.gd"))
 
 
@@ -990,32 +1224,45 @@ func stage_cleared() -> void:
 # ---------------------------------------------------------------- yarım kalan tur
 
 ## Her bölüm başında tur durumunu kaydeder; oyun kapansa da "Devam Et" ile sürer.
+## Admin turu yazılmaz: oyuncunun gerçek yarım turunu ezmesin.
 func save_run() -> void:
-	if shot != "":
+	if records_off():
 		return
-	var f := FileAccess.open(RUN_PATH, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_string(JSON.stringify({"mode": mode, "modifier": modifier, "route": route, "stage_index": stage_index,
-		"charms": charms_snapshot, "lives": lives, "clock": clock, "run_deaths": run_deaths, "run_time": run_time, "run_log": run_log}))
+	_write_json(RUN_PATH, {"mode": mode, "modifier": modifier, "route": route, "stage_index": stage_index,
+		"charms": charms_snapshot, "lives": lives, "clock": clock, "run_deaths": run_deaths, "run_time": run_time, "run_log": run_log, "stage_deaths": stage_deaths})
 
 
 func clear_run() -> void:
-	if FileAccess.file_exists(RUN_PATH):
-		DirAccess.remove_absolute(RUN_PATH)
+	# test (shot) modu gerçek kayıtlara asla dokunmaz; okunamayan/yeni sürüm kaydı da silinmez
+	if shot != "" or _write_blocked.has(RUN_PATH):
+		return
+	var abs_path := ProjectSettings.globalize_path(RUN_PATH)
+	for p in [abs_path, abs_path + ".bak", abs_path + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
 
 
 func has_saved_run() -> bool:
-	return FileAccess.file_exists(RUN_PATH)
+	# taşıma sırasında çökme olduysa ana dosya yok ama .bak kalır; _read_json onu geri koyar
+	return FileAccess.file_exists(RUN_PATH) or FileAccess.file_exists(RUN_PATH + ".bak")
+
+
+## Kayıtlı rota geçerli mi: boş değil, her öğe "?" ya da bilinen bölüm, sıra rotanın içinde.
+func _valid_route(r: Array, idx: int) -> bool:
+	if r.is_empty() or r.size() > maxi(ROUTE_PLAN.size(), STAGES.size()):
+		return false
+	for id in r:
+		if typeof(id) != TYPE_STRING or (id != "?" and stage_pos(id) < 0):
+			return false
+	return idx >= 0 and idx < r.size()
 
 
 func continue_run() -> void:
-	var f := FileAccess.open(RUN_PATH, FileAccess.READ)
-	if f == null:
-		new_run()
-		return
-	var d = JSON.parse_string(f.get_as_text())
-	if typeof(d) != TYPE_DICTIONARY or typeof(d.get("route")) != TYPE_ARRAY:
+	var d := _read_json(RUN_PATH, _valid_run)
+	var r := _arr(d.get("route"))
+	var idx := _int(d.get("stage_index"), -1)
+	if not _valid_route(r, idx):
+		push_warning("Yarım kalan tur geçersiz, yeni tur başlıyor.")
 		clear_run()
 		new_run()
 		return
@@ -1023,34 +1270,39 @@ func continue_run() -> void:
 	modifier = str(d.get("modifier", ""))
 	if modifier != "" and not MODIFIERS.has(modifier):
 		modifier = ""
-	route = d["route"]
-	stage_index = clampi(int(d.get("stage_index", 0)), 0, route.size() - 1)
+	route = r
+	stage_index = idx
 	charms = {}
-	var ch = d.get("charms", {})
-	if typeof(ch) == TYPE_DICTIONARY:
-		for k in ch:
-			if CHARMS.has(k):
-				charms[k] = int(ch[k])
-	lives = maxi(1, int(d.get("lives", START_LIVES)))
-	clock = float(d.get("clock", 450.0))
-	run_deaths = int(d.get("run_deaths", 0))
-	run_time = float(d.get("run_time", 0.0))
+	var ch := _dict(d.get("charms"))
+	for k in ch:
+		var n := _int(ch[k], 0)
+		if CHARMS.has(k) and n > 0:
+			charms[k] = n
+	lives = clampi(_int(d.get("lives"), START_LIVES), 1, 1 if mode == "tek" else MAX_LIVES)
+	clock = clampf(_float(d.get("clock"), 450.0), 450.0, 48.0 * 60.0)
+	run_deaths = maxi(0, _int(d.get("run_deaths"), 0))
+	run_time = maxf(0.0, _float(d.get("run_time"), 0.0))
+	_resume_stage_deaths = maxi(0, _int(d.get("stage_deaths"), 0))
 	run_log = {}
-	var rl = d.get("run_log", {})
-	if typeof(rl) == TYPE_DICTIONARY:
-		for k in rl:
-			run_log[k] = int(rl[k])
+	var rl := _dict(d.get("run_log"))
+	for k in rl:
+		var n := _int(rl[k], 0)
+		if DEATHS.has(k) and n > 0:
+			run_log[k] = n
 	game_over = false
 	admin_run = false
+	debug_god = _cli_god
 	last_stage_time = -1.0
 	after_charm()
 
 
 func register_death(id: String) -> bool:
-	var is_new := int(album.get(id, 0)) == 0
+	var rec := not records_off()
+	var is_new := rec and int(album.get(id, 0)) == 0
 	var before := unlocked_count()
-	album[id] = int(album.get(id, 0)) + 1
-	total_deaths += 1
+	if rec:
+		album[id] = int(album.get(id, 0)) + 1
+		total_deaths += 1
 	run_deaths += 1
 	run_log[id] = int(run_log.get(id, 0)) + 1
 	stage_deaths += 1
@@ -1068,8 +1320,12 @@ func register_death(id: String) -> bool:
 	lives -= 1
 	game_over = lives <= 0
 	if game_over:
-		games_over += 1
-		clear_run()
+		if rec:
+			clear_run()
+			games_over += 1
+	else:
+		# can/ölüm/saat hemen yazılır: "Ana Menü > Devam Et" ile can yenilenmesin
+		save_run()
 	save()
 	return is_new
 

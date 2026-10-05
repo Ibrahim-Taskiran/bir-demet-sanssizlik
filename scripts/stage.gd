@@ -298,6 +298,7 @@ func _build() -> void:
 	mat.set_shader_parameter("vignette", 0.85 if Game.modifier == "sisli" else (0.32 if indoor else 0.24))
 	mat.set_shader_parameter("warmth", 1.0 if theme_id in ["kopru", "son"] else 0.0)
 	post.material = mat
+	apply_fx_settings()
 	pl.add_child(post)
 
 	# konuşma balonları ve süzülen yazılar: piksel efektinin üstünde net, ama dünyayla birlikte kayar
@@ -401,6 +402,8 @@ func pause() -> void:
 		return
 	hud.banner_t = 999.0
 	add_child.call_deferred(load("res://scripts/pause_menu.gd").new())
+	# HUD duraklatılınca kendini yeniden çizmez: menü açıldıktan sonra bir kez çizdir ki başlık/ipucu arkada kalmasın
+	hud.queue_redraw.call_deferred()
 
 
 func _update_sleep(delta: float) -> void:
@@ -443,7 +446,8 @@ func flower_taken(p: Vector2) -> void:
 	flowers_got += 1
 	Sfx.play("pickup")
 	burst(p, "star", 8, Color.WHITE)
-	float_text(p + Vector2(0, -40), "Papatya %d/5" % flowers_got, Color.WHITE)
+	# sayaç HUD'da (sol üst) gösteriliyor; burada tekrar yazmak yerine HUD'daki sayaç parlıyor
+	hud.flower_pulse = 0.0
 	if flowers_got == 1:
 		tip("flowers")
 
@@ -511,7 +515,24 @@ func post_param(param: String, value) -> void:
 	mat.set_shader_parameter(param, value)
 
 
+## Ayarlardaki "Efektleri azalt": beyaz flaş, renk kayması ve grain kapalı, bloom yarıda.
+func reduce_fx() -> bool:
+	return Game.get("reduce_fx") == true or Game.settings.get("reduce_fx", false) == true
+
+
+## Ayar değişince (ör. duraklatma menüsündeki ayarlardan dönünce) post efekti günceller.
+func apply_fx_settings() -> void:
+	var calm := reduce_fx()
+	post_param("bloom", 0.1 if calm else 0.2)
+	post_param("grain", 0.0 if calm else 0.025)
+	if calm:
+		post_param("aberration", 0.0)
+		post_param("flash", Color(1, 1, 1, 0))
+
+
 func _flash(col: Color, a: float, dur: float) -> void:
+	if reduce_fx():
+		return
 	post_param("flash", Color(col, a))
 	var tw := create_tween()
 	tw.set_ignore_time_scale(true)
@@ -529,6 +550,9 @@ func _wake() -> void:
 	burst(Vector2(180, 520), "dust", 10, Color(1, 1, 1, 0.8))
 	Sfx.play("wake")
 	say(player.position + Vector2(40, -120), "Günaydın dünya!", 1.6)
+	# ilk kez oynayan uzun ipucunu görür; sonrakilerde (ve otomatik testte) kısa kontrol hatırlatması
+	if Game.tips_seen.has("move") or Game.debug_auto:
+		hud.show_hint("%s / %s ile yürü  ·  %s ile zıpla" % [Game.label("left"), Game.label("right"), Game.label("jump")])
 	tip("move")
 
 
@@ -700,7 +724,8 @@ func _on_death(id: String) -> void:
 	pt.set_parallel(true)
 	pt.tween_method(func(v: float): post_param("sat", v), 1.0, 0.3, 0.9)
 	pt.tween_method(func(v: float): post_param("vignette", v), 0.3, 0.6, 0.9)
-	pt.tween_method(func(v: float): post_param("aberration", v), 2.5, 0.0, 0.6)
+	if not reduce_fx():
+		pt.tween_method(func(v: float): post_param("aberration", v), 2.5, 0.0, 0.6)
 	tw.tween_callback(_slowmo_end)
 	tw.tween_interval(0.45 if quick else 1.25)
 	tw.tween_callback(_show_death.bind(id, is_new, quick))

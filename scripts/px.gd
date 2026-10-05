@@ -4,7 +4,12 @@ extends RefCounted
 ## Harfler palet anahtarıdır; aynı parça farklı paletlerle boyanabilir.
 
 static var _files := {}
+## file -> part -> {palet: doku}. Palet sözlüğü doğrudan anahtar: hash + eşitlik (çakışma güvenli),
+## eskiden her çağrıda tüm paletten string anahtar kuruluyordu. Dokular burada statik tutulur;
+## _draw içinde yerel değişkende kalan doku serbest kalırsa beyaz çizilir.
 static var _cache := {}
+## Simge dokuları (ICON_PAL sabit): part -> doku.
+static var _icons := {}
 
 ## Sabit renkli simgeler için ortak palet (icons.txt).
 const ICON_PAL := {
@@ -41,11 +46,17 @@ static func pivot(file: String, part: String) -> Vector2:
 
 
 static func tex(file: String, part: String, pal: Dictionary) -> Texture2D:
-	var key := file + ":" + part
-	for k in pal:
-		key += k + (pal[k] as Color).to_html(false)
-	if _cache.has(key):
-		return _cache[key]
+	var fc = _cache.get(file)
+	if fc == null:
+		fc = {}
+		_cache[file] = fc
+	var pc = fc.get(part)
+	if pc == null:
+		pc = {}
+		fc[part] = pc
+	var hit = pc.get(pal)
+	if hit != null:
+		return hit
 	var rows: PackedStringArray = parts(file)[part]["rows"]
 	var w := 0
 	for r in rows:
@@ -57,14 +68,18 @@ static func tex(file: String, part: String, pal: Dictionary) -> Texture2D:
 			if pal.has(r[x]):
 				img.set_pixel(x, y, pal[r[x]])
 	var t := ImageTexture.create_from_image(img)
-	_cache[key] = t
+	# kopya: çağıran paleti sonradan değiştirirse anahtar bozulmasın
+	pc[pal.duplicate()] = t
 	return t
 
 
 ## Simgeyi ortası c'ye gelecek şekilde, her pikseli s birim çizer.
 static func icon(ci: CanvasItem, part: String, c: Vector2, s: float = 3.0, mod: Color = Color.WHITE) -> void:
-	if not has("icons", part):
-		return
-	var t := tex("icons", part, ICON_PAL)
+	var t: Texture2D = _icons.get(part)
+	if t == null:
+		if not has("icons", part):
+			return
+		t = tex("icons", part, ICON_PAL)
+		_icons[part] = t
 	var sz := Vector2(t.get_width(), t.get_height()) * s
 	ci.draw_texture_rect(t, Rect2((c - sz * 0.5).round(), sz), false, mod)

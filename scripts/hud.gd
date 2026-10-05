@@ -1,6 +1,8 @@
 extends Control
 ## Oyun içi arayüz: bölüm adı, ölüm sayacı, tılsımlar, uyarılar, başlık bandı.
 
+const HINT_DUR := 7.0
+
 var stage: Stage
 var banner_t := 0.0
 var banner_dur := 3.0
@@ -11,6 +13,11 @@ var warns: Array = []
 var tt := 0.0
 var tip_text := ""
 var tip_t := 99.0
+## Bölüm 1 ilk kontrol ipucu (her turda kısa süre); boşsa gösterilmez.
+var hint := ""
+var hint_t := 99.0
+## Papatya sayacı yeni arttığında kısa vurgu.
+var flower_pulse := 99.0
 
 
 func _ready() -> void:
@@ -18,7 +25,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func banner(title: String, sub: String, dur: float = 3.2) -> void:
+func banner(title: String, sub: String, dur: float = 2.4) -> void:
 	banner_title = title
 	banner_sub = sub
 	banner_dur = dur
@@ -30,6 +37,16 @@ func show_tip(text: String) -> void:
 	tip_t = 0.0
 
 
+func show_hint(text: String) -> void:
+	hint = text
+	hint_t = 0.0
+
+
+func hide_hint() -> void:
+	if hint_t < HINT_DUR - 0.5:
+		hint_t = HINT_DUR - 0.5
+
+
 func warn(side: int) -> void:
 	warns.append({"side": side, "t": 0.0})
 
@@ -38,6 +55,11 @@ func _process(delta: float) -> void:
 	tt += delta
 	banner_t += delta
 	tip_t += delta / maxf(Engine.time_scale, 0.001)
+	hint_t += delta
+	# oyuncu yürümeye başladıysa hatırlatma erken kaybolsun
+	if hint_t < HINT_DUR and stage and stage.player and stage.player.position.x > 900.0:
+		hide_hint()
+	flower_pulse += delta
 	for w in warns:
 		w["t"] = float(w["t"]) + delta
 	warns = warns.filter(func(w): return float(w["t"]) < 1.1)
@@ -69,9 +91,11 @@ func _draw() -> void:
 		var got := i < stage.clovers_got
 		Px.icon(self, "clover" if got else "clover_off", cc, 3.0, Color(1, 1, 1, 1.0 if got else 0.6))
 	if stage.theme_id == "cicekci" and not stage.florist_done:
-		Art.panel(self, Rect2(16, 104, 150, 34))
-		Px.icon(self, "daisy", Vector2(38, 121), 3.0)
-		Art.text(self, Vector2(54, 129), "Papatya %d/5" % stage.flowers_got, 17, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		# sayaç yalnız burada; oyuncunun üstünde tekrar yazılmıyor, artınca kısa sarı vurgu
+		var hot := flower_pulse < 0.6
+		Art.panel(self, Rect2(16, 104, 150, 34), Art.PANEL, Art.YELLOW if hot else Art.PANEL_LINE)
+		Px.icon(self, "daisy", Vector2(38, 121 - (2.0 if hot else 0.0)), 3.0)
+		Art.text(self, Vector2(54, 129), "Papatya %d/5" % stage.flowers_got, 17, Art.YELLOW if hot else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	if Game.modifier != "":
 		Art.text(self, Vector2(0, 140), Game.MODIFIERS[Game.modifier]["n"], 15, Color("ffb070"), HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 4, Art.INK)
 
@@ -116,24 +140,32 @@ func _draw() -> void:
 		Art.text(self, Vector2(x + 38, 85), nm, 15, Color.WHITE)
 		x += w + 8.0
 
+	# duraklatınca geçici katmanlar (başlık, ipucu, uyarı, istem) menünün arkasından görünmesin
+	if get_tree().paused:
+		return
+
+	var calm := stage.reduce_fx()
 	for wr in warns:
 		var side: int = wr["side"]
 		var wt: float = wr["t"]
-		if int(wt * 8.0) % 2 == 0:
+		# 2 Hz yanıp sönme (eskiden 4 Hz); efektleri azalt açıkken sabit
+		if calm or int(wt * 4.0) % 2 == 0:
 			var cx := 50.0 if side < 0 else 1230.0
 			var c := Vector2(cx, 430)
 			Art.poly(self, [c + Vector2(0, -34), c + Vector2(32, 24), c + Vector2(-32, 24)], Color("e0564a"))
 			Art.poly(self, [c + Vector2(0, -24), c + Vector2(23, 18), c + Vector2(-23, 18)], Art.YELLOW)
 			Art.text(self, c + Vector2(-20, 16), "!", 30, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 40, true)
 
+	# başlık: HUD'un hemen altında ince bant, oyun alanının ortasını kapatmaz
 	if banner_t < banner_dur:
-		var a := clampf(minf(banner_t * 3.0, (banner_dur - banner_t) * 2.0), 0.0, 1.0)
-		var slide := (1.0 - minf(1.0, banner_t * 3.0)) * -40.0
-		var bw := clampf(maxf(Art.text_width(banner_title, 44, true), Art.text_width(banner_sub, 22)) + 90.0, 640.0, 1240.0)
+		var a := clampf(minf(banner_t * 4.0, (banner_dur - banner_t) * 2.5), 0.0, 1.0)
+		var slide := (1.0 - minf(1.0, banner_t * 4.0)) * -16.0
+		var bw := clampf(maxf(Art.text_width(banner_title, 30, true), Art.text_width(banner_sub, 17)) + 72.0, 420.0, 1000.0)
 		var bx := 640.0 - bw * 0.5
-		Art.panel(self, Rect2(bx, 190 + slide, bw, 130), Art.PANEL, Color("8a6d4a"), a)
-		Art.text(self, Vector2(bx, 250 + slide), banner_title, 44, Color(Art.YELLOW, a), HORIZONTAL_ALIGNMENT_CENTER, bw, true, 8, Color(Art.INK, a))
-		Art.text(self, Vector2(bx, 296 + slide), banner_sub, 22, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, bw)
+		var by := 154.0 + slide
+		Art.panel(self, Rect2(bx, by, bw, 72), Art.PANEL, Color("8a6d4a"), a * 0.92)
+		Art.text(self, Vector2(bx, by + 34), banner_title, 30, Color(Art.YELLOW, a), HORIZONTAL_ALIGNMENT_CENTER, bw, true, 6, Color(Art.INK, a))
+		Art.text(self, Vector2(bx, by + 60), banner_sub, 17, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, bw)
 
 	if tip_t < 4.5:
 		var ta := clampf(minf(tip_t * 4.0, (4.5 - tip_t) * 2.0), 0.0, 1.0)
@@ -143,6 +175,13 @@ func _draw() -> void:
 		Art.circle(self, r.position + Vector2(30, 27), 14, Color(Art.YELLOW, ta))
 		Art.text(self, r.position + Vector2(16, 37), "?", 24, Color(Art.INK, ta), HORIZONTAL_ALIGNMENT_CENTER, 28, true)
 		Art.text(self, r.position + Vector2(56, 35), tip_text, 22, Color(1, 1, 1, ta), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+
+	if hint != "" and hint_t < HINT_DUR and tip_t >= 4.5:
+		var ha := clampf(minf(hint_t * 4.0, (HINT_DUR - hint_t) * 2.0), 0.0, 1.0)
+		var hw2 := Art.text_width(hint, 22, true) + 48.0
+		var hr := Rect2(640 - hw2 * 0.5, 620 + (1.0 - ha) * 16.0, hw2, 48)
+		Art.panel(self, hr, Art.PANEL, Art.YELLOW, ha)
+		Art.text(self, hr.position + Vector2(0, 32), hint, 22, Color(1, 1, 1, ha), HORIZONTAL_ALIGNMENT_CENTER, hw2, true)
 
 	if prompt != "":
 		var pa := 0.55 + 0.45 * sin(tt * 5.0)
