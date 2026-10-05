@@ -1023,15 +1023,20 @@ func _metro_ad(p: Vector2, n: int) -> void:
 
 # ------------------------------------------------------------ köprü
 
+## Köprü: uzak panoramanın alt kenarı ve ön suyun başladığı y. Korkuluğun üst demiri (G - 68)
+## hizasında: panoramadaki yamaç/ev kesiği demirin arkasında kalır.
+const BRIDGE_SEA_Y := 534.0
+
+
 func _bridge() -> void:
 	# Boğaz suyu: uzak panoramadaki (kopru_panorama.png) deniz rengi, üstüne uzak katmanın
 	# sisi aynı oranda uygulanır; yoksa ek yerinde iki farklı deniz görünür
 	var sea := Color("5b9698")
-	draw_polygon(PackedVector2Array([Vector2(X0, 450), Vector2(X1, 450), Vector2(X1, G), Vector2(X0, G)]),
-		PackedColorArray([_hazed(sea, 450), _hazed(sea, 450), _hazed(sea, G), _hazed(sea, G)]))
-	# Su dalgaları ve gün batımı altın parıltıları
-	for r in 6:
-		var wy := 456.0 + r * 22.0
+	draw_polygon(PackedVector2Array([Vector2(X0, BRIDGE_SEA_Y - 4), Vector2(X1, BRIDGE_SEA_Y - 4), Vector2(X1, G), Vector2(X0, G)]),
+		PackedColorArray([_hazed(sea, BRIDGE_SEA_Y), _hazed(sea, BRIDGE_SEA_Y), _hazed(sea, G), _hazed(sea, G)]))
+	# Su dalgaları ve gün batımı altın parıltıları (yalnız korkuluğun arkasındaki şeritte)
+	for r in 3:
+		var wy := BRIDGE_SEA_Y + 6.0 + r * 20.0
 		var wx := X0 + (r % 2) * 30.0
 		while wx < X1:
 			var ww := rng.randf_range(24, 60)
@@ -1101,7 +1106,7 @@ func _far_bridge() -> void:
 		var pw := t.get_width() * Art.PIX
 		var x := floorf(X0 / pw) * pw
 		while x < X1 + pw:
-			Art.sprite(self, t, Vector2(x + pw * 0.5, 480.0))
+			Art.sprite(self, t, Vector2(x + pw * 0.5, BRIDGE_SEA_Y))
 			x += pw
 	else:
 		_fill(430, 480, Color("1e3d54"))
