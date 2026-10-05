@@ -39,13 +39,9 @@ func _draw() -> void:
 	if mode == "far":
 		_draw_far()
 		# hava perspektifi: uzak katman gökyüzü rengine karışır
-		var haze := Color(0.86, 0.94, 1.0, 0.14)
-		if theme_id == "son":
-			haze = Color(0.96, 0.62, 0.55, 0.2)
-		elif theme_id == "kopru":
-			haze = Color(1.0, 0.86, 0.7, 0.2)
+		var haze := _haze()
 		draw_polygon(PackedVector2Array([Vector2(X0, -200), Vector2(X1, -200), Vector2(X1, G), Vector2(X0, G)]),
-			PackedColorArray([Color(haze, haze.a * 1.3), Color(haze, haze.a * 1.3), Color(haze, haze.a * 0.6), Color(haze, haze.a * 0.6)]))
+			PackedColorArray([Color(haze, _haze_alpha(-200)), Color(haze, _haze_alpha(-200)), Color(haze, _haze_alpha(G)), Color(haze, _haze_alpha(G))]))
 		return
 	match theme_id:
 		"yatak":
@@ -129,6 +125,24 @@ func _free_at(x: float, w: float) -> bool:
 		if x + w > v.x and x < v.y:
 			return false
 	return true
+
+
+## Uzak katmanın sis rengi ve y'deki opaklığı (-200'de 1.3a, zeminde 0.6a).
+func _haze() -> Color:
+	if theme_id == "son":
+		return Color(0.96, 0.62, 0.55, 0.2)
+	if theme_id == "kopru":
+		return Color(1.0, 0.86, 0.7, 0.2)
+	return Color(0.86, 0.94, 1.0, 0.14)
+
+
+func _haze_alpha(y: float) -> float:
+	return _haze().a * lerpf(1.3, 0.6, (y + 200.0) / (G + 200.0))
+
+
+## Ön katmanda, uzak katmandaki sisli rengin aynısı (iki katman ek yeri belli olmasın).
+func _hazed(col: Color, y: float) -> Color:
+	return col.lerp(Color(_haze(), 1.0), _haze_alpha(y))
 
 
 func _fill(y0: float, y1: float, col: Color) -> void:
@@ -1010,15 +1024,18 @@ func _metro_ad(p: Vector2, n: int) -> void:
 # ------------------------------------------------------------ köprü
 
 func _bridge() -> void:
-	# Boğaz suyu katmanı: renkler uzak panoramadaki (kopru_panorama.png) denizle aynı
-	_fill(450, G, Color("5f9c9d"))
+	# Boğaz suyu: uzak panoramadaki (kopru_panorama.png) deniz rengi, üstüne uzak katmanın
+	# sisi aynı oranda uygulanır; yoksa ek yerinde iki farklı deniz görünür
+	var sea := Color("5b9698")
+	draw_polygon(PackedVector2Array([Vector2(X0, 450), Vector2(X1, 450), Vector2(X1, G), Vector2(X0, G)]),
+		PackedColorArray([_hazed(sea, 450), _hazed(sea, 450), _hazed(sea, G), _hazed(sea, G)]))
 	# Su dalgaları ve gün batımı altın parıltıları
 	for r in 6:
 		var wy := 456.0 + r * 22.0
 		var wx := X0 + (r % 2) * 30.0
 		while wx < X1:
 			var ww := rng.randf_range(24, 60)
-			draw_rect(Rect2(wx, wy, ww, 3), Color("86b8b6", 0.6))
+			draw_rect(Rect2(wx, wy, ww, 3), Color(_hazed(Color("86b8b6"), wy), 0.6))
 			if rng.randf() < 0.4:
 				draw_rect(Rect2(wx + 4, wy + 1, ww - 8, 2), Color("fed494", 0.45))
 			wx += ww + rng.randf_range(30, 70)
