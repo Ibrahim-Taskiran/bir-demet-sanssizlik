@@ -8,3 +8,6 @@ Rapor ve fotoğraflar/
 
 # Test ekran görüntüleri (tools/shots.ps1 çıktısı)
 shots/
+
+# graphify bilgi grafı (yerel, üretilir)
+graphify-out/
