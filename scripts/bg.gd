@@ -913,64 +913,101 @@ func _building(r: Rect2, col: Color, evening: bool) -> void:
 
 # ------------------------------------------------------------ metro
 
+## Metro peronu kolon aralığı ve kolon genişliği (kolonlar, kablolar ve bölmeler buna göre dizilir).
+const METRO_BAY := 544.0
+const METRO_COL_W := 84.0
+
+
 func _metro() -> void:
-	# Tavan beton kirişleri ve havalandırma boruları
-	_fill(-200, 70, Color("1e2026"))
-	draw_rect(Rect2(X0, 20, X1 - X0, 14), Color("2d3038"))
-	draw_rect(Rect2(X0, 46, X1 - X0, 8), Color("383b45"))
-	draw_rect(Rect2(X0, 68, X1 - X0, 4), Color("15171c"))
+	# Tavan: koyu beton döşeme, boydan boya çelik kiriş
+	_fill(-200, 64, Color("1d1f23"))
+	draw_rect(Rect2(X0, 30, X1 - X0, 6), Color("2b2e33"))
+	draw_rect(Rect2(X0, 96, X1 - X0, 12), Color("3b3e44"))
+	draw_rect(Rect2(X0, 96, X1 - X0, 2), Color("565a61"))
+	draw_rect(Rect2(X0, 106, X1 - X0, 2), Color("24262a"))
 
-	# Duvar: glazed metro fayans dokusu
-	if not _tile("metro_fayans", Rect2(X0, 70, X1 - X0, 500)):
-		_fill(70, G, Color("ece7da"))
+	# Üst duvar: kirli brüt beton; alt duvar: grimsi metro fayansı
+	if not _tile("beton", Rect2(X0, 64, X1 - X0, 320)):
+		_fill(64, 384, Color("aba38c"))
+	draw_rect(Rect2(X0, 64, X1 - X0, 6), Color(0, 0, 0, 0.25))
+	if not _tile("metro_fayans", Rect2(X0, 384, X1 - X0, G - 384), Color("cfccc4")):
+		_fill(384, G, Color("d8d4ca"))
+	draw_rect(Rect2(X0, 382, X1 - X0, 4), Color("6f6a5d"))
+	draw_rect(Rect2(X0, G - 34, X1 - X0, 34), Color("3a3d43"))
 
-	# Tavan floresan lambaları ve yumuşak ışık huzmeleri
-	var lx := X0 + 80.0
-	while lx < X1:
-		Art.rrect(self, Rect2(lx, 74, 160, 10), 3, Color("fffdf0"))
-		Art.poly(self, [Vector2(lx + 10, 84), Vector2(lx + 150, 84), Vector2(lx + 210, 360), Vector2(lx - 50, 360)], Color(1, 1, 0.9, 0.06))
-		lx += 420.0
+	# Kolonlar arası bölmeler: sarkan kablolar, tavan donanımı, duvar donanımı
+	var first := floorf(X0 / METRO_BAY) * METRO_BAY + 150.0
+	var bx := first
+	var bay := 0
+	while bx < X1:
+		var nx := bx + METRO_BAY
+		var mid := (bx + METRO_COL_W + nx) * 0.5
+		for k in 3:
+			_metro_cable(bx + METRO_COL_W, nx, 176.0 + k * 9.0, 38.0 + k * 10.0)
+		match bay % 3:
+			0:
+				_metro_grille(Vector2(mid - 150, 118))
+			1:
+				_metro_fans(Vector2(mid + 60, 118))
+			2:
+				_metro_pipe(nx, mid)
+		if bay % 2 == 0:
+			_metro_panel(Vector2(mid - 110, 384))
+		else:
+			_metro_tube(Vector2(mid - 70, 336))
+		bx = nx
+		bay += 1
 
-	# Kırmızı metro hat şeridi
+	# Beton kolonlar; kırmızı hat şeridi kolonların önünden geçer
+	bx = first
+	while bx < X1:
+		_metro_column(bx)
+		bx += METRO_BAY
 	_fill(246, 286, Color("d62828"))
 	draw_rect(Rect2(X0, 246, X1 - X0, 3), Color("a81818"))
 	draw_rect(Rect2(X0, 283, X1 - X0, 3), Color("8c1212"))
 	draw_rect(Rect2(X0, 252, X1 - X0, 3), Color(1, 1, 1, 0.45))
 
 	# İstasyon isim levhaları
-	var nx := 560.0
-	while nx < length:
-		Art.rrect(self, Rect2(nx, 252, 260, 28), 6, Color("1c1f26"))
-		Art.text(self, Vector2(nx, 273), "ŞANSSIZLAR İSTASYONU", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 260, true)
-		nx += 880.0
+	var sx := 560.0
+	while sx < length:
+		Art.rrect(self, Rect2(sx, 252, 260, 28), 6, Color("1c1f26"))
+		Art.text(self, Vector2(sx, 273), "ŞANSSIZLAR İSTASYONU", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 260, true)
+		sx += 880.0
 
-	# Dijital LED varış bilgi ekranı
-	var dx := 920.0
-	while dx < length:
-		if _free_at(dx - 10.0, 160.0):
-			draw_rect(Rect2(dx - 80, 130, 160, 44), Color("15161a"))
-			draw_rect(Rect2(dx - 76, 134, 152, 36), Color("0a0a0d"))
-			draw_line(Vector2(dx - 40, 72), Vector2(dx - 40, 130), Color("383b45"), 3.0)
-			draw_line(Vector2(dx + 40, 72), Vector2(dx + 40, 130), Color("383b45"), 3.0)
-			Art.text(self, Vector2(dx - 70, 148), "1. TREN  KADIKÖY", 12, Color("f2a33a"), HORIZONTAL_ALIGNMENT_LEFT, 140, true)
-			Art.text(self, Vector2(dx - 70, 164), "2 DK     GELİYOR", 12, Color("e0453a"), HORIZONTAL_ALIGNMENT_LEFT, 140, true)
-		dx += 960.0
+	# Şeridin altında boydan boya dikmeli kablo kanalı
+	draw_rect(Rect2(X0, 304, X1 - X0, 10), Color("3a3d43"))
+	draw_rect(Rect2(X0, 304, X1 - X0, 2), Color("62666d"))
+	draw_rect(Rect2(X0, 314, X1 - X0, 2), Color(0, 0, 0, 0.3))
+	var rx := floorf(X0 / 120.0) * 120.0
+	while rx < X1:
+		draw_rect(Rect2(rx, 298, 6, 22), Color("2b2e33"))
+		rx += 120.0
 
-	# Reklam panoları
+	# Kolon duvar lambaları (sıcak ışık)
+	bx = first
+	while bx < X1:
+		var lc := Vector2(bx + METRO_COL_W * 0.5, 342)
+		Art.circle(self, lc, 40, Color(1.0, 0.9, 0.6, 0.08))
+		Art.rrect(self, Rect2(lc.x - 9, lc.y - 14, 18, 28), 4, Color("2b2e33"))
+		Art.rrect(self, Rect2(lc.x - 6, lc.y - 11, 12, 22), 3, Color("fff1c4"))
+		bx += METRO_BAY
+
+	# Reklam panoları (alt kısmı trenin arkasında kalır)
 	var ax := 720.0
 	while ax < length - 220.0:
 		if _free_at(ax - 80.0, 160.0):
-			_metro_ad(Vector2(ax, 340), rng.randi() % 3)
-		ax += 540.0
+			_metro_ad(Vector2(ax, 396), rng.randi() % 3)
+		ax += 1080.0
 
 	# Hat haritası panosu
-	draw_rect(Rect2(120, 320, 310, 96), Color("f7f7fa"))
-	draw_rect(Rect2(120, 320, 310, 96), Color("2e3240"), false, 4.0)
-	draw_line(Vector2(140, 386), Vector2(410, 386), Color("d62828"), 6.0)
+	draw_rect(Rect2(120, 400, 310, 96), Color("f7f7fa"))
+	draw_rect(Rect2(120, 400, 310, 96), Color("2e3240"), false, 4.0)
+	draw_line(Vector2(140, 466), Vector2(410, 466), Color("d62828"), 6.0)
 	for i in 5:
-		Art.circle(self, Vector2(150 + i * 62, 386), 7, Color.WHITE)
-		Art.ring(self, Vector2(150 + i * 62, 386), 7, Color("d62828"), 3)
-	Art.text(self, Vector2(130, 348), "M9 · Ev → Çiçekçi → Sevgili", 19, Art.INK, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		Art.circle(self, Vector2(150 + i * 62, 466), 7, Color.WHITE)
+		Art.ring(self, Vector2(150 + i * 62, 466), 7, Color("d62828"), 3)
+	Art.text(self, Vector2(130, 428), "M9 · Ev → Çiçekçi → Sevgili", 19, Art.INK, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 
 	# İstasyon girişi turnikeleri
 	_ai("metro_turnike", Vector2(240, G))
@@ -983,13 +1020,6 @@ func _metro() -> void:
 		_ai("metro_vagon", Vector2(vx, G))
 		vx += 320.0
 
-	# Platform taşıyıcı çelik kolonlar
-	var cx := 460.0
-	while cx < length + 300.0:
-		if _free_at(cx - 30.0, 60.0):
-			_ai("metro_kolon", Vector2(cx, G))
-		cx += 420.0
-
 	# Zemin: sarı hissedilir kabartma şerit (peron güvenlik çizgisi)
 	if not _tile("hissedilir_serit", Rect2(X0, G, X1 - X0, 18)):
 		_fill(G, G + 18, Color("f2d13a"))
@@ -999,6 +1029,93 @@ func _metro() -> void:
 		_fill(G + 18, 760, Color("8d94a0"))
 	draw_rect(Rect2(X0, G + 16, X1 - X0, 2), Color("3d414a", 0.7))
 
+
+## Beton kolon: açık ön yüz, gölgeli yan yüz, başlık, kaide ve tepede iki çapraz destek.
+func _metro_column(x: float) -> void:
+	var w := METRO_COL_W
+	for sgn in [-1.0, 1.0]:
+		var top := Vector2(x + w * 0.5 + sgn * (w * 0.5 + 120.0), 64)
+		var bot := Vector2(x + w * 0.5 + sgn * w * 0.5, 170)
+		draw_line(top, bot, Color("2b2e33"), 10.0)
+		draw_line(top + Vector2(0, -3), bot + Vector2(0, -3), Color("4a4d54"), 3.0)
+	if not _tile("beton", Rect2(x, 64, w, G - 64)):
+		draw_rect(Rect2(x, 64, w, G - 64), Color("aba38c"))
+	# kolon ön yüzü duvardan açık: öne çıktığı belli olsun
+	draw_rect(Rect2(x, 64, w, G - 64), Color(1, 0.97, 0.9, 0.18))
+	draw_rect(Rect2(x + w - 16, 64, 16, G - 64), Color(0, 0, 0, 0.22))
+	draw_rect(Rect2(x, 64, 3, G - 64), Color(1, 1, 1, 0.12))
+	draw_rect(Rect2(x - 8, 64, w + 16, 14), Color("8e8774"))
+	draw_rect(Rect2(x - 8, 76, w + 16, 2), Color(0, 0, 0, 0.3))
+	draw_rect(Rect2(x - 6, G - 40, w + 12, 40), Color("7d776a"))
+	draw_rect(Rect2(x - 6, G - 40, w + 12, 2), Color(1, 1, 1, 0.15))
+
+
+## İki kolon arasında sarkan kablo (parabol).
+func _metro_cable(x0: float, x1: float, y: float, sag: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 17:
+		var t := float(i) / 16.0
+		pts.append(Vector2(lerpf(x0, x1, t), y + sag * 4.0 * t * (1.0 - t)))
+	draw_polyline(pts, Color("1c1d20"), 5.0)
+	draw_polyline(pts, Color("3a3c40"), 1.5)
+
+
+func _metro_grille(p: Vector2) -> void:
+	draw_rect(Rect2(p, Vector2(120, 70)), Color("2b2e33"))
+	draw_rect(Rect2(p + Vector2(6, 6), Vector2(108, 58)), Color("16171a"))
+	for i in 9:
+		draw_rect(Rect2(p + Vector2(10, 10 + i * 6), Vector2(100, 3)), Color("4a4d54"))
+
+
+func _metro_fans(p: Vector2) -> void:
+	draw_rect(Rect2(p, Vector2(150, 72)), Color("2b2e33"))
+	draw_rect(Rect2(p + Vector2(4, 4), Vector2(142, 64)), Color("3f4248"))
+	for i in 2:
+		var c := p + Vector2(40 + i * 70, 36)
+		Art.circle(self, c, 28, Color("16171a"))
+		for a in 4:
+			var ang := a * PI * 0.5 + 0.4
+			draw_line(c, c + Vector2(cos(ang), sin(ang)) * 24.0, Color("55585e"), 6.0)
+		Art.circle(self, c, 5, Color("6a6d73"))
+
+
+## Tavandan inen, dirsekle dönüp sağdaki kolona kadar giden boru.
+func _metro_pipe(x1: float, mid: float) -> void:
+	var col := Color("55595f")
+	var hi := Color("7c8087")
+	draw_rect(Rect2(mid - 8, 64, 16, 120), col)
+	draw_rect(Rect2(mid - 8, 64, 4, 120), hi)
+	Art.rrect(self, Rect2(mid - 12, 170, 28, 28), 8, col)
+	draw_rect(Rect2(mid, 176, x1 - mid, 16), col)
+	draw_rect(Rect2(mid, 176, x1 - mid, 4), hi)
+	for cx in [mid + 60.0, mid + 160.0]:
+		if cx < x1:
+			draw_rect(Rect2(cx, 172, 8, 24), Color("3a3d43"))
+
+
+## Uyarı üçgeni levhası ve kablolu elektrik panosu (p: alt duvarın üst kenarı).
+func _metro_panel(p: Vector2) -> void:
+	draw_rect(Rect2(p + Vector2(0, -60), Vector2(54, 50)), Color("2b2e33"))
+	draw_rect(Rect2(p + Vector2(4, -56), Vector2(46, 42)), Color("7c8087"))
+	Art.poly(self, [p + Vector2(27, -52), p + Vector2(46, -20), p + Vector2(8, -20)], Color("f2c230"))
+	draw_rect(Rect2(p + Vector2(25, -44), Vector2(4, 14)), Art.INK)
+	draw_rect(Rect2(p + Vector2(25, -27), Vector2(4, 4)), Art.INK)
+	draw_line(p + Vector2(110, -230), p + Vector2(110, 0), Color("1c1d20"), 4.0)
+	draw_line(p + Vector2(120, -230), p + Vector2(120, 0), Color("1c1d20"), 4.0)
+	draw_rect(Rect2(p + Vector2(80, 0), Vector2(76, 74)), Color("2b2e33"))
+	draw_rect(Rect2(p + Vector2(84, 4), Vector2(68, 66)), Color("6f747b"))
+	draw_rect(Rect2(p + Vector2(84, 4), Vector2(68, 3)), Color("8d9299"))
+	for i in 3:
+		Art.circle(self, p + Vector2(98 + i * 20, 18), 4, Color("7bd35a"))
+	Art.poly(self, [p + Vector2(118, 34), p + Vector2(132, 58), p + Vector2(104, 58)], Color("f2c230"))
+	draw_rect(Rect2(p + Vector2(116, 42), Vector2(4, 10)), Art.INK)
+
+
+## Duvara asılı floresan lamba.
+func _metro_tube(p: Vector2) -> void:
+	Art.circle(self, p + Vector2(70, 8), 70, Color(1, 1, 0.92, 0.05))
+	draw_rect(Rect2(p, Vector2(140, 12)), Color("3a3d43"))
+	draw_rect(Rect2(p + Vector2(6, 8), Vector2(128, 6)), Color("fffdf0"))
 
 
 func _metro_ad(p: Vector2, n: int) -> void:

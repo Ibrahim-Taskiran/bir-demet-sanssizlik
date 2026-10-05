@@ -342,6 +342,40 @@ def subway_tiles(name, base, w=32, h=32):
     im.convert("RGBA").save(OUT + "tex_%s.png" % name)
 
 
+def concrete(name, base, w=64, h=64):
+    """Kirli brüt beton: ince pütür, döküm kalıbı ekleri, aşağı akan pas/su lekeleri."""
+    im = Image.new("RGB", (w, h), base)
+    px = im.load()
+    r = random.Random(name)
+    for y in range(h):
+        for x in range(w):
+            f = r.uniform(0.96, 1.04)
+            if r.random() < 0.08:
+                f = r.uniform(0.88, 0.94)
+            px[x, y] = shade(base, f)
+    # kalıp ekleri (yatay ve dikey ince çizgi)
+    for x in range(w):
+        px[x, h // 2] = shade(px[x, h // 2], 0.88)
+    for y in range(h):
+        px[w // 2, y] = shade(px[w // 2, y], 0.9)
+    # yukarıdan aşağı akan lekeler (döşenince üstten alta devam etsin diye sarmalı)
+    for _ in range(5):
+        sx = r.randrange(w)
+        sy = r.randrange(h)
+        ln = r.randrange(10, 30)
+        k = r.uniform(0.78, 0.88)
+        for i in range(ln):
+            yy = (sy + i) % h
+            for dx in (0, 1) if r.random() < 0.6 else (0,):
+                xx = (sx + dx) % w
+                px[xx, yy] = shade(px[xx, yy], k + i * 0.004)
+    # küçük çatlak/delik noktaları
+    for _ in range(14):
+        x, y = r.randrange(w), r.randrange(h)
+        px[x, y] = shade(base, 0.7)
+    im.convert("RGBA").save(OUT + "tex_%s.png" % name)
+
+
 def subway_platform(name, base, w=48, h=48):
     """Metro peron beton zemin."""
     im = Image.new("RGB", (w, h), base)
@@ -489,6 +523,7 @@ if __name__ == "__main__":
 
     # 3. Metro
     subway_tiles("metro_fayans", hexc("f0ece1"))
+    concrete("beton", hexc("aba38c"))
     subway_platform("peron", hexc("8c94a0"))
     tactile_paving("hissedilir_serit", hexc("f0c030"))
 
