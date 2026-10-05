@@ -326,8 +326,8 @@ func _draw_ui(ci: CanvasItem) -> void:
 ## Rıhtım panoraması (ev_panorama.png, 1290x360 -> dünyada 2580x720); kamera robotu izler.
 const PANO_W := 2360.0
 const HG := 684.0
-const DOOR_X := 2090.0
-const STOP_X := 2050.0
+const DOOR_X := 1828.0
+const STOP_X := 1788.0
 const H_WALK := 300.0
 const H_KNOCK := 0.5
 const H_OPEN := 2.0
@@ -432,46 +432,30 @@ func _draw_house() -> void:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, clampf((at - (H_END - 0.8)) / 0.8, 0.0, 1.0)))
 
 
-## Rıhtım kenarında cumbalı ahşap İstanbul evi. base: kapının alt ortası (ekran).
+## Rıhtım kenarındaki ev (assets/ai/ev.png, 328x316 -> dünyada 656x632). Görseldeki kapı boşluğu
+## resmin ortasının 184 birim solunda; base: kapının alt ortası (ekran). Kapı kanadı kodla çizilir:
+## önce kapalı, çalınınca içeri doğru açılır ve içerideki sıcak ışık görünür.
+const HOUSE_DOOR_DX := 184.0
+const DOOR_W := 60.0
+const DOOR_H := 160.0
+
+
 func _draw_home(base: Vector2, at: float, tint: Color) -> void:
-	var wall := Color("c98b5e") * tint
-	var dark := Color("6b3f2a") * tint
-	var trim := Color("f1e3c8") * tint
-	var x0 := base.x - 150.0
-	var w := 320.0
-	var y_top := base.y - 360.0
-	# gövde ve ahşap kaplama çizgileri
-	draw_rect(Rect2(x0, y_top, w, 360), wall)
-	for i in 24:
-		draw_rect(Rect2(x0, y_top + 10 + i * 15, w, 2), Color(0, 0, 0, 0.12))
-	# cumba (çıkma)
-	draw_rect(Rect2(x0 - 24, y_top + 40, w + 48, 130), wall.darkened(0.06))
-	draw_rect(Rect2(x0 - 24, y_top + 166, w + 48, 8), dark)
-	for i in 4:
-		var wx := x0 - 6 + i * 88.0
-		draw_rect(Rect2(wx, y_top + 62, 56, 80), trim)
-		draw_rect(Rect2(wx + 5, y_top + 67, 46, 70), Color("ffcf7a") * tint)
-		draw_rect(Rect2(wx + 26, y_top + 67, 4, 70), trim)
-	# çatı
-	Art.poly(self, [Vector2(x0 - 50, y_top + 4), Vector2(x0 + w + 50, y_top + 4), Vector2(x0 + w * 0.5, y_top - 90)], Color("8c3b2a") * tint)
-	draw_rect(Rect2(x0 - 50, y_top, w + 100, 8), dark)
-	# alt kat penceresi (kapının sağında)
-	draw_rect(Rect2(x0 + 220, base.y - 170, 70, 90), trim)
-	draw_rect(Rect2(x0 + 226, base.y - 164, 58, 78), Color("ffcf7a") * tint)
-	# kapı: açılınca içerideki sıcak ışık görünür
-	var door := Rect2(base.x - 40, base.y - 150, 80, 150)
-	draw_rect(door.grow(6), trim)
-	draw_rect(door, Color("ffe2a8") * tint)
+	var door := Rect2(base.x - DOOR_W * 0.5, base.y - DOOR_H - 2.0, DOOR_W, DOOR_H)
 	var open := clampf((at - H_OPEN) / 0.5, 0.0, 1.0) if at >= 0.0 else 0.0
-	var dw := door.size.x * (1.0 - open * 0.85)
-	draw_rect(Rect2(door.position, Vector2(dw, door.size.y)), dark)
-	if open < 0.5:
-		Art.circle(self, door.position + Vector2(dw - 12, 82), 4, Color("e0b44a") * tint)
-	# kapı önü ışığı ve basamak
+	# kapı ışığı evin önüne vurur
 	if open > 0.0:
-		Art.poly(self, [door.position + Vector2(0, 150), door.position + Vector2(80, 150), door.position + Vector2(130, 190), door.position + Vector2(-50, 190)], Color(1, 0.85, 0.5, 0.25 * open))
-	draw_rect(Rect2(base.x - 60, base.y - 4, 120, 10), Color("8a8580") * tint)
-	# kapı lambası ve numara
-	Art.circle(self, Vector2(base.x + 62, base.y - 170), 30, Color(1, 0.85, 0.4, 0.2))
-	Art.circle(self, Vector2(base.x + 62, base.y - 170), 8, Color("ffe08a"))
-	Art.text(self, Vector2(base.x - 60, base.y - 176), "No: 7", 14, trim, HORIZONTAL_ALIGNMENT_CENTER, 120, true)
+		Art.poly(self, [door.end - Vector2(DOOR_W, 0), door.end, door.end + Vector2(60, 40), door.end + Vector2(-DOOR_W - 60, 40)],
+			Color(1, 0.85, 0.5, 0.3 * open))
+	if not _ai("ev", Vector2(base.x + HOUSE_DOOR_DX, base.y), tint):
+		draw_rect(Rect2(base.x - 140, base.y - 360, 520, 360), Color("a8604a") * tint)
+	# içerisi: kapı açıldıkça sıcak ışık
+	draw_rect(door, Color("1a1014").lerp(Color("ffcf7a"), open) * tint)
+	# kanat: kapalıyken boşluğu doldurur, açılırken menteşe tarafına daralır
+	var dw := DOOR_W * (1.0 - open * 0.8)
+	var leaf := Rect2(door.position, Vector2(dw, DOOR_H))
+	draw_rect(leaf, Color("5a3424") * tint)
+	draw_rect(Rect2(leaf.position + Vector2(4, 6), Vector2(maxf(0.0, dw - 8), 64)), Color("6e432e") * tint)
+	draw_rect(Rect2(leaf.position + Vector2(4, 82), Vector2(maxf(0.0, dw - 8), 70)), Color("6e432e") * tint)
+	if open < 0.4:
+		Art.circle(self, leaf.position + Vector2(dw - 10, 86), 4, Color("e0b44a") * tint)
