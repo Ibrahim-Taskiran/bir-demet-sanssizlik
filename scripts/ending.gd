@@ -5,6 +5,8 @@ extends Node2D
 
 const GROUND := 560.0
 const S := 1.3
+## Teras sahnesinde karakterler daha büyük ve net
+const TS := 1.75
 
 # zaman çizelgesi (saniye)
 const T_GIVE := 7.6
@@ -168,7 +170,7 @@ func _draw() -> void:
 		tint = Color(0.35, 0.38, 0.65)
 
 	# Hedef teras gün batımı panoraması: 640x280 -> 1280x560 (GROUND'a oturur)
-	if not _ai("teras_panorama", Vector2(640, GROUND), tint):
+	if not _ai("final_manzara", Vector2(640, 720), tint) and not _ai("teras_panorama", Vector2(640, GROUND), tint):
 		var top := Color("4b3f7a")
 		var mid := Color("f07a6a")
 		var bot := Color("ffc07a")
@@ -222,14 +224,14 @@ func _draw() -> void:
 			_ai("teras_saksi", Vector2(px_pos, GROUND))
 
 	# karakterler
-	var boy_x := minf(-60.0 + tt * 250.0, 690.0)
-	var walking := boy_x < 690.0
-	var girl_x := 900.0
+	var boy_x := minf(-60.0 + tt * 250.0, 640.0)
+	var walking := boy_x < 640.0
+	var girl_x := 940.0
 	if tt > 2.0:
-		girl_x = maxf(830.0, 900.0 - (tt - 2.0) * 120.0)
+		girl_x = maxf(860.0, 940.0 - (tt - 2.0) * 120.0)
 	if tt > T_STAND:
-		boy_x = minf(690.0 + (tt - T_STAND) * 160.0, 792.0)
-		walking = boy_x < 792.0
+		boy_x = minf(640.0 + (tt - T_STAND) * 160.0, 790.0)
+		walking = boy_x < 790.0
 	var kneeling := tt > T_KNEEL and tt < T_STAND
 	var pose := "normal"
 	if tt > T_GIVE and tt < T_KNEEL - 0.6:
@@ -249,17 +251,17 @@ func _draw() -> void:
 		girl["pose"] = "hug" if hugged else "up"
 		girl["bouquet"] = true
 	girl["phase"] = tt * 8.0
-	girl["swing"] = 1.0 if tt > 2.0 and girl_x > 830.0 else 0.0
-	var gy := GROUND - 56 * S
+	girl["swing"] = 1.0 if tt > 2.0 and girl_x > 860.0 else 0.0
+	var gy := GROUND - 56 * TS
 	if said_yes and not hugged:
 		gy -= absf(sin((tt - T_YES) * 9.0)) * 18.0
-	Art.xform(self, Vector2(girl_x, gy), 0.0, Vector2(S, S))
+	Art.xform(self, Vector2(girl_x, gy), 0.0, Vector2(TS, TS))
 	Art.person(self, girl)
 	var boy := {"robot": true, "facing": 1.0, "phase": tt * 9.0, "swing": 1.0 if walking else 0.0, "outfit": "suit", "look": Game.look["suit"],
 		"hair": Player.HAIR, "bouquet": not gave, "pose": pose, "happy": hugged}
 	if kneeling:
 		boy["ring_box"] = clampf((tt - T_OPEN) * 3.0, 0.0, 1.0)
-	Art.xform(self, Vector2(boy_x, GROUND - 56 * S + (20.0 * S if kneeling else 0.0)), 0.0, Vector2(S, S))
+	Art.xform(self, Vector2(boy_x, GROUND - 56 * TS + (20.0 * TS if kneeling else 0.0)), 0.0, Vector2(TS, TS))
 	Art.person(self, boy)
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -271,7 +273,7 @@ func _draw() -> void:
 
 	# konuşmalar
 	if tt > 4.0 and tt < 7.4:
-		Art.bubble(self, Vector2(girl_x, GROUND - 170), "Gel, manzara terastan daha güzel.", 22)
+		Art.bubble(self, Vector2(girl_x, GROUND - 230), "Gel, manzara terastan daha güzel.", 22)
 	# kızın ölüm sayısına tepkisi (varsa) ve ardından çiçeğe tepkisi
 	var react := ""
 	if Game.run_deaths == 0:
@@ -283,20 +285,20 @@ func _draw() -> void:
 	var flowers_at := 9.4 if react == "" else 10.6
 	if tt > 7.6 and tt < (9.8 if react == "" else 9.4):
 		var line := "Sadece %d kez öldüm." % Game.run_deaths if Game.run_deaths > 0 else "Bir kere bile ölmedim!"
-		Art.bubble(self, Vector2(boy_x, GROUND - 170), line, 22)
+		Art.bubble(self, Vector2(boy_x, GROUND - 230), line, 22)
 	if react != "" and tt > 9.4 and tt < 10.6:
-		Art.bubble(self, Vector2(girl_x, GROUND - 190), react, 22)
+		Art.bubble(self, Vector2(girl_x, GROUND - 250), react, 22)
 	if tt > flowers_at and tt < flowers_at + 1.6:
-		Art.bubble(self, Vector2(girl_x, GROUND - 190), "Çok güzeller!", 22)
+		Art.bubble(self, Vector2(girl_x, GROUND - 250), "Çok güzeller!", 22)
 	if tt > T_ASK and tt < T_ASK + 2.6:
-		Art.bubble(self, Vector2(boy_x + 20, GROUND - 150), "Benimle evlenir misin?", 24)
+		Art.bubble(self, Vector2(boy_x + 20, GROUND - 210), "Benimle evlenir misin?", 24)
 	if tt > T_ASK + 2.8 and tt < T_YES:
-		Art.bubble(self, Vector2(girl_x, GROUND - 190), "...", 26)
+		Art.bubble(self, Vector2(girl_x, GROUND - 250), "...", 26)
 	if tt > T_YES and tt < T_YES + 2.0:
-		Art.bubble(self, Vector2(girl_x, GROUND - 210), "EVET! EVET! EVET!", 28)
+		Art.bubble(self, Vector2(girl_x, GROUND - 270), "EVET! EVET! EVET!", 28)
 	if tt > T_HUG + 0.3 and tt < T_HUG + 2.4:
 		var last: String = {"gun": "İyi ki geldin.", "aksam": "Mumlar bitti ama ben buradayım.", "gece": "(esner) Rüyamda da geç kalıyordun."}[when]
-		Art.bubble(self, Vector2(girl_x - 20, GROUND - 200), last, 22)
+		Art.bubble(self, Vector2(girl_x - 20, GROUND - 260), last, 22)
 
 
 ## Sonuç paneli piksel katmanının üstünde net çizilir.
@@ -401,7 +403,7 @@ func _draw_house() -> void:
 	if at > H_OPEN + 0.4:
 		var girl := Stage.girl_look()
 		girl["happy"] = true
-		girl["pose"] = "hug" if at > H_HUG else "up"
+		girl["pose"] = "hug" if at > H_HUG else "normal"
 		girl["phase"] = ht * 8.0
 		var gx := DOOR_X + 4.0 - cx
 		if at > H_IN:

@@ -583,17 +583,28 @@ func rumble(weak: float, strong: float, dur: float) -> void:
 		Input.start_joy_vibration(d, clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), dur)
 
 
-## Açık lisanslı (OFL) piksel yazı tipi Tiny5'in ok glifleri düzeltilmiş kopyası (Tiny5Oklar).
-## Tiny5'in 5x5 okları küçük boyda "+" gibi görünüyordu. Simgeler için sistem yedeği.
+## Yazı tipi: okunaklı piksel yazı tipi Pixelify Sans (OFL). Ok işaretleri için Tiny5Oklar
+## (Tiny5'in okları düzeltilmiş kopyası), simgeler için sistem yazı tipi yedekte.
+## Başlıklar aynı yazı tipinin kalın ağırlığı.
 func _setup_fonts() -> void:
 	var sys := SystemFont.new()
 	sys.font_names = PackedStringArray(["Segoe UI Symbol", "Segoe UI", "Arial"])
-	font_title = _pixel_font("res://assets/fonts/Tiny5Oklar.ttf", sys)
-	font_body = font_title
+	var arrows := _pixel_font("res://assets/fonts/Tiny5Oklar.ttf", sys)
+	var body: FontFile = load("res://assets/fonts/PixelifySans.ttf")
+	if body == null:
+		font_title = arrows
+		font_body = arrows
+	else:
+		body.fallbacks = [arrows]
+		var bold := FontVariation.new()
+		bold.base_font = body
+		bold.variation_opentype = {"wght": 650}
+		font_body = body
+		font_title = bold
 
 	ui_theme = Theme.new()
 	ui_theme.default_font = font_body
-	ui_theme.default_font_size = 22
+	ui_theme.default_font_size = 24
 	ui_theme.set_stylebox("normal", "Button", _box(Color("fff4e6")))
 	ui_theme.set_stylebox("hover", "Button", _box(Color("ffd166")))
 	ui_theme.set_stylebox("pressed", "Button", _box(Color("f4a259")))

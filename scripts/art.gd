@@ -266,7 +266,12 @@ static func panel(ci: CanvasItem, r: Rect2, bg: Color = PANEL, line: Color = PAN
 
 # ------------------------------------------------------------ yazı
 
+## Okunabilirlik için en küçük yazı boyutu (dünya birimi).
+const MIN_TEXT := 17
+
+
 static func text(ci: CanvasItem, pos: Vector2, s: String, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0, title: bool = false, outline: int = 0, ocol: Color = INK) -> void:
+	size = maxi(size, MIN_TEXT)
 	var fnt: Font = Game.font_title if title else Game.font_body
 	if outline > 0:
 		ci.draw_string_outline(fnt, pos, s, align, width, size, outline, ocol)
@@ -274,6 +279,7 @@ static func text(ci: CanvasItem, pos: Vector2, s: String, size: int, col: Color,
 
 
 static func mtext(ci: CanvasItem, pos: Vector2, s: String, size: int, col: Color, width: float, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, max_lines: int = -1, title: bool = false) -> void:
+	size = maxi(size, MIN_TEXT)
 	var fnt: Font = Game.font_title if title else Game.font_body
 	ci.draw_multiline_string(fnt, pos, s, align, width, size, max_lines, col)
 
@@ -284,6 +290,7 @@ static func text_width(s: String, size: int, title: bool = false) -> float:
 
 
 static func bubble(ci: CanvasItem, anchor: Vector2, s: String, size: int = 20, bg: Color = Color.WHITE, alpha: float = 1.0) -> void:
+	size = maxi(size, MIN_TEXT)
 	var fnt: Font = Game.font_body
 	var ts := fnt.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
 	var pad := Vector2(14, 8)
