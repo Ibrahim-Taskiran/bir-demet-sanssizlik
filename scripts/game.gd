@@ -176,6 +176,9 @@ const DEATHS := {
 	"yolcu": {"t": "Geç Kalan Yolcu", "c": "sosyal", "s": "metro",
 		"d": "“Tutun kapıyı!” Kimse kapıyı tutmadı. Adam onu tuttu. Kapıyla birlikte.",
 		"h": "“Tutun kapıyı!” sesini duyunca zıpla."},
+	"ekspres": {"t": "Ekspres Rüzgârı", "c": "arac", "s": "metro",
+		"d": "Ekspres durmadan geçti. Arkasından çıkan rüzgâr onu bir sonraki istasyona kadar götürdü. Kartından iki biniş ücreti kesildi.",
+		"h": "Korna ve far ışığı: ekspres geliyor. Rüzgâr geçene kadar eğil (↓)."},
 	"olta": {"t": "Olta", "c": "kafa", "s": "kopru",
 		"d": "Balıkçı oltasını geriye doğru savurdu. Günün ilk ve tek avı: 72 kilo, elinde çiçek var.",
 		"h": "Arkadan “Vıııın!” sesi gelirse eğil (↓)."},
@@ -241,6 +244,7 @@ const SUITS := {"lacivert": "Lacivert Takım", "bordo": "Bordo Kadife Takım", "
 const TIPS := {
 	"move": "{left} {right} ile yürü, {jump} ile zıpla. Zıplama tuşunu uzun basarsan daha yükseğe çıkarsın.",
 	"duck": "Kafa hizasında bir şey geliyor! {duck} ile eğil.",
+	"ekspres": "Korna ve far ışığı: ekspres tren geliyor! Rüzgârı geçene kadar {duck} ile eğil.",
 	"falling": "Yerde büyüyen gölge = yukarıdan bir şey düşüyor. Gölgeden uzak dur!",
 	"warn": "Ekran kenarındaki ünlem: o yönden bir şey geliyor.",
 	"pit": "Rögar kapağı ya da çukur: üstünden zıpla.",

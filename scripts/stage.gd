@@ -13,7 +13,7 @@ const POOLS := {
 	"pazar": ["karpuz", "domates", "kasa", "muz", "guvercin", "scooter"],
 	"park": ["kaz", "frizbi", "yildirim", "ari"],
 	"kuyumcu": ["lazer", "bekci", "avize", "kaygan", "kedi"],
-	"metro": ["turnike", "yolcu", "kaygan", "kablo", "muz"],
+	"metro": ["turnike", "yolcu", "ekspres", "kaygan", "kablo", "muz"],
 	"cicekci": ["hapsirik", "kaktus", "etobur", "kedi"],
 	"kopru": ["olta", "kosucu", "marti", "yildirim", "scooter", "gokta"],
 	"son": ["marti", "gokta", "cihuahua"],
@@ -36,7 +36,7 @@ const KIND_SCRIPT := {
 	"karpuz": "charger", "domates": "charger", "yolcu": "charger", "kosucu": "charger", "olta": "charger",
 	"kasa": "falling", "turnike": "ground_trap",
 	"manken": "falling", "avize": "falling", "indirim": "charger", "aski": "charger", "bekci": "charger",
-	"lazer": "ground_trap",
+	"lazer": "ground_trap", "ekspres": "express",
 }
 
 var idx := 0
@@ -80,6 +80,7 @@ var florist_wait := 0.0
 var chase: Node2D
 var stealth: Node2D
 var boss: Node2D
+var metro_trains: MetroTrain
 
 var finishing := false
 var dead := false
@@ -209,6 +210,12 @@ func _build() -> void:
 	bg.setup(self, "main")
 	bg.z_index = -5
 	add_child(bg)
+	if theme_id == "metro":
+		# arka raylardan arada bir geçen zararsız tren (eşyaların arkasında)
+		metro_trains = MetroTrain.new()
+		metro_trains.stage = self
+		metro_trains.z_index = -4
+		add_child(metro_trains)
 
 	var npc_script: Script = load("res://scripts/npc.gd")
 	if counter_x > 0.0:

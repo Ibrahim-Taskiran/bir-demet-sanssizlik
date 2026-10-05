@@ -1014,11 +1014,14 @@ func _metro() -> void:
 	_ai("metro_turnike", Vector2(300, G))
 	_ai("metro_turnike", Vector2(360, G))
 
-	# Arka planda raylarda bekleyen metro treni
-	var vx := 620.0
-	while vx < length - 320.0:
-		_ai("metro_vagon", Vector2(vx, G))
-		vx += 320.0
+	# Boş raylar (trenler metro_trains.gd ve ekspres tehlikesiyle geçer)
+	draw_rect(Rect2(X0, G - 34, X1 - X0, 34), Color("2a2c31"))
+	draw_rect(Rect2(X0, G - 20, X1 - X0, 4), Color("8a8f99"))
+	draw_rect(Rect2(X0, G - 8, X1 - X0, 4), Color("8a8f99"))
+	var tx := floorf(X0 / 40.0) * 40.0
+	while tx < X1:
+		draw_rect(Rect2(tx, G - 24, 14, 24), Color("3d3a35"))
+		tx += 40.0
 
 	# Zemin: sarı hissedilir kabartma şerit (peron güvenlik çizgisi)
 	if not _tile("hissedilir_serit", Rect2(X0, G, X1 - X0, 18)):
