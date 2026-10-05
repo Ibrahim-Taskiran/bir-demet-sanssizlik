@@ -7,6 +7,9 @@ extends RefCounted
 const U := 2.0
 const OUT := Color("241a22")
 const BACK := Color(0.76, 0.76, 0.82)
+## Robot karakterler (oyuncu ve sevgilisi, Evren Robotik yapımı)
+const ROBOT_SKIN := Color("b9c6d4")
+const ROBOT_EYE := Color("2fd0ff")
 
 const HIP := Vector2(0, 7)
 const SHOULDER := Vector2(0, -9)
@@ -28,7 +31,7 @@ static func _sub(pal: Dictionary) -> Dictionary:
 
 
 static func _kit(o: Dictionary, style: String) -> Dictionary:
-	var key := [o.get("skin"), o.get("hair"), o.get("shirt"), o.get("pants"), o.get("shoe"), o.get("look"), o.get("outfit"), style]
+	var key := [o.get("skin"), o.get("hair"), o.get("shirt"), o.get("pants"), o.get("shoe"), o.get("look"), o.get("outfit"), style, o.get("robot", false)]
 	var kit = _kits.get(key)
 	if kit != null:
 		return kit
@@ -116,8 +119,15 @@ static func palette(o: Dictionary) -> Dictionary:
 			pants = shirt.darkened(0.12)
 			shoe = Color("1a141c") if lk != "beyaz" else Color("8a5a3b")
 			stripe = shirt.lightened(0.15)
+	var eye := OUT
+	var mouth := Color("a04848")
+	if o.get("robot", false):
+		# robot: metal gövde rengi, mavi LED gözler
+		skin = o.get("skin", ROBOT_SKIN)
+		eye = ROBOT_EYE
+		mouth = Color("3a4a5c")
 	return {
-		"o": OUT, "e": OUT, "w": Color.WHITE, "m": Color("a04848"), "W": Color("f5f3ee"),
+		"o": OUT, "e": eye, "w": Color.WHITE, "m": mouth, "W": Color("f5f3ee"),
 		"R": Color("d6334a"), "r": Color("962036"), "Y": Color("e0b44a"),
 		"H": hair, "h": hair.lightened(0.22), "d": hair.darkened(0.38),
 		"S": skin, "s": skin.darkened(0.14), "k": skin.lerp(Color("e0505a"), 0.35),
@@ -232,6 +242,9 @@ static func draw(ci: CanvasItem, base: Transform2D, o: Dictionary) -> void:
 	if style == "long":
 		_part(ci, b, "flower", fsk, HEAD, 0.0, tint)
 
+	if o.get("robot", false):
+		_antenna(ci, b, o, tint)
+
 	if o.get("case", false):
 		# arka elde evrak çantası: tutamak elde, çanta altında sallanır
 		_part(ci, b, "case", kit["case"], bhand.round(), 0.0, tint)
@@ -243,3 +256,14 @@ static func draw(ci: CanvasItem, base: Transform2D, o: Dictionary) -> void:
 	if o.has("ring_box"):
 		Art.ring_box(ci, hw + Vector2(6.0, -4.0), float(o["ring_box"]))
 	ci.draw_set_transform_matrix(base)
+
+
+## Robot anteni: başın tepesinde ince çubuk ve yanıp sönen LED.
+static func _antenna(ci: CanvasItem, b: Transform2D, o: Dictionary, tint: Color) -> void:
+	ci.draw_set_transform_matrix(b)
+	var top := (HEAD + Vector2(1, -11)) * U
+	ci.draw_rect(Rect2(top + Vector2(-1, -12), Vector2(U, 12)), OUT * tint)
+	var on := fmod(float(o.get("phase", 0.0)) * 0.25, 2.0) < 1.4
+	var led := Color("ff5c8a") if o.get("happy", false) else ROBOT_EYE
+	ci.draw_rect(Rect2(top + Vector2(-3, -17), Vector2(3 * U, 3 * U)), OUT * tint)
+	ci.draw_rect(Rect2(top + Vector2(-1, -15), Vector2(U, U)), (led if on else led.darkened(0.5)) * tint)

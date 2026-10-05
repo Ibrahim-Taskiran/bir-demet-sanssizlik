@@ -1,5 +1,7 @@
 extends Node2D
-## Final: gün batımında çiçeği verir, diz çöker, tektaşı açar ve evlenme teklif eder. Zaman çizelgesiyle oynatılır.
+## Final: önce İstanbul manzaralı rıhtımdan eve yürür, kapıyı çalar; sevgilisi kapıyı açar, sarılırlar
+## ve içeri girerler. Sonra terasta çiçeği verir, diz çöker, tektaşı açar ve evlenme teklif eder.
+## İki sahne de zaman çizelgesiyle oynatılır.
 
 const GROUND := 560.0
 const S := 1.3
@@ -18,6 +20,12 @@ const T_UI := 21.0
 const T_PIANO := 24.0
 
 var tt := 0.0
+## "house": rıhtımdan eve varış, "terrace": teklif
+var scene := "house"
+var ht := 0.0
+var knocked := false
+var door_opened := false
+var house_hugged := false
 var hearts: Array = []
 var gave := false
 var opened := false
@@ -84,6 +92,11 @@ func _heart_burst(at: Vector2, n: int, spread: float, up: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if scene == "house":
+		_house_process(delta)
+		queue_redraw()
+		ui_draw.queue_redraw()
+		return
 	tt += delta
 	if tt > T_GAVE and not gave:
 		gave = true
@@ -114,11 +127,7 @@ func _process(delta: float) -> void:
 			parts.burst(fp, "spark", 34, col)
 			parts.burst(fp, "star", 6, col.lightened(0.4))
 			Sfx.play("pop", -10.0, randf_range(0.6, 0.9))
-	for h in hearts:
-		h["t"] = float(h["t"]) + delta
-		h["v"] = h["v"] + Vector2(0, 60) * delta
-		h["p"] = h["p"] + h["v"] * delta
-	hearts = hearts.filter(func(h): return float(h["t"]) < 3.0)
+	_tick_hearts(delta)
 	if tt > T_UI and not shown_ui:
 		shown_ui = true
 		ui.visible = true
@@ -139,7 +148,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		Game.goto_title()
 
 
+func _tick_hearts(delta: float) -> void:
+	for h in hearts:
+		h["t"] = float(h["t"]) + delta
+		h["v"] = h["v"] + Vector2(0, 60) * delta
+		h["p"] = h["p"] + h["v"] * delta
+	hearts = hearts.filter(func(h): return float(h["t"]) < 3.0)
+
+
 func _draw() -> void:
+	if scene == "house":
+		_draw_house()
+		return
 	# 1. Gökyüzü ve Arka Plan Panoraması (once_sonra_final.png hedefi birebir)
 	var tint := Color.WHITE
 	if when == "aksam":
@@ -235,7 +255,7 @@ func _draw() -> void:
 		gy -= absf(sin((tt - T_YES) * 9.0)) * 18.0
 	Art.xform(self, Vector2(girl_x, gy), 0.0, Vector2(S, S))
 	Art.person(self, girl)
-	var boy := {"facing": 1.0, "phase": tt * 9.0, "swing": 1.0 if walking else 0.0, "outfit": "suit", "look": Game.look["suit"],
+	var boy := {"robot": true, "facing": 1.0, "phase": tt * 9.0, "swing": 1.0 if walking else 0.0, "outfit": "suit", "look": Game.look["suit"],
 		"hair": Player.HAIR, "bouquet": not gave, "pose": pose, "happy": hugged}
 	if kneeling:
 		boy["ring_box"] = clampf((tt - T_OPEN) * 3.0, 0.0, 1.0)
@@ -246,13 +266,12 @@ func _draw() -> void:
 	for h in hearts:
 		var a := 1.0 - float(h["t"]) / 3.0
 		Art.heart(self, h["p"], float(h["s"]), Color(0.93, 0.28, 0.4, a))
+	if tt < 0.8:
+		draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 1.0 - tt / 0.8))
 
 	# konuşmalar
-	if tt > 3.2 and tt < 5.4:
-		var greet: String = {"gun": "Tam zamanında! Saçların neden yanık kokuyor?", "aksam": "Gün batımı dedin, güneş gitti!", "gece": "Saat kaç biliyor musun?!"}[when]
-		Art.bubble(self, Vector2(girl_x, GROUND - 170), greet, 22)
-	if tt > 5.6 and tt < 7.6:
-		Art.bubble(self, Vector2(boy_x, GROUND - 170), "Uzun hikâye...", 22)
+	if tt > 4.0 and tt < 7.4:
+		Art.bubble(self, Vector2(girl_x, GROUND - 170), "Gel, manzara terastan daha güzel.", 22)
 	# kızın ölüm sayısına tepkisi (varsa) ve ardından çiçeğe tepkisi
 	var react := ""
 	if Game.run_deaths == 0:
@@ -300,3 +319,159 @@ func _draw_ui(ci: CanvasItem) -> void:
 			if i == 1 and new_record:
 				col = Color(Art.YELLOW, a2)
 			Art.text(ci, Vector2(340, 148 + i * 30), lines[i], 22, col, HORIZONTAL_ALIGNMENT_CENTER, 600)
+
+
+# ------------------------------------------------------------ 1. sahne: eve varış
+
+## Rıhtım panoraması (ev_panorama.png, 1290x360 -> dünyada 2580x720); kamera robotu izler.
+const PANO_W := 2360.0
+const HG := 684.0
+const DOOR_X := 2090.0
+const STOP_X := 2050.0
+const H_WALK := 300.0
+const H_KNOCK := 0.5
+const H_OPEN := 2.0
+const H_HUG := 4.6
+const H_IN := 7.0
+const H_END := 8.6
+
+var arrive_t := -1.0
+
+
+func _house_process(delta: float) -> void:
+	ht += delta
+	var bx := _house_boy_x()
+	if bx >= STOP_X and arrive_t < 0.0:
+		arrive_t = ht
+	var at := ht - arrive_t if arrive_t >= 0.0 else -1.0
+	if at > H_KNOCK and not knocked:
+		knocked = true
+		Sfx.play("thump", 0.0, 1.2)
+	if at > H_OPEN and not door_opened:
+		door_opened = true
+		Sfx.play("door")
+	if at > H_HUG and not house_hugged:
+		house_hugged = true
+		Sfx.play("kiss")
+		_heart_burst(_cam_pos(Vector2(DOOR_X - 40.0, HG - 110.0)), 18, 180, 300)
+	_tick_hearts(delta)
+	if at > H_END:
+		scene = "terrace"
+		hearts.clear()
+
+
+func _house_boy_x() -> float:
+	var bx := minf(120.0 + ht * H_WALK, STOP_X)
+	var at := ht - arrive_t if arrive_t >= 0.0 else -1.0
+	if at > H_HUG:
+		bx = STOP_X + 10.0
+	if at > H_IN:
+		bx = STOP_X + 10.0 + (at - H_IN) * 120.0
+	return bx
+
+
+func _cam_x() -> float:
+	return clampf(_house_boy_x() - 520.0, 0.0, PANO_W - 1280.0)
+
+
+func _cam_pos(p: Vector2) -> Vector2:
+	return p - Vector2(_cam_x(), 0)
+
+
+func _draw_house() -> void:
+	var cx := _cam_x()
+	var tint := Color.WHITE
+	if when == "aksam":
+		tint = Color(0.88, 0.76, 0.95)
+	elif when == "gece":
+		tint = Color(0.35, 0.38, 0.65)
+	if not _ai("ev_panorama", Vector2(PANO_W * 0.5 - cx, 720.0), tint):
+		draw_rect(Rect2(0, 0, 1280, 720), Color("f07a6a"))
+	var at := ht - arrive_t if arrive_t >= 0.0 else -1.0
+	_draw_home(Vector2(DOOR_X - cx, HG), at, tint)
+
+	var bx := _house_boy_x()
+	var walking := bx < STOP_X or at > H_IN
+	var boy := {"robot": true, "facing": 1.0, "phase": ht * 9.0, "swing": 1.0 if walking else 0.0, "outfit": "suit",
+		"look": Game.look["suit"], "hair": Player.HAIR, "bouquet": true, "pose": "hug" if at > H_HUG and at < H_IN else "normal",
+		"happy": at > H_HUG}
+	var fade_in := clampf((at - H_IN) / 0.8, 0.0, 1.0) if at > H_IN else 0.0
+	# kapıdaki sevgili
+	if at > H_OPEN + 0.4:
+		var girl := Stage.girl_look()
+		girl["happy"] = true
+		girl["pose"] = "hug" if at > H_HUG else "up"
+		girl["phase"] = ht * 8.0
+		var gx := DOOR_X + 4.0 - cx
+		if at > H_IN:
+			gx += (at - H_IN) * 60.0
+		girl["tint"] = Color(1, 1, 1, 1.0 - fade_in)
+		Art.xform(self, Vector2(gx, HG - 56 * S), 0.0, Vector2(S, S))
+		Art.person(self, girl)
+	boy["tint"] = Color(1, 1, 1, 1.0 - fade_in * 0.9)
+	Art.xform(self, Vector2(bx - cx, HG - 56 * S), 0.0, Vector2(S, S))
+	Art.person(self, boy)
+	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
+	for h in hearts:
+		var a := 1.0 - float(h["t"]) / 3.0
+		Art.heart(self, h["p"], float(h["s"]), Color(0.93, 0.28, 0.4, a))
+
+	# konuşmalar
+	var top := HG - 200.0
+	if at > H_KNOCK and at < H_OPEN:
+		Art.bubble(self, Vector2(bx - cx, top), "Tık tık tık.", 22)
+	if at > H_OPEN + 0.5 and at < H_OPEN + 2.0:
+		var greet: String = {"gun": "Tam zamanında! Devrelerin neden yanık kokuyor?", "aksam": "Gün batımı dedin, güneş gitti!", "gece": "Saat kaç biliyor musun?!"}[when]
+		Art.bubble(self, Vector2(DOOR_X - cx, top - 10), greet, 22)
+	if at > H_OPEN + 2.0 and at < H_HUG + 0.2:
+		Art.bubble(self, Vector2(bx - cx, top), "Uzun hikâye. Evren diye biri var...", 22)
+	if at > H_HUG + 0.4 and at < H_IN:
+		Art.bubble(self, Vector2(DOOR_X - cx, top - 10), "Anlatırsın. Gel içeri.", 22)
+	# terasa geçmeden kararır
+	if at > H_END - 0.8:
+		draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, clampf((at - (H_END - 0.8)) / 0.8, 0.0, 1.0)))
+
+
+## Rıhtım kenarında cumbalı ahşap İstanbul evi. base: kapının alt ortası (ekran).
+func _draw_home(base: Vector2, at: float, tint: Color) -> void:
+	var wall := Color("c98b5e") * tint
+	var dark := Color("6b3f2a") * tint
+	var trim := Color("f1e3c8") * tint
+	var x0 := base.x - 150.0
+	var w := 320.0
+	var y_top := base.y - 360.0
+	# gövde ve ahşap kaplama çizgileri
+	draw_rect(Rect2(x0, y_top, w, 360), wall)
+	for i in 24:
+		draw_rect(Rect2(x0, y_top + 10 + i * 15, w, 2), Color(0, 0, 0, 0.12))
+	# cumba (çıkma)
+	draw_rect(Rect2(x0 - 24, y_top + 40, w + 48, 130), wall.darkened(0.06))
+	draw_rect(Rect2(x0 - 24, y_top + 166, w + 48, 8), dark)
+	for i in 4:
+		var wx := x0 - 6 + i * 88.0
+		draw_rect(Rect2(wx, y_top + 62, 56, 80), trim)
+		draw_rect(Rect2(wx + 5, y_top + 67, 46, 70), Color("ffcf7a") * tint)
+		draw_rect(Rect2(wx + 26, y_top + 67, 4, 70), trim)
+	# çatı
+	Art.poly(self, [Vector2(x0 - 50, y_top + 4), Vector2(x0 + w + 50, y_top + 4), Vector2(x0 + w * 0.5, y_top - 90)], Color("8c3b2a") * tint)
+	draw_rect(Rect2(x0 - 50, y_top, w + 100, 8), dark)
+	# alt kat penceresi (kapının sağında)
+	draw_rect(Rect2(x0 + 220, base.y - 170, 70, 90), trim)
+	draw_rect(Rect2(x0 + 226, base.y - 164, 58, 78), Color("ffcf7a") * tint)
+	# kapı: açılınca içerideki sıcak ışık görünür
+	var door := Rect2(base.x - 40, base.y - 150, 80, 150)
+	draw_rect(door.grow(6), trim)
+	draw_rect(door, Color("ffe2a8") * tint)
+	var open := clampf((at - H_OPEN) / 0.5, 0.0, 1.0) if at >= 0.0 else 0.0
+	var dw := door.size.x * (1.0 - open * 0.85)
+	draw_rect(Rect2(door.position, Vector2(dw, door.size.y)), dark)
+	if open < 0.5:
+		Art.circle(self, door.position + Vector2(dw - 12, 82), 4, Color("e0b44a") * tint)
+	# kapı önü ışığı ve basamak
+	if open > 0.0:
+		Art.poly(self, [door.position + Vector2(0, 150), door.position + Vector2(80, 150), door.position + Vector2(130, 190), door.position + Vector2(-50, 190)], Color(1, 0.85, 0.5, 0.25 * open))
+	draw_rect(Rect2(base.x - 60, base.y - 4, 120, 10), Color("8a8580") * tint)
+	# kapı lambası ve numara
+	Art.circle(self, Vector2(base.x + 62, base.y - 170), 30, Color(1, 0.85, 0.4, 0.2))
+	Art.circle(self, Vector2(base.x + 62, base.y - 170), 8, Color("ffe08a"))
+	Art.text(self, Vector2(base.x - 60, base.y - 176), "No: 7", 14, trim, HORIZONTAL_ALIGNMENT_CENTER, 120, true)

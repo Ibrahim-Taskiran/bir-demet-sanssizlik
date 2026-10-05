@@ -473,7 +473,7 @@ func _draw() -> void:
 		Art.skeleton(self)
 	else:
 		Art.person(self, {
-			"facing": facing, "phase": phase, "swing": swing,
+			"robot": true, "facing": facing, "phase": phase, "swing": swing,
 			"shirt": SHIRT, "pants": PANTS, "hair": HAIR,
 			"air": not on_ground and alive and not in_hole,
 			"dead": not alive and death_style != "sleep",

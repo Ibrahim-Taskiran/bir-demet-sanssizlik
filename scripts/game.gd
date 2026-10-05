@@ -10,9 +10,9 @@ const W := 1280.0
 const H := 720.0
 
 const STAGES := [
-	{"id": "yatak", "name": "Yatak Odası", "flavor": "Saat 07:30. Bugün büyük gün: ona evlenme teklif edeceksin. Önce yataktan çık."},
+	{"id": "yatak", "name": "Yatak Odası", "flavor": "07:30. Şarj %100. Sen Evren Robotik'in 7. modelisin; bugün, aynı fabrikadan çıktığın sevgiline evlenme teklif edeceksin."},
 	{"id": "apartman", "name": "Apartman", "flavor": "Altı kat merdiven, bir kapıcı ve meraklı komşular. Üstelik hâlâ pijamalısın."},
-	{"id": "sokak", "name": "Sokak", "flavor": "Pijamayla sokaktasın. Herkes bakıyor. Hedef: giyim mağazası."},
+	{"id": "sokak", "name": "Sokak", "flavor": "Pijamalı bir robot sokakta. Herkes bakıyor. Hedef: giyim mağazası."},
 	{"id": "magaza", "name": "Giyim Mağazası", "flavor": "Büyük indirim günü. Takım elbise kabinde seni bekliyor. Kalabalık da."},
 	{"id": "pazar", "name": "Semt Pazarı", "flavor": "Takım elbiseyle pazardan geçmek. “Gel abi gel, damat mısın?”"},
 	{"id": "park", "name": "Park", "flavor": "Kestirmeden gidiyorsun. Kazlar hariç her şey huzurlu."},
@@ -20,7 +20,7 @@ const STAGES := [
 	{"id": "metro", "name": "Metro", "flavor": "Sabah trafiği. Cebinde yüzük, kalbinde heyecan, önünde turnike."},
 	{"id": "cicekci", "name": "Çiçekçi", "flavor": "Güller, papatyalar ve şüpheli derecede aç bir bitki."},
 	{"id": "kopru", "name": "Köprü", "flavor": "Elinde buket, cebinde yüzük. Balıkçılar da oltalarıyla hazır."},
-	{"id": "son", "name": "Son Viraj", "flavor": "Gün batıyor ve o seni bekliyor. Evine sadece bir cadde kaldı."},
+	{"id": "son", "name": "Son Viraj", "flavor": "Gün batıyor ve o seni bekliyor. Bütün gün peşindeki şanssızlığın bir sahibi var: Evren."},
 ]
 
 ## Rota: sabit hikâye durakları ve aralarında seçilen yolculuk bölümleri.
@@ -176,6 +176,9 @@ const DEATHS := {
 	"yolcu": {"t": "Geç Kalan Yolcu", "c": "sosyal", "s": "metro",
 		"d": "“Tutun kapıyı!” Kimse kapıyı tutmadı. Adam onu tuttu. Kapıyla birlikte.",
 		"h": "“Tutun kapıyı!” sesini duyunca zıpla."},
+	"bosluk": {"t": "Boşluğa Düşüş", "c": "cukur", "s": "son",
+		"d": "Evren zemini havaya kaldırdı. Yerçekimi ise fikrini değiştirmedi. Robotlar uçamaz; kullanım kılavuzunun 3. sayfasında yazıyordu.",
+		"h": "Havadaki parçalar arasında kısa ve kontrollü zıpla. Aşağısı yok."},
 	"ekspres": {"t": "Ekspres Rüzgârı", "c": "arac", "s": "metro",
 		"d": "Ekspres durmadan geçti. Arkasından çıkan rüzgâr onu bir sonraki istasyona kadar götürdü. Kartından iki biniş ücreti kesildi.",
 		"h": "Korna ve far ışığı: ekspres geliyor. Rüzgâr geçene kadar eğil (↓)."},
@@ -256,7 +259,7 @@ const TIPS := {
 	"stomp": "Koşan hayvanların ve insanların kafasına zıplayıp basabilirsin!",
 	"stealth": "Lazerler yanıp söner: kapalıyken geç. Görevlinin fenerine yakalanma, vitrin arkasında {duck} ile saklan.",
 	"flowers": "Sevgilin papatya sever: çiçekçiye varmadan en az 5 papatya topla.",
-	"boss": "Evren'e karşı: beliren nazar boncuğunu kap! Beş boncuk onu yener.",
+	"boss": "Evren'e karşı: beliren kalpleri topla! Beşini toplayınca iş ciddileşir.",
 	"charm": "Tılsımlar seni bir kez kurtarır. Üstte hangilerinin sende olduğu yazar.",
 }
 
@@ -359,14 +362,15 @@ func _ready() -> void:
 # ---------------------------------------------------------------- kontroller
 
 ## Ayarlardan değiştirilebilen eylemler: iki klavye tuşu + bir kol düğmesi.
-const BINDABLE := ["left", "right", "jump", "duck", "restart", "back"]
-const ACTION_NAMES := {"left": "Sola yürü", "right": "Sağa yürü", "jump": "Zıpla", "duck": "Eğil",
+const BINDABLE := ["left", "right", "jump", "duck", "throw", "restart", "back"]
+const ACTION_NAMES := {"left": "Sola yürü", "right": "Sağa yürü", "jump": "Zıpla", "duck": "Eğil", "throw": "Kalp at (final)",
 	"restart": "Tekrar dene", "back": "Duraklat / Geri"}
 const DEFAULT_BINDS := {
 	"left": {"keys": [KEY_A, KEY_LEFT], "pad": JOY_BUTTON_DPAD_LEFT},
 	"right": {"keys": [KEY_D, KEY_RIGHT], "pad": JOY_BUTTON_DPAD_RIGHT},
 	"jump": {"keys": [KEY_SPACE, KEY_W], "pad": JOY_BUTTON_A},
 	"duck": {"keys": [KEY_S, KEY_DOWN], "pad": JOY_BUTTON_DPAD_DOWN},
+	"throw": {"keys": [KEY_F, KEY_J], "pad": JOY_BUTTON_X},
 	"restart": {"keys": [KEY_R, KEY_NONE], "pad": JOY_BUTTON_Y},
 	"back": {"keys": [KEY_ESCAPE, KEY_NONE], "pad": JOY_BUTTON_START},
 }

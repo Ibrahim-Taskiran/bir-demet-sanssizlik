@@ -16,7 +16,7 @@ Hikâye durakları arasındaki yolculuk bölümlerini **rota haritasından** sen
 - **Platformlu bölümler:** çöp kovası, elektrik dolabı, büfe, raf, komodin, otomat gibi eşyaların ve trafik lambası / lambader tepelerinin üstünden zıplayarak ilerlersin; altından eğilerek geçilen asılı reklam panoları, çukurlar, zıplatan minderler, hareketli platformlar, açılan köprü. Apartmanda kat kat yukarı tırmanırsın
 - **Engel bilen canlılar:** koşan kedi, köpek, velet ve diğerleri eşyalara çarpınca geri döner; pano altından sadece boyu kısa olanlar (kedi, köpek, kaz) geçebilir
 - **Saat:** oyun 07:30'da başlar, hedef gün batımı (19:00). Bölüm süresi, ölümler, çukurlar ve yol seçimi saati ilerletir. Varış saatine göre son değişir
-- **46 farklı ölüm:** her biri kendi komik açıklaması ve ipucuyla. Hepsini **Ölüm Albümü**'nde topla. Çukura düşmek öldürmez, sadece zaman kaybettirir
+- **47 farklı ölüm:** her biri kendi komik açıklaması ve ipucuyla. Hepsini **Ölüm Albümü**'nde topla. Çukura düşmek öldürmez, sadece zaman kaybettirir
 - **Madalyalar:** her bölümde ölmeden bitirme, süre hedefi ve 3 gizli uğurlu yonca
 - **Tılsımlar:** bölüm aralarında kask, kaymaz çorap, köpek bisküvisi, nazar boncuğu gibi tılsımlardan birini seç
 - **Açılımlar:** albümde farklı ölüm topladıkça yeni tılsımlar ve **Gardırop**'ta yeni pijama ve takım elbiseler açılır

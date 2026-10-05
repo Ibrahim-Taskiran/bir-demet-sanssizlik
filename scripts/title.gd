@@ -167,7 +167,7 @@ func _draw() -> void:
 
 	# kahraman (farkında değil)
 	Art.xform(self, Vector2(260, 520 - 56), 0.0, Vector2(1.3, 1.3))
-	Art.person(self, {"facing": 1.0, "phase": tt * 9.0, "swing": 1.0, "outfit": "suit", "look": Game.look["suit"], "hair": Player.HAIR, "bouquet": true})
+	Art.person(self, {"robot": true, "facing": 1.0, "phase": tt * 9.0, "swing": 1.0, "outfit": "suit", "look": Game.look["suit"], "hair": Player.HAIR, "bouquet": true})
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	Art.ellipse(self, Vector2(260, 522), 40, 7, Color(0, 0, 0, 0.12))
 	# sevgili

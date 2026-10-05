@@ -80,6 +80,8 @@ var florist_wait := 0.0
 var chase: Node2D
 var stealth: Node2D
 var boss: Node2D
+## >= 0 ise kamera bu x'e kilitli (boss arenası ekrana tam sığsın)
+var cam_lock := -1.0
 var metro_trains: MetroTrain
 
 var finishing := false
@@ -184,8 +186,8 @@ func _layout() -> void:
 		cabin_x = x + 260.0
 		x = cabin_x + 120.0
 	if theme_id == "son":
-		girl_x = x + 360.0
-		x = girl_x + 260.0
+		# sevgili evde bekliyor (bitiş sahnesinde kapıyı o açar); boss'tan sonra kısa bir yol kalır
+		x += 360.0
 	length = x + 320.0
 	exit_x = length - 230.0
 	max_x = length - 40.0
@@ -324,7 +326,7 @@ func _build() -> void:
 
 static func girl_look() -> Dictionary:
 	return {"facing": -1.0, "hair_style": "long", "hair": Color("7a3b2e"), "shirt": Color("e35d8a"),
-		"pants": Art.SKIN.darkened(0.05), "shoe": Color("c0392b"), "skirt": true}
+		"pants": PxPerson.ROBOT_SKIN.darkened(0.08), "shoe": Color("c0392b"), "skirt": true, "robot": true}
 
 
 # ------------------------------------------------------------ döngü
@@ -338,6 +340,8 @@ func _process(delta: float) -> void:
 		if not sleeping:
 			Game.add_clock(real * Game.CLOCK_RATE)
 	var tx := clampf(player.position.x + 110.0, 640.0, maxf(640.0, length - 640.0))
+	if cam_lock >= 0.0:
+		tx = cam_lock
 	var ty := _cam_y()
 	if dead:
 		tx = player.position.x
@@ -648,6 +652,12 @@ func _reach_girl() -> void:
 	var tw := create_tween()
 	tw.tween_interval(1.2)
 	tw.tween_callback(Game.stage_cleared)
+
+
+## Boss yenilip zemin indikten sonra bölüm biter.
+func finish_boss() -> void:
+	if not finishing:
+		_complete()
 
 
 func _complete() -> void:

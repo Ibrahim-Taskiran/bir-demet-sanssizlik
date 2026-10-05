@@ -93,7 +93,7 @@ func _draw() -> void:
 	# yürüyen küçük adam
 	var hx := lerpf(x0, x1, float(Game.stage_index) / float(maxi(n - 1, 1)))
 	Art.xform(self, Vector2(hx, y - 46 + sin(tt * 6.0) * 2.0), 0.0, Vector2(0.45, 0.45))
-	Art.person(self, {"facing": 1.0, "outfit": "suit" if Game.has_suit() else "pijama", "look": Game.look["suit" if Game.has_suit() else "pijama"],
+	Art.person(self, {"robot": true, "facing": 1.0, "outfit": "suit" if Game.has_suit() else "pijama", "look": Game.look["suit" if Game.has_suit() else "pijama"],
 		"hair": Player.HAIR, "phase": tt * 8.0, "swing": 1.0, "bouquet": Game.has_bouquet()})
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
