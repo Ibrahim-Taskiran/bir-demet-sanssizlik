@@ -327,7 +327,7 @@ func _draw_ui(ci: CanvasItem) -> void:
 const PANO_W := 2360.0
 const HG := 684.0
 const DOOR_X := 1828.0
-const STOP_X := 1788.0
+const STOP_X := 1708.0
 const H_WALK := 300.0
 const H_KNOCK := 0.5
 const H_OPEN := 2.0
@@ -364,9 +364,10 @@ func _house_boy_x() -> float:
 	var bx := minf(120.0 + ht * H_WALK, STOP_X)
 	var at := ht - arrive_t if arrive_t >= 0.0 else -1.0
 	if at > H_HUG:
-		bx = STOP_X + 10.0
+		# sarılmak için kapıya doğru birkaç adım
+		bx = lerpf(STOP_X, DOOR_X - 62.0, clampf((at - H_HUG) / 0.45, 0.0, 1.0))
 	if at > H_IN:
-		bx = STOP_X + 10.0 + (at - H_IN) * 120.0
+		bx = DOOR_X - 62.0 + (at - H_IN) * 120.0
 	return bx
 
 
@@ -391,7 +392,7 @@ func _draw_house() -> void:
 	_draw_home(Vector2(DOOR_X - cx, HG), at, tint)
 
 	var bx := _house_boy_x()
-	var walking := bx < STOP_X or at > H_IN
+	var walking := bx < STOP_X or at > H_IN or (at > H_HUG and at < H_HUG + 0.45)
 	var boy := {"robot": true, "facing": 1.0, "phase": ht * 9.0, "swing": 1.0 if walking else 0.0, "outfit": "suit",
 		"look": Game.look["suit"], "hair": Player.HAIR, "bouquet": true, "pose": "hug" if at > H_HUG and at < H_IN else "normal",
 		"happy": at > H_HUG}
