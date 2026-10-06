@@ -1,8 +1,8 @@
 extends Node2D
 ## Final boss: Evren, robotları yapan mühendis. Uçan kontrol kapsülünden piyano, yıldırım,
 ## göktaşı ve güvercin yağdırır; günün bütün şanssızlıklarını o tetiklemiştir.
-## 1. faz: arenada beliren 5 kalbi topla. 2. faz: Evren sinirlenir, zemini 5 parçaya bölüp
-## havaya kaldırır; parçalar arasında zıplayarak saldırılardan kaç ve kalpleri ona fırlat
+## 1. faz: arenada beliren 5 kalbi topla. 2. faz: Evren sinirlenir, oyuncunun altındaki zemini
+## koparıp havaya kaldırır; bulutlu arasahneden sonra 5 kopuk zemin parçası üstünde dövüş: parçalar arasında zıplayarak saldırılardan kaç ve kalpleri ona fırlat
 ## (toplanan 5 kalp + oyuncunun sonuncusu hariç bütün canları). Düşen ölür.
 
 const W := 1280.0
@@ -12,7 +12,11 @@ const SPOTS := [Vector2(220, -60), Vector2(640, -300), Vector2(1060, -60), Vecto
 ## 2. faz zemin parçaları (sol x, üst kenar y): altta iki, solda ve sağda birer, ortada üstte bir.
 const SLABS := [Vector2(360, -40), Vector2(740, -40), Vector2(110, -150), Vector2(990, -150), Vector2(550, -265)]
 const SLAB_W := 180.0
-const LIFT_T := 2.4
+const LIFT_T := 2.6
+## Kopan zemin parçası: oyuncunun altından kalkar, bulutlar ekranı kaplayana dek yükselir.
+const LIFT_W := 200.0
+const LIFT_H := 430.0
+const CLOUD_T := 2.6
 const LAND_T := 2.0
 ## Kapsül sağ üstte: HUD'un saat ve can kutularının arasındaki boşlukta
 const POD := Vector2(960, -460)
@@ -20,12 +24,16 @@ const POD := Vector2(960, -460)
 var stage: Stage
 var tt := 0.0
 var started := false
-## "collect" -> "lift" -> "air" -> "outro" -> "land" -> "done"
+## "collect" -> "lift" -> "clouds" -> "air" -> "outro" -> "land" -> "done"
 var phase := "collect"
+var lift_x := 0.0
+## Bulut arasahnesi: ekran kaplama (0..1) ve başlık görünürlüğü
+var cloud_cv := 0.0
+var cloud_ta := 0.0
+var cloud_node: Node2D
 var phase_t := 0.0
 var got := 0
 var orb_wait := 0.0
-var combo_t := 0.0
 var atk_t := 2.0
 var objs: Array = []
 var orb := Vector2.ZERO
@@ -46,6 +54,14 @@ var pod_off := Vector2.ZERO
 
 
 func setup_arena() -> void:
+	# oyuncunun fiziğinden sonra çalış: kalkan parçada sabit dursun
+	process_physics_priority = 10
+	var cl := CanvasLayer.new()
+	cl.layer = 40
+	add_child(cl)
+	cloud_node = Node2D.new()
+	cl.add_child(cloud_node)
+	cloud_node.draw.connect(_draw_clouds)
 	var g: Geo = stage.geo
 	arena = [g.oneway(position.x + 330, Stage.GROUND - 110, 140), g.oneway(position.x + 810, Stage.GROUND - 110, 140),
 		g.oneway(position.x + 570, Stage.GROUND - 230, 140)]
@@ -78,7 +94,13 @@ func _process(delta: float) -> void:
 		"collect":
 			_collect(delta, px)
 		"lift":
-			_ride(p, LIFT_T, _begin_air)
+			_hold_on_lift(p)
+			if phase_t >= LIFT_T:
+				_begin_clouds()
+		"clouds":
+			_put_on(p, ride)
+			if phase_t >= CLOUD_T:
+				_begin_air()
 		"air":
 			_air(delta, px)
 		"outro":
@@ -94,6 +116,7 @@ func _process(delta: float) -> void:
 		_:
 			_update_objs(delta, px)
 	queue_redraw()
+	cloud_node.queue_redraw()
 
 
 # ------------------------------------------------------------ 1. faz: kalpleri topla
@@ -105,15 +128,10 @@ func _collect(delta: float, px: float) -> void:
 		return
 	var rage := float(got) / float(GOAL - 1)
 	atk_t -= delta
-	if atk_t <= 0.0:
+	# saldırılar üst üste binmez: önceki bitmeden yenisi gelmez
+	if atk_t <= 0.0 and objs.is_empty():
 		_attack(px)
-		atk_t = lerpf(2.0, 0.95, rage)
-		if got >= GOAL - 2:
-			combo_t = 0.45
-	if combo_t > 0.0:
-		combo_t -= delta
-		if combo_t <= 0.0:
-			_attack(px)
+		atk_t = lerpf(3.0, 2.0, rage)
 	if orb_wait > 0.0:
 		orb_wait -= delta
 		if orb_wait <= 0.0:
@@ -157,22 +175,69 @@ func _begin_lift() -> void:
 	Sfx.play("thunder")
 	Sfx.play("rumble", 0.0, 0.7)
 	stage.shake_cam(18.0)
-	stage.hud.banner("EVREN SİNİRLENDİ", "Yeter! Seni zemininle birlikte kaldırıyorum!", 2.4)
-	stage.say(position + POD + Vector2(0, 150), "Bu bir hata! Hatalar silinir!", 2.2)
+	stage.say(position + POD + Vector2(0, 150), "Yeter! Seni zemininle birlikte kaldırıyorum!", 2.2)
 	for b in arena:
 		stage.geo.blocks.erase(b)
+	# yalnız oyuncunun altındaki zemin kopar
+	var p := stage.player
+	lift_x = clampf(p.position.x - position.x - LIFT_W * 0.5, 40.0, W - 40.0 - LIFT_W)
+	p.position.y = position.y
+	p.control = false
+	p.vel = Vector2.ZERO
+	stage.burst(position + Vector2(lift_x + LIFT_W * 0.5, 0), "dust", 24)
+	var tw := create_tween()
+	tw.tween_interval(LIFT_T - 1.1)
+	tw.tween_callback(func(): Sfx.play("whirr", 0.0, 0.5))
+	tw.tween_property(self, "cloud_cv", 1.0, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _physics_process(_delta: float) -> void:
+	if phase == "lift":
+		_hold_on_lift(stage.player)
+	elif phase == "clouds":
+		_put_on(stage.player, ride)
+
+
+func _hold_on_lift(p: Player) -> void:
+	p.position = position + Vector2(clampf(p.position.x - position.x, lift_x + 30.0, lift_x + LIFT_W - 30.0), _lift_y())
+	p.vel = Vector2.ZERO
+	p.on_ground = true
+
+
+## Kopan parçanın yüksekliği: önce yerinde titrer, sonra hızlanarak yükselir.
+func _lift_y() -> float:
+	if phase_t < 0.6:
+		return sin(phase_t * 70.0) * 2.0
+	var k := clampf((phase_t - 0.6) / (LIFT_T - 0.6), 0.0, 1.0)
+	return -LIFT_H * k * k
+
+
+## Bulutlar ekranı kapladı: başlık görünür, arkada harita havadaki 5 parçaya döner.
+func _begin_clouds() -> void:
+	phase = "clouds"
+	phase_t = 0.0
+	Sfx.play("chime")
+	var g: Geo = stage.geo
+	for sl in SLABS:
+		slab_blocks.append(g.oneway(position.x + sl.x, Stage.GROUND + sl.y, SLAB_W, "girder"))
+	# zemin artık yok: arena boyunca çukur
+	hole = {"x0": position.x + 20.0, "x1": position.x + W - 20.0, "hz": self}
+	stage.holes.append(hole)
 	_pick_ride()
+	_put_on(stage.player, ride)
+	var tw := create_tween()
+	tw.tween_property(self, "cloud_ta", 1.0, 0.4)
+	tw.tween_interval(CLOUD_T - 0.9)
+	tw.tween_property(self, "cloud_ta", 0.0, 0.3)
+	tw.tween_property(self, "cloud_cv", 0.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Oyuncunun bindiği (en yakın) zemin parçası; geçişlerde onunla birlikte taşınır.
 func _pick_ride() -> void:
 	var p := stage.player
 	var px := p.position.x - position.x
-	var only_low := phase == "lift"
 	ride = 0
 	for i in SLABS.size():
-		if only_low and i > 1:
-			continue
 		if absf(px - (SLABS[i].x + SLAB_W * 0.5)) < absf(px - (SLABS[ride].x + SLAB_W * 0.5)):
 			ride = i
 	p.control = false
@@ -196,6 +261,7 @@ func _put_on(p: Player, i: int) -> void:
 	p.in_hole = false
 	p.position = position + Vector2(SLABS[i].x + SLAB_W * 0.5, _slab_y(i))
 	p.vel = Vector2.ZERO
+	p.on_ground = true
 
 
 func _ride(p: Player, dur: float, done: Callable) -> void:
@@ -207,15 +273,9 @@ func _ride(p: Player, dur: float, done: Callable) -> void:
 func _begin_air() -> void:
 	phase = "air"
 	phase_t = 0.0
-	var g: Geo = stage.geo
-	for s in SLABS:
-		slab_blocks.append(g.oneway(position.x + s.x, Stage.GROUND + s.y, SLAB_W, "girder"))
-	# zemin artık yok: arena boyunca çukur
-	hole = {"x0": position.x + 20.0, "x1": position.x + W - 20.0, "hz": self}
-	stage.holes.append(hole)
 	stage.player.control = true
 	stage.hud.banner("Kalplerini at!", "%s ile Evren'e kalp fırlat. Düşme!" % Game.label("throw"), 2.4)
-	atk_t = 1.6
+	atk_t = 3.0
 
 
 # ------------------------------------------------------------ 2. faz: havada kalp atma
@@ -238,9 +298,9 @@ func _air(delta: float, px: float) -> void:
 			_put_on(p, 4)
 		return
 	atk_t -= delta
-	if atk_t <= 0.0:
+	if atk_t <= 0.0 and objs.is_empty():
 		_attack(px)
-		atk_t = randf_range(1.2, 1.7)
+		atk_t = randf_range(2.6, 3.4)
 	_update_objs(delta, px)
 	var want := Input.is_action_just_pressed("throw") or (Game.debug_auto and throw_cd <= 0.0 and phase_t > 1.0)
 	if want and throw_cd <= 0.0 and _remaining() > 0:
@@ -342,20 +402,20 @@ func _attack(px: float) -> void:
 	var py := stage.player.position.y - position.y
 	match kind:
 		"piano":
-			for i in 1 + (1 if air or got >= 3 else 0):
+			for i in 1:
 				var tx := clampf(px + randf_range(-160, 160) + i * 140.0 * (1.0 if randf() < 0.5 else -1.0), 60.0, W - 60.0)
 				objs.append({"k": "piano", "x": tx, "y": -900.0, "vy": 0.0, "warn": 0.8 + i * 0.25})
 			Sfx.play("whistle")
 		"bolt":
-			for i in 2 + (1 if air else 0):
-				objs.append({"k": "bolt", "x": clampf(px + (i * 2 - 1) * randf_range(0, 120), 40.0, W - 40.0), "warn": 0.9, "t": 0.0})
+			for i in 1 if air else 2:
+				objs.append({"k": "bolt", "x": clampf(px + (i * 2 - 1) * randf_range(0, 120), 40.0, W - 40.0), "warn": 1.1, "t": 0.0})
 			Sfx.play("crackle")
 		"meteor":
 			objs.append({"k": "meteor", "x": px + 600.0, "y": -800.0, "tx": px, "warn": 1.0, "t": 0.0})
 			Sfx.play("whistle", 2.0, 0.7)
 		"birds":
 			var by := py - 30.0 if air else -88.0
-			for i in 6:
+			for i in 4 if air else 6:
 				objs.append({"k": "bird", "x": W + 40.0 + i * 34.0, "y": by - (i % 2) * 8.0, "warn": 0.5})
 			Sfx.play("flap")
 			stage.hud.warn(1)
@@ -417,7 +477,9 @@ func _draw() -> void:
 	if not started:
 		Art.text(self, Vector2(400, -420), "Burası fazla sessiz...", 24, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 480, true, 5, Art.INK)
 		return
-	if phase in ["lift", "air", "outro", "land"]:
+	if phase == "lift":
+		_draw_lift()
+	elif phase in ["clouds", "air", "outro", "land"]:
 		_draw_abyss()
 		for i in SLABS.size():
 			_draw_slab(i)
@@ -446,9 +508,7 @@ func _draw() -> void:
 ## en altta uzakta kalan şehrin ışıkları.
 func _draw_abyss() -> void:
 	var k := 1.0
-	if phase == "lift":
-		k = clampf(phase_t / LIFT_T, 0.0, 1.0)
-	elif phase == "land":
+	if phase == "land":
 		k = 1.0 - clampf(phase_t / LAND_T, 0.0, 1.0)
 	var top := Color("3b2a5c")
 	var mid := Color("d9707a")
@@ -458,7 +518,7 @@ func _draw_abyss() -> void:
 	draw_polygon(PackedVector2Array([Vector2(-40, -100), Vector2(W + 40, -100), Vector2(W + 40, 400), Vector2(-40, 400)]),
 		PackedColorArray([Color(mid, k), Color(mid, k), Color(bot, k), Color(bot, k)]))
 	# kalkışta bulutlar hızlı, havada yavaş akar
-	var speed := 520.0 if phase in ["lift", "land"] else 90.0
+	var speed := 520.0 if phase == "land" else 90.0
 	if phase == "land":
 		speed = -speed
 	for i in 14:
@@ -470,16 +530,113 @@ func _draw_abyss() -> void:
 		Art.circle(self, Vector2(fmod(float(i) * 97.0, W), 330.0 + fmod(float(i) * 31.0, 60.0)), 2.0, Color(1, 0.85, 0.5, 0.7 * k))
 
 
-## Kopmuş yol parçası: üstte asfalt, altta toprak.
 func _draw_slab(i: int) -> void:
 	var s: Vector2 = SLABS[i]
 	var y := _slab_y(i)
-	draw_rect(Rect2(s.x, y, SLAB_W, 26), Color("4a4c54"))
-	draw_rect(Rect2(s.x, y, SLAB_W, 4), Color("6c6f78"))
-	Art.poly(self, [Vector2(s.x, y + 26), Vector2(s.x + SLAB_W, y + 26), Vector2(s.x + SLAB_W - 30, y + 60), Vector2(s.x + 40, y + 70)], Color("6b4a35"))
-	draw_rect(Rect2(s.x + 60, y + 12, 50, 4), Color(1, 1, 1, 0.6))
+	_draw_chunk(s.x, y, SLAB_W, i)
 	if phase in ["air", "outro"]:
-		Art.ellipse(self, Vector2(s.x + SLAB_W * 0.5, y + 80), 50, 8, Color(1, 0.6, 0.3, 0.25 + 0.15 * sin(tt * 8.0 + i)))
+		Art.ellipse(self, Vector2(s.x + SLAB_W * 0.5, y + 112), 50, 8, Color(1, 0.6, 0.3, 0.2 + 0.12 * sin(tt * 8.0 + i)))
+
+
+## Yerden kopmuş kaldırım parçası: üstü arenadaki kaldırımın aynısı (taşlar, açık kenar),
+## altı kırık: sarkan toprak, taşlar, kök ve demir çubuk.
+func _draw_chunk(x: float, y: float, w: float, sd: int) -> void:
+	var base := Color("a79eb0")
+	var rr := RandomNumberGenerator.new()
+	rr.seed = 7919 + sd * 131
+	# kırık alt kenar: ortası sarkan, düzensiz toprak kütlesi
+	var pts: Array = [Vector2(x, y + 40)]
+	var n := 7
+	for j in n + 1:
+		var fx := float(j) / float(n)
+		var mid := 1.0 - absf(fx - 0.5) * 2.0
+		pts.append(Vector2(x + fx * w + rr.randf_range(-6, 6), y + 44.0 + mid * 50.0 + rr.randf_range(0, 22)))
+	pts.append(Vector2(x + w, y + 40))
+	Art.poly(self, pts, Color("5a3e2e"))
+	Art.poly(self, [Vector2(x + 6, y + 40), Vector2(x + w - 6, y + 40), Vector2(x + w * 0.62, y + 70), Vector2(x + w * 0.3, y + 66)], Color("7a5540"))
+	for j in 4:
+		Art.circle(self, Vector2(x + 20.0 + rr.randf() * (w - 40.0), y + 52.0 + rr.randf() * 20.0), rr.randf_range(4, 8), Color("8b8494"))
+	# sarkan kök ve demir çubuk
+	var rx := x + w * rr.randf_range(0.2, 0.4)
+	draw_polyline(PackedVector2Array([Vector2(rx, y + 60), Vector2(rx - 6, y + 82), Vector2(rx + 2, y + 104)]), Color("4a3226"), 3.0)
+	var bx := x + w * rr.randf_range(0.6, 0.8)
+	draw_line(Vector2(bx, y + 50), Vector2(bx + 8, y + 92), Color("7d5a4a"), 3.0)
+	# üstü: arenadaki kaldırımla aynı taş dizisi
+	draw_rect(Rect2(x, y, w, 40), base.darkened(0.22))
+	draw_rect(Rect2(x, y, w, 6), base.lightened(0.18))
+	var row := 0
+	var yy := y + 6.0
+	while yy < y + 39.0:
+		var h := minf(22.0 + row * 4.0, y + 40.0 - yy)
+		var sx := x - float(row % 2) * 30.0
+		while sx < x + w:
+			var l := maxf(sx, x)
+			var r := minf(sx + 60.0, x + w)
+			var c := base.lightened(rr.randf_range(-0.05, 0.06))
+			if r - l > 6.0:
+				draw_rect(Rect2(l + 1, yy + 1, r - l - 2, h - 2), c)
+				draw_rect(Rect2(l + 3, yy + 2, r - l - 6, 2), c.lightened(0.12))
+			sx += 60.0
+		yy += h
+		row += 1
+	# kopma izi: yanlarda kırık kenar ve bir çatlak
+	Art.poly(self, [Vector2(x, y + 6), Vector2(x + 8, y + 14), Vector2(x + 3, y + 26), Vector2(x + 9, y + 40), Vector2(x, y + 40)], Color("5a3e2e"))
+	Art.poly(self, [Vector2(x + w, y + 4), Vector2(x + w, y + 40), Vector2(x + w - 2, y + 30), Vector2(x + w - 7, y + 18)], Color("5a3e2e"))
+	var cx := x + w * rr.randf_range(0.35, 0.65)
+	draw_polyline(PackedVector2Array([Vector2(cx, y + 6), Vector2(cx + 7, y + 18), Vector2(cx - 3, y + 28), Vector2(cx + 4, y + 40)]), base.darkened(0.45), 2.0)
+
+
+## Kalkış: oyuncunun altındaki zemin kopar ve yükselir, yerinde karanlık bir çukur kalır.
+func _draw_lift() -> void:
+	var k := clampf((phase_t - 0.6) / 0.4, 0.0, 1.0)
+	if k > 0.0:
+		draw_rect(Rect2(lift_x, 0, LIFT_W, 160), Color(0.08, 0.05, 0.1, k))
+		draw_rect(Rect2(lift_x, 0, LIFT_W, 10), Color(0.25, 0.17, 0.14, k))
+	if phase_t < 0.6:
+		# henüz kopmadı: kaldırımda parlayan çatlak çizgisi
+		var a := 0.5 + 0.5 * sin(tt * 30.0)
+		for ex in [lift_x, lift_x + LIFT_W]:
+			draw_polyline(PackedVector2Array([Vector2(ex, 0), Vector2(ex + 6, 14), Vector2(ex - 4, 28), Vector2(ex + 3, 44)]), Color(1, 0.6, 0.3, a), 3.0)
+		draw_line(Vector2(lift_x, 1), Vector2(lift_x + LIFT_W, 1), Color(1, 0.6, 0.3, a), 2.0)
+		return
+	_draw_chunk(lift_x, _lift_y(), LIFT_W, 9)
+	# kopan parçadan dökülen toprak
+	if phase_t > 0.6:
+		for j in 6:
+			var f := fposmod(phase_t * 1.6 + j * 0.17, 1.0)
+			var dx := lift_x + 20.0 + fmod(j * 37.0, LIFT_W - 40.0)
+			Art.circle(self, Vector2(dx, _lift_y() + 70.0 + f * 260.0), 4.0, Color(0.35, 0.24, 0.18, 1.0 - f))
+
+
+## Ekranı kaplayan bulutlar ve "BOSS FIGHT" başlığı (ekran uzayında çizilir).
+func _draw_clouds() -> void:
+	if cloud_cv <= 0.0:
+		return
+	var vw := 1280.0
+	var vh := 720.0
+	var fill := clampf((cloud_cv - 0.55) / 0.45, 0.0, 1.0)
+	cloud_node.draw_rect(Rect2(0, 0, vw, vh), Color(0.98, 0.86, 0.9, fill))
+	for j in 35:
+		var gx := float(j % 7) / 6.0
+		var gy := float(j / 7) / 4.0
+		var target := Vector2(gx * vw + fmod(j * 53.0, 80.0) - 40.0, gy * vh + fmod(j * 31.0, 60.0) - 30.0)
+		var side := -1.0 if gx < 0.5 else 1.0
+		var c := target + Vector2(side * (1.0 - cloud_cv) * (vw * 0.75 + j * 6.0), 0.0)
+		var r := 150.0 + fmod(j * 41.0, 70.0)
+		# üç boğumlu bulut: gölgeli alt, açık gövde, parlak tepe
+		for lb in [Vector2(-0.55, 0.15), Vector2(0.55, 0.15), Vector2(0, -0.2)]:
+			var lc: Vector2 = c + lb * r
+			var lr := r * (0.62 if lb.y > 0.0 else 0.75)
+			cloud_node.draw_circle(lc + Vector2(0, 14), lr, Color(0.9, 0.68, 0.78))
+		for lb in [Vector2(-0.55, 0.15), Vector2(0.55, 0.15), Vector2(0, -0.2)]:
+			var lc: Vector2 = c + lb * r
+			var lr := r * (0.62 if lb.y > 0.0 else 0.75)
+			cloud_node.draw_circle(lc, lr, Color(1.0, 0.88, 0.92))
+			cloud_node.draw_circle(lc + Vector2(-lr * 0.25, -lr * 0.3), lr * 0.5, Color(1.0, 0.92, 0.95))
+	if cloud_ta > 0.0:
+		var ink := Color(Art.INK, cloud_ta)
+		Art.text(cloud_node, Vector2(0, 340), "BOSS FIGHT", 112, Color(Color("e2445c"), cloud_ta), HORIZONTAL_ALIGNMENT_CENTER, vw, true, 12, ink)
+		Art.text(cloud_node, Vector2(0, 410), "(Aşk Her Şeyi Yener mi?)", 40, Color(1, 1, 1, cloud_ta), HORIZONTAL_ALIGNMENT_CENTER, vw, true, 8, ink)
 
 
 ## Evren: uçan kontrol kapsülünde laboratuvar önlüklü mühendis.

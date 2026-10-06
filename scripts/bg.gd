@@ -127,6 +127,13 @@ func _free_at(x: float, w: float) -> bool:
 	return true
 
 
+func _on_crossing(x: float, half: float) -> bool:
+	for h in stage.hazards:
+		if h.kind == "trafik" and x + half > h.position.x and x - half < h.position.x + h.seg_w:
+			return true
+	return false
+
+
 ## Uzak katmanın sis rengi ve y'deki opaklığı (-200'de 1.3a, zeminde 0.6a).
 func _haze() -> Color:
 	if theme_id == "son":
@@ -382,7 +389,11 @@ func _street(evening: bool) -> void:
 	x = 640.0
 	while x < length + 300.0:
 		if rng.randf() < 0.7:
-			_tree(Vector2(x + rng.randf_range(-60, 60), G), rng.randf_range(0.8, 1.1))
+			var tx := x + rng.randf_range(-60, 60)
+			var ts := rng.randf_range(0.8, 1.1)
+			# yaya geçidinin üstüne düşen ağaç geçidin arkasında kalıyordu: orada ağaç yok
+			if not _on_crossing(tx, 170.0):
+				_tree(Vector2(tx, G), ts)
 		x += 560.0
 	if not evening:
 		_simit_cart(Vector2(420, G))
