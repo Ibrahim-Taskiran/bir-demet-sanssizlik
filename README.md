@@ -1,96 +1,187 @@
-# Bir Demet Şanssızlık 💐
+# Bir Demet Şanssızlık
 
+> *Evlenme teklif etmek hiç bu kadar ölümcül olmamıştı.*
 
-**Bir Demet Şanssızlık**, Godot 4 ile yapılmış komik bir 2D roguelike-lite platform oyunu. Bugün büyük gün: sevgiline evlenme teklif edeceksin. Pijamayla uyanıyorsun; önce takım elbise, sonra tektaş yüzük, en son çiçek alıp gün batımında onun kapısına varman gerek. Ama evren başka planlar yapmış: düşen piyanolar, saldırgan kazlar, indirim kalabalıkları, güvenlik lazerleri ve kişisel bir yıldırım bulutu seni bekliyor.
+**Bir Demet Şanssızlık**, Godot 4 ile geliştirilmiş, İstanbul'da geçen komik bir 2D platform / roguelite oyunudur. Bugün büyük gün: sevgiline gün batımında evlenme teklif edeceksin. Pijamayla uyanıyorsun ve akşama kadar takım elbiseyi, tektaş yüzüğü ve çiçek buketini toplaman gerekiyor. Ama evren başka planlar yapmış: düşen piyanolar, saldırgan kazlar, indirim kalabalıkları, güvenlik lazerleri ve sadece senin tepende dolaşan bir yıldırım bulutu.
+
+| | |
+| --- | --- |
+| **Tür** | 2D platform, roguelite, komedi |
+| **Motor** | Godot 4.7 (GDScript, Compatibility renderer) |
+| **Platform** | Masaüstü |
+| **Dil** | Türkçe |
+| **Kontrol** | Klavye ve oyun kolu (PlayStation, Xbox ve diğerleri) |
+
+---
+
+## İçindekiler
+
+- [Hikâye](#hikâye)
+- [Öne çıkanlar](#öne-çıkanlar)
+- [Oynanış](#oynanış)
+- [Final: Evren'e karşı](#final-evrene-karşı)
+- [Kontroller](#kontroller)
+- [Kurulum ve çalıştırma](#kurulum-ve-çalıştırma)
+- [Teknik yapı](#teknik-yapı)
+- [Test](#test)
+- [Geliştirici araçları](#geliştirici-araçları)
+- [Görseller, yazı tipleri ve lisanslar](#görseller-yazı-tipleri-ve-lisanslar)
+
+---
 
 ## Hikâye
 
-Oyun pijamayla başlar. Önce **Giyim Mağazası**nda indirim kalabalığından kaçıp kabinde takım elbiseyi giyersin. **Kuyumcu**da lazerlerin ve devriye gezen görevlinin arasından gizlice geçip tektaşı alırsın. **Çiçekçi**de sevgilinin sevdiği papatyaları toplarsın. Son Viraj'da seni durdurmak isteyen **Evren**'i yenersin ve gün batımında evlenme teklif edersin.
+Oyun yatak odasında, pijamayla başlar. Saat 07:30, hedef gün batımı (19:00).
 
-Hikâye durakları arasındaki yolculuk bölümlerini **rota haritasından** sen seçersin: sokak mı pazar mı, park mı metro mu, yoksa pahalı ama hızlı bir taksi mi?
+1. **Giyim Mağazası**: indirim kalabalığından kaç, kabinde takım elbiseyi giy.
+2. **Kuyumcu**: lazerlerin ve devriye gezen görevlinin arasından gizlice geçip tektaşı al.
+3. **Çiçekçi**: sevgilinin en sevdiği çiçekleri topla.
+4. **Son Viraj**: günün bütün şanssızlıklarının arkasındaki mühendis **Evren**'i yen ve kapıya vaktinde var.
+
+Hikâye durakları arasındaki yolculuğu **rota haritasından** sen seçersin: sokak mı pazar mı, park mı metro mu, yoksa pahalı ama hızlı bir taksi mi? Her seçim saati ilerletir ve varış saatine göre son değişir.
+
+## Öne çıkanlar
+
+- **11 bölüm**: Yatak Odası, Apartman, Sokak, Giyim Mağazası, Semt Pazarı, Park, Kuyumcu, Metro, Çiçekçi, Köprü ve Son Viraj.
+- **47 farklı ölüm**, her biri kendi komik açıklaması ve ipucuyla. Hepsi **Ölüm Albümü**'nde toplanır.
+- **15 tılsım**: Bisiklet Kaskı'ndan Nazar Boncuğu'na, Süper Pelerin'den Sigorta Poliçesi'ne. Bölüm aralarında seçilir, belirli ölüm türlerinden korur.
+- **3 oyun modu**: Normal, Tek Can ve oyunu bitirince açılan **Kötü Gün** (rüzgârlı, kaygan, ters, hafif, sisli ya da telaşlı gün).
+- **İki aşamalı final boss**: havaya kalkan bir arena ve bulutlu bir geçiş sahnesiyle.
+- **Kodla üretilen ses ve müzik**: elektrikli piyano, telli çalgılar, flüt, zil, ped ve davul. Harici ses dosyası yoktur.
+- **Piksel sanat sunumu**: dünya 640×360 sanal çözünürlükte çizilir, arayüz yazıları net kalır.
 
 ## Oynanış
 
-- **Platform hareketi:** zıpla (basılı tutunca daha yüksek), duvardan duvara zıpla, koşarken eğilip kay, koşan hayvanların ve insanların kafasına basıp sek
-- **Piksel sanat görünümü:** dünya 640×360 sanal çözünürlükte keskin piksellerle çizilir (ekran sonrası shader, kamera piksel ızgarasına oturur); HUD ve menü yazıları net kalır. Arnavut kaldırımı, çerçeveli ve saksılı pencereli binalar, ahşap pazar tezgâhları
-- **Platformlu bölümler:** çöp kovası, elektrik dolabı, büfe, raf, komodin, otomat gibi eşyaların ve trafik lambası / lambader tepelerinin üstünden zıplayarak ilerlersin; altından eğilerek geçilen asılı reklam panoları, çukurlar, zıplatan minderler, hareketli platformlar, açılan köprü. Apartmanda kat kat yukarı tırmanırsın
-- **Engel bilen canlılar:** koşan kedi, köpek, velet ve diğerleri eşyalara çarpınca geri döner; pano altından sadece boyu kısa olanlar (kedi, köpek, kaz) geçebilir
-- **Saat:** oyun 07:30'da başlar, hedef gün batımı (19:00). Bölüm süresi, ölümler, çukurlar ve yol seçimi saati ilerletir. Varış saatine göre son değişir
-- **47 farklı ölüm:** her biri kendi komik açıklaması ve ipucuyla. Hepsini **Ölüm Albümü**'nde topla. Çukura düşmek öldürmez, sadece zaman kaybettirir
-- **Madalyalar:** her bölümde ölmeden bitirme, süre hedefi ve 3 gizli uğurlu yonca
-- **Tılsımlar:** bölüm aralarında kask, kaymaz çorap, köpek bisküvisi, nazar boncuğu gibi tılsımlardan birini seç
-- **Açılımlar:** albümde farklı ölüm topladıkça yeni tılsımlar ve **Gardırop**'ta yeni pijama ve takım elbiseler açılır
-- **Oyun modları:** Normal (3 can, bölüm sonunda +1), Tek Can ve oyunu bitirince açılan **Kötü Gün** (rüzgârlı, kaygan, ters, hafif, sisli ya da telaşlı gün)
-- **Devam Et:** yarım kalan tur, kaldığın bölümün başından sürer
-- **Affedici kontroller:** coyote time, zıplama tamponu, erken uyarılar, öğretici ipuçları, hızlı tekrar (R). Tırmanma odasında takılırsan bir süre sonra merdiven gelir
-- **Ayarlar:** müzik ve efekt sesi, tam ekran (F11), ekran sarsıntısı, kol titreşimi, tuş atama
-- **Görsel ve ses:** piksel sanat grafikler. Karakterler ve dokular elle çizilmiş piksel parçalardan (`assets/px`) kurulur; binalar, tezgâhlar ve eşyalar `assets/ai` içindeki piksel görsellerdir (çoğu yerel SDXL ile üretildi). Yazılar OFL lisanslı Tiny5 piksel yazı tipiyle. Üstte ekran sonrası shader (piksel ızgarası, renk doygunluğu, kenar kararması). Kodla üretilen müzik (elektrikli piyano, telli çalgı, flüt, zil, ped, davul) ve yankı/koro efektleri
+**Hareket**
+- Değişken yükseklikte zıplama, duvardan duvara zıplama, koşarken eğilip kayma.
+- Koşan hayvanların ve insanların kafasına basıp sekme.
+- Coyote time, zıplama tamponu, erken uyarılar ve hızlı tekrar (R) ile affedici kontroller. Tırmanma odasında takılırsan bir süre sonra merdiven belirir.
 
-## Admin menüsü
+**Bölümler**
+- Çöp kovaları, elektrik dolapları, büfeler, raflar ve lambaderler üzerinden ilerleyen platform düzenleri.
+- Altından eğilerek geçilen panolar, çukurlar, zıplatan minderler, hareketli platformlar ve açılan köprüler.
+- Apartmanda kat kat tırmanma, mağazada kovalamaca, kuyumcuda gizlilik.
+- Canlılar çevreyi tanır: koşan kediler ve köpekler eşyalara çarpınca geri döner, panoların altından yalnızca boyu kısa olanlar geçebilir.
 
-Yalnızca hata ayıklama (debug) sürümlerinde görünür; dışa aktarılmış oyunda yoktur. Ana menüdeki **Admin** düğmesi istenen bölüme (ya da doğrudan final sahnesine) götürür. Önceki hikâye durakları geçilmiş sayılır, yani takım elbise, yüzük ve buket hazırdır. Aynı panelden ölümsüzlük açılıp kapatılabilir. Admin turları zafer ve rekor istatistiklerine yazılmaz. Komut satırından: `-- --admin=kuyumcu` (ya da `final`).
+**İlerleme**
+- **Saat**: bölüm süresi, ölümler, çukurlar ve rota seçimi saati ilerletir. Çukura düşmek öldürmez, yalnızca zaman kaybettirir.
+- **Madalyalar**: her bölümde ölmeden bitirme, süre hedefi ve 3 gizli uğurlu yonca.
+- **Açılımlar**: albümde farklı ölüm topladıkça yeni tılsımlar ve **Gardırop**'ta yeni kıyafetler açılır.
+- **Can**: Normal modda 3 canla başlanır, bölüm sonlarında can kazanılır (en fazla 5).
+- **Devam Et**: yarım kalan tur, kalınan bölümün başından sürer.
+
+## Final: Evren'e karşı
+
+Son Viraj'da robotları yapan mühendis **Evren** uçan kontrol kapsülüyle karşına çıkar.
+
+1. **Kalpleri topla**: Evren piyano, yıldırım, göktaşı ve güvercin yağdırırken arenada beliren 5 kalbi topla.
+2. **Zemin kopar**: Evren sinirlenir ve ayağının altındaki kaldırımı koparıp havaya kaldırır. Bulutlar ekranı kaplar: *Boss Fight (Aşk Her Şeyi Yener mi?)*
+3. **Havada dövüş**: gökyüzünde süzülen 5 kopuk kaldırım parçası arasında zıplayarak saldırılardan kaç ve kalplerini Evren'e fırlat.
 
 ## Kontroller
 
-| Klavye | PS5 / PS4 kolu | Eylem |
+| Klavye | PlayStation kolu | Eylem |
 | --- | --- | --- |
-| ← → / A D | Sol çubuk / Yön tuşları | Yürü |
-| Boşluk / W / ↑ | ✕ | Zıpla (basılı tut: daha yüksek) |
-| ↓ / S | Yön ↓ / Sol çubuk aşağı | Eğil |
+| A D / ← → | Yön tuşları / sol çubuk | Yürü |
+| Boşluk / W | ✕ | Zıpla (basılı tut: daha yüksek) |
+| S / ↓ | Yön ↓ | Eğil, koşarken kay |
+| F / J | □ | Kalp fırlat (final) |
 | R | △ | Tekrar dene |
 | Esc | Options | Duraklat |
 | F11 | | Tam ekran |
 
-Xbox ve diğer kollar da çalışır. **Ayarlar → Kontroller** ekranından her eylem için iki klavye tuşu ve bir kol düğmesi değiştirilebilir. Kolda ölüm ve darbelerde titreşim vardır (ayarlardan kapatılabilir). Ekrandaki tuş ipuçları son kullandığın aygıta göre değişir.
+Xbox ve diğer kollar da desteklenir. **Ayarlar → Kontroller** ekranından her eylem için iki klavye tuşu ve bir kol düğmesi yeniden atanabilir. Ekrandaki tuş ipuçları son kullanılan aygıta göre değişir. Kolda ölüm ve darbelerde titreşim vardır.
 
-## Çalıştırma
+**Ayarlar**: müzik ve efekt sesi, tam ekran, ekran sarsıntısı, kol titreşimi, tuş atama.
 
-1. [Godot 4.7](https://godotengine.org/download) kur.
-2. Bu repoyu klonla:
-   ```bash
-   git clone https://github.com/Ibrahim-Taskiran/bir-demet-sanssizlik.git
-   ```
-3. Godot'ta `project.godot` dosyasını aç ve **F5** ile çalıştır. Windows'ta `Oyna.bat` dosyası da oyunu doğrudan başlatır.
+## Kurulum ve çalıştırma
 
-## Proje yapısı
+**Gereksinim:** [Godot 4.7](https://godotengine.org/download) (standart sürüm, .NET gerekmez).
 
-```
-scenes/main.tscn          Giriş sahnesi
-scripts/game.gd           Oyun durumu, bölümler, ölümler, tılsımlar, kayıt
-scripts/stage.gd          Bölüm kurulumu, kamera, ölüm akışı
-scripts/player.gd         Oyuncu hareketi ve ölüm animasyonları
-scripts/bg.gd, sky.gd     Bölüm arka planları
-scripts/hazards/*.gd      Tehlikeler (düşen nesneler, koşan hayvanlar, tuzaklar...)
-scripts/art.gd, sfx.gd    Çizim yardımcıları ve kodla ses/müzik üretimi
-scripts/px.gd, px_person.gd   Metin olarak saklanan piksel parçalar ve piksel karakterler
-scripts/particles.gd      Parçacıklar (toz, kıvılcım, konfeti...)
-scripts/npc.gd, bubble.gd, float_text.gd   Sabit karakterler, konuşma balonu, süzülen yazı
-scripts/title.gd, hud.gd, death_screen.gd, charm_select.gd, album.gd, wardrobe.gd, ending.gd   Ekranlar
-scripts/pause_menu.gd, settings.gd, controls.gd   Duraklatma, ayarlar, tuş atama
-scripts/geo.gd            Platformlar, odalar, çukurlar, yoncalar
-scripts/chase.gd, stealth.gd, boss.gd   Mağaza kovalaması, kuyumcu gizliliği, final boss
-scripts/route_map.gd      Rota haritası
-shaders/                  Ekran sonrası efekt (post) ve menü piksel görünümü (pixel)
-assets/fonts/             OFL lisanslı yazı tipleri
-assets/px/                Elle çizilmiş piksel parçalar ve dokular
-assets/ai/                Yerel AI ile üretilmiş eşya ve bina görselleri
-tools/                    Piksel doku/nesne üretme ve önizleme betikleri (px_*.py), AI görsel üretimi (ai/)
+```bash
+git clone https://github.com/Ibrahim-Taskiran/bir-demet-sanssizlik.git
+cd bir-demet-sanssizlik
+godot --path .
 ```
 
-## AI ile üretilen görseller
+Alternatif olarak Godot'ta `project.godot` dosyasını açıp **F5** ile çalıştırabilirsiniz. Windows'ta `Oyna.bat` oyunu doğrudan başlatır.
 
-`assets/ai/` içindeki binalar, tezgâhlar, eşyalar ve arka plan nesneleri yerel olarak (internete görsel göndermeden, ücretsiz) üretildi:
+## Teknik yapı
 
-- **ComfyUI** (GPL-3.0) ile **Stable Diffusion XL 1.0 base** (CreativeML Open RAIL++-M), **nerijs/pixel-art-xl** LoRA (CreativeML Open RAIL-M) ve **madebyollin/sdxl-vae-fp16-fix** (MIT). Bu lisanslar ticari kullanıma izin verir (lisanslardaki kullanım kısıtlarına uyulmak şartıyla).
-- Üretim: `tools/ai/gen.py tools/ai/pazar.json` (ComfyUI sunucusu `127.0.0.1:8188`'de açıkken, ComfyUI'nin python'u ile). Promptlar ve seçilen seed'ler `tools/ai/*.json` içinde; betik görseli 8x küçültür, beyaz arka planı siler, renkleri azaltır.
-- Görsel yoksa oyun eski kodla çizilmiş hâline döner. `Art.tex()` / `Art.sprite()` görselleri sanal piksel ızgarasına oturtarak çizer.
+Oyun yaklaşık 12.600 satır GDScript'ten oluşur ve büyük ölçüde koddan kurulur: bölümler, tehlikeler, karakterler ve arayüz çalışma anında oluşturulur ve `_draw()` ile çizilir.
+
+| Bileşen | Açıklama |
+| --- | --- |
+| **Çizim** | Karakterler ve dokular metin olarak saklanan piksel parçalardan (`assets/px`) kurulur. Görseller sanal piksel ızgarasına oturtulur. |
+| **Ekran sonrası shader** | Piksel ızgarası, renk doygunluğu, kenar kararması ve ölüm anlarında renk ayrışması. |
+| **Ses** | Bütün efektler ve müzik çalışma anında sentezlenir; yankı ve koro efektleri dahil. |
+| **Tehlikeler** | Ortak `Hazard` sınıfından türeyen 15 tehlike türü (`scripts/hazards/`). |
+| **Kayıt** | İlerleme, albüm, madalyalar, ayarlar ve yarım kalan tur kullanıcı klasöründe saklanır. |
+
+```
+scenes/main.tscn            Giriş sahnesi
+scripts/game.gd             Oyun durumu, bölümler, ölümler, tılsımlar, kayıt
+scripts/stage.gd            Bölüm kurulumu, kamera, ölüm akışı
+scripts/player.gd           Oyuncu hareketi ve ölüm animasyonları
+scripts/geo.gd              Platformlar, odalar, çukurlar, yoncalar
+scripts/bg.gd, sky.gd       Bölüm arka planları
+scripts/hazards/            Tehlikeler (düşen nesneler, koşan hayvanlar, tuzaklar)
+scripts/chase.gd            Mağaza kovalaması
+scripts/stealth.gd          Kuyumcu gizlilik bölümü
+scripts/boss.gd             Final boss
+scripts/route_map.gd        Rota haritası
+scripts/art.gd, px*.gd      Çizim yardımcıları ve piksel karakterler
+scripts/sfx.gd              Kodla ses ve müzik üretimi
+scripts/particles.gd        Parçacık efektleri
+scripts/title.gd, hud.gd    Ana menü, oyun içi arayüz ve diğer ekranlar
+shaders/                    Ekran sonrası (post) ve menü (pixel) shader'ları
+assets/                     Yazı tipleri, piksel parçalar, görseller
+tools/                      Test, ekran görüntüsü ve görsel üretim betikleri
+```
 
 ## Test
 
-Headless otomatik test (oyuncu kendi kendine yürür):
+Otomatik testler, oyunu kendi kendine oynayan bir test botuyla çalışır.
 
-```bash
-godot --headless --path . -- --auto --shot=stage3@8
+```powershell
+# Bütün bölümleri ve ekranları çalıştırır; betik hatası ya da çökmede başarısız olur
+powershell -ExecutionPolicy Bypass -File tools/smoke.ps1
+
+# Belirli anların ekran görüntüsünü alır (pencere ekran dışında açılır)
+powershell -File tools/shots.ps1 -Out shots stage3@8 title
 ```
 
-`--shot=` için şu değerler kullanılabilir: `stage0`–`stage10`, `title`, `charm`, `map`, `album`, `wardrobe`, `pause`, `settings`, `controls`, `ending`, `death`, `gameover`. `--kinds=karpuz,kasa` belirli tehlikeleri zorlar, `--god` oyuncuyu ölümsüz yapar, `--at=wall` (ya da `tunnel`, `steps`, bir x değeri) oyuncuyu o odanın önüne koyar. `--headless` olmadan çalıştırınca ekran görüntüsü kullanıcı veri klasörüne kaydedilir (`--position -6000,-6000` pencereyi ekran dışında açar).
+Doğrudan Godot ile:
+
+```bash
+godot --path . -- --auto --god --at=boss --shot=stage10@12
+```
+
+| Argüman | Etki |
+| --- | --- |
+| `--auto` | Test botu oyunu oynar |
+| `--shot=<ekran>@<saniye>` | Ekran görüntüsü alıp çıkar: `stage0`–`stage10`, `title`, `charm`, `map`, `album`, `wardrobe`, `pause`, `settings`, `controls`, `ending`, `death`, `gameover` |
+| `--god` | Ölümsüzlük |
+| `--at=<oda>` | Oyuncuyu bir odanın önüne koyar (`boss`, `wall`, `tunnel`, `steps` ya da bir x değeri) |
+| `--kinds=<a,b>` | Belirli tehlikeleri zorlar |
+
+Test argümanları yalnızca hata ayıklama derlemesinde etkindir.
+
+## Geliştirici araçları
+
+Hata ayıklama derlemesinde ana menüde **Admin** paneli görünür; dışa aktarılmış oyunda yoktur. İstenen bölüme ya da doğrudan final sahnesine geçilebilir, ölümsüzlük açılıp kapatılabilir. Admin turları istatistiklere ve rekorlara yazılmaz. Komut satırından: `-- --admin=kuyumcu` ya da `-- --admin=final`.
+
+## Görseller, yazı tipleri ve lisanslar
+
+**Yazı tipleri**: [Tiny5](https://fonts.google.com/specimen/Tiny5) ve [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), SIL Open Font License 1.1 (`assets/fonts/OFL-*.txt`).
+
+**Yerel AI ile üretilen görseller**: `assets/ai/` içindeki binalar, tezgâhlar ve eşyalar, internete veri gönderilmeden yerel olarak üretildi:
+
+- [ComfyUI](https://github.com/comfyanonymous/ComfyUI) (GPL-3.0)
+- Stable Diffusion XL 1.0 base (CreativeML Open RAIL++-M)
+- nerijs/pixel-art-xl LoRA (CreativeML Open RAIL-M)
+- madebyollin/sdxl-vae-fp16-fix (MIT)
+
+Promptlar ve seçilen seed'ler `tools/ai/*.json` dosyalarındadır. Üretim betiği (`tools/ai/gen.py`) görseli 8 kat küçültür, arka planı temizler ve renk paletini azaltır. Bir görsel eksikse oyun aynı nesnenin kodla çizilmiş hâline döner.
+
+**Ses**: bütün ses ve müzik kodla üretilmiştir, harici ses dosyası kullanılmamıştır.

@@ -1,7 +1,13 @@
 extends Node2D
 ## Ana menü.
 
+const MENU_X := 64.0
+const MENU_W := 300.0
+## Arka plan görselindeki çiftin başlarının üstü (1280x720 ekranda)
+const COUPLE := Vector2(832, 345)
+
 var tt := 0.0
+var bg_tex: Texture2D = load("res://assets/menu/ana_menu.jpg")
 var start_btn: Button
 var tek_btn: Button
 var mode_hint := "normal"
@@ -18,12 +24,11 @@ func _ready() -> void:
 	ui.size = Vector2(1280, 720)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ui)
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
+	# seçenekler sol kenarda, karakterlerden uzakta alt alta
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
 	ui.add_child(box)
-	var box2 := HBoxContainer.new()
-	box2.add_theme_constant_override("separation", 12)
-	ui.add_child(box2)
+	var box2 := box
 	if Game.has_saved_run():
 		var cont := _btn(box, "Devam Et", func():
 			Sfx.play("select")
@@ -49,9 +54,7 @@ func _ready() -> void:
 		_btn(box2, "Admin", _toggle_admin)
 	_btn(box2, "Çıkış", get_tree().quit)
 	box.reset_size()
-	box.position = Vector2((1280.0 - box.size.x) * 0.5, 498)
-	box2.reset_size()
-	box2.position = Vector2((1280.0 - box2.size.x) * 0.5, 562)
+	box.position = Vector2(MENU_X, maxf(222.0, 600.0 - box.size.y))
 	Game.pixelate(self, ui)
 	# pixelate arayüzü yeniden yerleştirir; odak ondan sonra verilmeli
 	(box.get_child(0) as Button).grab_focus.call_deferred()
@@ -63,7 +66,18 @@ func _ready() -> void:
 func _btn(parent: Node, text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.add_theme_font_size_override("font_size", 23)
+	b.add_theme_font_size_override("font_size", 21)
+	if parent is VBoxContainer:
+		# dikey menü: ince düğmeler, hepsi aynı genişlikte
+		b.custom_minimum_size = Vector2(MENU_W, 0)
+		b.add_theme_font_size_override("font_size", 19)
+		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+			var sb: StyleBox = Game.ui_theme.get_stylebox(st, "Button")
+			if sb:
+				sb = sb.duplicate()
+				sb.content_margin_top = 3
+				sb.content_margin_bottom = 3
+				b.add_theme_stylebox_override(st, sb)
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
@@ -144,45 +158,33 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1280, 0), Vector2(1280, 720), Vector2(0, 720)]),
-		PackedColorArray([Color("ff9a8b"), Color("ffcf8b"), Color("ffe9c9"), Color("ffb8c6")]))
-	for i in 12:
-		var k := fmod(tt * 0.08 + i * 0.083, 1.0)
-		Art.heart(self, Vector2(fmod(i * 173.0, 1280.0), 720.0 - k * 800.0), 8 + (i % 3) * 4, Color(1, 1, 1, 0.35))
-	Art.ellipse(self, Vector2(640, 520), 700, 60, Color("f2a5a0"))
-	draw_rect(Rect2(0, 520, 1280, 200), Color("f2a5a0"))
+	# gün batımında Boğaz kıyısında çift; görsel ekranı kaplar (kenarlardan birkaç piksel taşar)
+	var h := 720.0
+	var w := h * float(bg_tex.get_width()) / float(bg_tex.get_height())
+	draw_texture_rect(bg_tex, Rect2((1280.0 - w) * 0.5, 0, w, h), false)
+	# sol kenarda menünün okunması için yumuşak karartma
+	var dk := Color(0.09, 0.05, 0.14, 0.62)
+	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(MENU_X + MENU_W + 120.0, 0), Vector2(MENU_X + MENU_W + 120.0, 720), Vector2(0, 720)]),
+		PackedColorArray([dk, Color(dk, 0.0), Color(dk, 0.0), dk]))
+	# alttaki bilgi şeridi
+	draw_rect(Rect2(0, 616, 1280, 104), Color(0.09, 0.05, 0.14, 0.55))
 
-	# sallanan piyano
-	var sway := sin(tt * 1.6) * 0.12
-	var top := Vector2(250, -10)
-	var pp := top + Vector2(sin(sway), cos(sway)) * 300.0
-	draw_line(top, pp, Color("6b4430"), 3.0)
-	Art.xform(self, pp, -sway, Vector2(0.8, 0.8))
-	Art.rrect(self, Rect2(-65, 0, 130, 75), 8, Color("231c26"))
-	draw_rect(Rect2(-70, -6, 140, 12), Color("3a2f40"))
-	draw_rect(Rect2(-58, 32, 116, 16), Color("f5f0e6"))
-	for i in 9:
-		draw_rect(Rect2(-52 + i * 12, 32, 6, 9), Color("1a141c"))
-	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
+	# çiftin üstünde yükselen kalpler
+	for i in 6:
+		var k := fmod(tt * 0.22 + i / 6.0, 1.0)
+		var hp := COUPLE + Vector2(sin(tt * 1.5 + i * 2.0) * 26.0 + (i - 2.5) * 10.0, -k * 90.0)
+		Art.heart(self, hp, 7 + (i % 3) * 3, Color(1.0, 0.45, 0.6, 0.85 * sin(k * PI)))
 
-	# kahraman (farkında değil)
-	Art.xform(self, Vector2(260, 520 - 56), 0.0, Vector2(1.3, 1.3))
-	Art.person(self, {"robot": true, "facing": 1.0, "phase": tt * 9.0, "swing": 1.0, "outfit": "suit", "look": Game.look["suit"], "hair": Player.HAIR, "bouquet": true})
-	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
-	Art.ellipse(self, Vector2(260, 522), 40, 7, Color(0, 0, 0, 0.12))
-	# sevgili
-	Art.xform(self, Vector2(900, 520 - 56), 0.0, Vector2(1.3, 1.3))
-	Art.person(self, Stage.girl_look())
-	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
-	Art.heart(self, Vector2(900, 330 + sin(tt * 3.0) * 6.0), 14, Color("e2445c"))
-
-	Art.text(self, Vector2(0, 118), "Bir Demet", 44, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 10, Art.INK)
-	Art.text(self, Vector2(0, 208), "ŞANSSIZLIK", 96, Art.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 16, Art.INK)
+	Art.text(self, Vector2(MENU_X, 78), "Bir Demet", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 9, Art.INK)
+	Art.text(self, Vector2(MENU_X - 4, 156), "ŞANSSIZLIK", 72, Art.YELLOW, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 14, Art.INK)
+	# boss arasahnesindeki soru, çiftin başının üstünde
+	var bob := sin(tt * 1.8) * 4.0
+	Art.text(self, Vector2(COUPLE.x - 400.0, COUPLE.y - 112.0 + bob), "Aşk Her Şeyi Yener mi?", 34, Color("ffd1dc"), HORIZONTAL_ALIGNMENT_CENTER, 800, true, 9, Art.INK)
 
 
 ## Küçük yazılar piksel katmanının üstünde net çizilir.
 func _draw_ui(ci: CanvasItem) -> void:
-	Art.text(ci, Vector2(0, 252), "Evlenme teklif etmek hiç bu kadar ölümcül olmamıştı.", 22, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	Art.text(ci, Vector2(MENU_X, 192), "Evlenme teklif etmek hiç bu kadar ölümcül olmamıştı.", 17, Color(1, 0.93, 0.88, 0.92), HORIZONTAL_ALIGNMENT_LEFT, -1, false, 5, Art.INK)
 
 	var stats := "Ölüm albümü: %d/%d   ·   Toplam ölüm: %d   ·   Evet: %d" % [Game.unlocked_count(), Game.DEATHS.size(), Game.total_deaths, Game.wins]
 	if Game.best_run >= 0:
@@ -198,9 +200,9 @@ func _draw_ui(ci: CanvasItem) -> void:
 		md = {"n": "Devam Et", "d": "Yarım kalan turun kaldığın bölümün başından sürer."}
 	if mode_hint == "kotu" and Game.wins == 0:
 		md = {"n": "Kötü Gün", "d": "Oyunu bir kez bitirince açılır."}
-	Art.text(ci, Vector2(0, 630), "%s: %s" % [md["n"], md["d"]], 17, Color(Art.INK, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
-	Art.text(ci, Vector2(0, 664), stats, 18, Color(Art.INK, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	Art.text(ci, Vector2(0, 642), "%s: %s" % [md["n"], md["d"]], 17, Art.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
+	Art.text(ci, Vector2(0, 670), stats, 18, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 1280)
 	var help := "%s %s  yürü     %s  zıpla     %s  eğil     %s  tekrar dene     %s  duraklat" % [Game.label("left"), Game.label("right"), Game.label("jump"), Game.label("duck"), Game.label("restart"), Game.label("back")]
 	if not Game.using_pad:
 		help += "     F11  tam ekran"
-	Art.text(ci, Vector2(0, 694), help, 17, Color(Art.INK, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 1280)
+	Art.text(ci, Vector2(0, 700), help, 17, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 1280)
