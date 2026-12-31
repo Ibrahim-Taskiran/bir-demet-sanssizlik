@@ -56,6 +56,8 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	for i in 4:
 		var vx := 60.0 + i * 170.0
+		if Art.actor(self, "h_cicek_saksi", Vector2(vx, 0), 1.0 if i % 2 == 0 else -1.0, sin(t * 1.6 + i) * 0.02):
+			continue
 		Art.poly(self, [Vector2(vx - 22, -70), Vector2(vx + 22, -70), Vector2(vx + 16, 0), Vector2(vx - 16, 0)], [Color("7aa6c2"), Color("a58fc9"), Color("e6a5b8"), Color("8fc7a8")][i])
 		for j in 4:
 			var fp := Vector2(vx - 24 + j * 16, -122 - (j % 2) * 14)

@@ -411,8 +411,36 @@ func _draw() -> void:
 		Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## Nesnenin görseli, içinde bulunulan dönüşümün (düşerken dönme) üstüne çizilir.
+func _own(n: String, p: Vector2, r: float = 0.0) -> bool:
+	var tx := Art.tex(n)
+	if tx == null:
+		return false
+	if r != 0.0:
+		return Art.actor(self, n, p, 1.0, r)
+	Art.sprite(self, tx, p)
+	return true
+
+
+func _rock(c: Vector2, r: float) -> bool:
+	var tx := Art.tex("h_gokta")
+	if tx == null:
+		return false
+	Art.xform(self, c, r)
+	Art.sprite(self, tx, Vector2(0, tx.get_height() * Art.PIX * 0.5))
+	Art.xform(self, Vector2.ZERO)
+	return true
+
+
 func _draw_piano(p: Vector2, broken: bool) -> void:
 	var dark := Color("231c26")
+	if Art.tex("h_piyano"):
+		Art.actor(self, "h_piyano", p, 1.0, 0.07 if broken else 0.0, Vector2(1.06, 0.8) if broken else Vector2.ONE)
+		if broken:
+			for i in 7:
+				draw_rect(Rect2(p.x - 96 + i * 30, p.y - 6 - (i % 3) * 7, 14, 6), Color("f5f0e6"))
+				draw_rect(Rect2(p.x - 80 + i * 26, p.y - 4 - (i % 2) * 12, 8, 4), dark)
+		return
 	if broken:
 		for i in 6:
 			var kp := p + Vector2(-90 + i * 36, -8 - (i % 2) * 10)
@@ -439,6 +467,8 @@ func _draw_stool(p: Vector2) -> void:
 
 
 func _draw_bag(p: Vector2) -> void:
+	if _own("h_cop", p):
+		return
 	Art.ellipse(self, p + Vector2(0, -24), 23, 25, Color("222027"))
 	Art.poly(self, [p + Vector2(-8, -46), p + Vector2(8, -46), p + Vector2(0, -56)], Color("222027"))
 	draw_line(p + Vector2(-10, -30), p + Vector2(-2, -14), Color(1, 1, 1, 0.2), 3.0)
@@ -467,6 +497,8 @@ func _draw_fan(hub: Vector2, ang: float, wob: float) -> void:
 
 
 func _draw_cactus(p: Vector2, wob: float) -> void:
+	if _own("h_kaktus", p, wob):
+		return
 	Art.xform(self, p, wob, Vector2.ONE)
 	Art.poly(self, [Vector2(-20, -24), Vector2(20, -24), Vector2(15, 0), Vector2(-15, 0)], Color("c8693f"))
 	draw_rect(Rect2(-22, -28, 44, 7), Color("b35a33"))
@@ -486,6 +518,8 @@ func _draw_pot(p: Vector2, broken: bool) -> void:
 		Art.ellipse(self, p + Vector2(0, -3), 30, 6, Color("5e3b24"))
 		Art.circle(self, p + Vector2(-2, -10), 7, Color("e2445c"))
 		return
+	if _own("h_saksi", p):
+		return
 	Art.poly(self, [p + Vector2(-20, -30), p + Vector2(20, -30), p + Vector2(14, 0), p + Vector2(-14, 0)], Color("c8693f"))
 	for i in 4:
 		draw_line(p + Vector2(0, -30), p + Vector2(-12 + i * 8, -46 - (i % 2) * 6), Color("4f8a3a"), 2.0)
@@ -498,6 +532,8 @@ func _draw_meteor(p: Vector2, from: Vector2) -> void:
 		var k := float(i) / 10.0
 		Art.circle(self, p + dir * (i * 20.0), 24.0 * (1.0 - k), Color(1, 0.55 + 0.4 * k, 0.2, 0.5 * (1.0 - k)))
 	Art.circle(self, p, 40, Color(1, 0.6, 0.2, 0.3))
+	if _rock(p, t * 7.0):
+		return
 	Art.circle(self, p, 26, Color("8a5a3b"))
 	Art.circle(self, p + Vector2(-6, -6), 8, Color("6b4430"))
 	Art.circle(self, p, 26, Color(1, 0.7, 0.3, 0.35))
@@ -505,7 +541,8 @@ func _draw_meteor(p: Vector2, from: Vector2) -> void:
 
 func _draw_crater(p: Vector2, lt: float) -> void:
 	Art.ellipse(self, p + Vector2(0, 2), 90, 14, Color("3a302e"))
-	Art.circle(self, p + Vector2(0, -12), 24, Color("6b4430"))
+	if not _rock(p + Vector2(0, -14), 0.5):
+		Art.circle(self, p + Vector2(0, -12), 24, Color("6b4430"))
 	Art.circle(self, p + Vector2(0, -12), 24, Color(1, 0.5, 0.2, maxf(0.0, 0.6 - lt * 0.3)))
 	for i in 5:
 		var k := fmod(lt * 0.4 + i * 0.2, 1.0)
@@ -515,6 +552,8 @@ func _draw_crater(p: Vector2, lt: float) -> void:
 
 
 func _draw_crate(p: Vector2, r: float) -> void:
+	if _own("h_kasa", p, r):
+		return
 	Art.xform(self, p, r, Vector2.ONE)
 	draw_rect(Rect2(-30, -40, 60, 40), Color("c48c5c"))
 	draw_rect(Rect2(-30, -40, 60, 6), Color("9b6b43"))
@@ -536,6 +575,8 @@ func _draw_mannequin(p: Vector2, r: float) -> void:
 
 func _draw_chandelier(p: Vector2, r: float, broken: bool = false) -> void:
 	var gold := Color("e0b44a")
+	if not broken and Art.actor(self, "h_avize", p + Vector2(0, 62).rotated(r), 1.0, r):
+		return
 	Art.xform(self, p, r, Vector2.ONE)
 	if broken:
 		for i in 9:

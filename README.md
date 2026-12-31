@@ -50,10 +50,12 @@
 | --- | --- |
 | ![Sokak bölümü: apartmanların önünde zıplayan robot](docs/ekran/sokak.png) | ![Giyim Mağazası bölümü: rafların üzerinden kaçış](docs/ekran/magaza.png) |
 | **Sokak** | **Giyim Mağazası** |
-| ![Park bölümü: gölet kenarında yürüyüş](docs/ekran/park.png) | ![Kuyumcu bölümü: vitrinlerin üzerinde gizlilik](docs/ekran/kuyumcu.png) |
+| ![Park bölümü: göletin üstünde peşine takılan kızgın bulut](docs/ekran/park.png) | ![Kuyumcu bölümü: vitrinlerin üzerinde gizlilik](docs/ekran/kuyumcu.png) |
 | **Park** | **Kuyumcu** |
 | ![Rota haritası: Sokak, Semt Pazarı ya da Taksi seçimi](docs/ekran/rota.png) | ![Son Viraj bölümü: elinde buketle gün batımı](docs/ekran/son-viraj.png) |
 | **Rota haritası** | **Son Viraj** |
+| ![Geç kalınca sokak: ay ışığı, yanan pencereler ve lambalar](docs/ekran/gece.png) | ![Final: uçan kapsülüyle mühendis Evren](docs/ekran/final.png) |
+| **Geç kalırsan: gece** | **Final: Evren** |
 
 ## Hikâye
 
@@ -73,6 +75,8 @@ Hikâye durakları arasındaki yolculuğu **rota haritasından** sen seçersin: 
 - **15 tılsım**: Bisiklet Kaskı'ndan Nazar Boncuğu'na, Süper Pelerin'den Sigorta Poliçesi'ne. Bölüm aralarında seçilir, belirli ölüm türlerinden korur.
 - **3 oyun modu**: Normal, Tek Can ve oyunu bitirince açılan **Kötü Gün** (rüzgârlı, kaygan, ters, hafif, sisli ya da telaşlı gün).
 - **İki aşamalı final boss**: havaya kalkan bir arena ve bulutlu bir geçiş sahnesiyle.
+- **Aşk Atılımı, Kıl Payı ve Şans kalkanı**: tehlikeye son anda atıl, şansını doldur, bir darbeyi bedavaya atlat.
+- **Günün ışığı**: gökyüzü, gölgeler, sokak lambaları ve pencereler oyun içi saate göre değişir; geç kalan akşamı görür.
 - **Kodla üretilen ses ve müzik**: elektrikli piyano, telli çalgılar, flüt, zil, ped ve davul. Harici ses dosyası yoktur.
 - **Piksel sanat sunumu**: dünya 640×360 sanal çözünürlükte çizilir, arayüz yazıları net kalır.
 
@@ -80,8 +84,14 @@ Hikâye durakları arasındaki yolculuğu **rota haritasından** sen seçersin: 
 
 **Hareket**
 - Değişken yükseklikte zıplama, duvardan duvara zıplama, koşarken eğilip kayma.
+- **Aşk Atılımı**: kısa süreli, dokunulmaz bir ileri atılım. Havada bir kez kullanılır, yere değince yenilenir.
 - Koşan hayvanların ve insanların kafasına basıp sekme.
 - Coyote time, zıplama tamponu, erken uyarılar ve hızlı tekrar (R) ile affedici kontroller. Tırmanma odasında takılırsan bir süre sonra merdiven belirir.
+
+**Şans**
+- **Kıl Payı**: bir tehlikenin dibinden sıyrılmak şans kazandırır.
+- **Uğur böcekleri**: bölümlere dizili böcekleri topladıkça şans çubuğu dolar.
+- **Şans kalkanı**: çubuk dolunca bir ölümcül darbeyi emen kalkan açılır.
 
 **Bölümler**
 - Çöp kovaları, elektrik dolapları, büfeler, raflar ve lambaderler üzerinden ilerleyen platform düzenleri.
@@ -111,6 +121,7 @@ Son Viraj'da robotları yapan mühendis **Evren** uçan kontrol kapsülüyle kar
 | A D / ← → | Yön tuşları / sol çubuk | Yürü |
 | Boşluk / W | ✕ | Zıpla (basılı tut: daha yüksek) |
 | S / ↓ | Yön ↓ | Eğil, koşarken kay |
+| Shift / K | R1 | Aşk Atılımı |
 | F / J | □ | Kalp fırlat (final) |
 | R | △ | Tekrar dene |
 | Esc | Options | Duraklat |
@@ -134,12 +145,15 @@ Alternatif olarak Godot'ta `project.godot` dosyasını açıp **F5** ile çalı�
 
 ## Teknik yapı
 
-Oyun yaklaşık 12.600 satır GDScript'ten oluşur ve büyük ölçüde koddan kurulur: bölümler, tehlikeler, karakterler ve arayüz çalışma anında oluşturulur ve `_draw()` ile çizilir.
+Oyun yaklaşık 14.000 satır GDScript'ten oluşur ve büyük ölçüde koddan kurulur: bölümler, tehlikeler, karakterler ve arayüz çalışma anında oluşturulur ve `_draw()` ile çizilir.
 
 | Bileşen | Açıklama |
 | --- | --- |
 | **Çizim** | Karakterler ve dokular metin olarak saklanan piksel parçalardan (`assets/px`) kurulur. Görseller sanal piksel ızgarasına oturtulur. |
-| **Ekran sonrası shader** | Piksel ızgarası, renk doygunluğu, kenar kararması ve ölüm anlarında renk ayrışması. |
+| **Işık** | Düşük çözünürlüklü ayrı bir ışık tamponu (`isik.gd`); lambalar, pencereler, avizeler ve tehlikeler buraya ışık ekler. |
+| **Gün döngüsü** | Oyun saati gökyüzünü, güneşin yerini, gölge boyunu ve renk düzenini belirler (`gun.gd`, `golge.gd`). |
+| **Katmanlar** | Gökyüzü, şehir silüeti, binalar, oyun alanı ve karanlık ön plan farklı hızlarda kayar. |
+| **Ekran sonrası shader** | Piksel ızgarası, ışık, zemin ve su yansımaları, parlama, sis, kenar kararması ve ölüm anlarında renk ayrışması. |
 | **Ses** | Bütün efektler ve müzik çalışma anında sentezlenir; yankı ve koro efektleri dahil. |
 | **Tehlikeler** | Ortak `Hazard` sınıfından türeyen 15 tehlike türü (`scripts/hazards/`). |
 | **Kayıt** | İlerleme, albüm, madalyalar, ayarlar ve yarım kalan tur kullanıcı klasöründe saklanır. |
@@ -150,7 +164,10 @@ scripts/game.gd             Oyun durumu, bölümler, ölümler, tılsımlar, kay
 scripts/stage.gd            Bölüm kurulumu, kamera, ölüm akışı
 scripts/player.gd           Oyuncu hareketi ve ölüm animasyonları
 scripts/geo.gd              Platformlar, odalar, çukurlar, yoncalar
-scripts/bg.gd, sky.gd       Bölüm arka planları
+scripts/bg.gd, sky.gd       Bölüm arka planları ve gökyüzü
+scripts/gun.gd              Oyun saatine göre ışık ve renk düzeni
+scripts/isik.gd, golge.gd   Işık tamponu ve güneş gölgeleri
+scripts/atmosfer.gd         Havada uçuşan parçacıklar ve ön plan silüetleri
 scripts/hazards/            Tehlikeler (düşen nesneler, koşan hayvanlar, tuzaklar)
 scripts/chase.gd            Mağaza kovalaması
 scripts/stealth.gd          Kuyumcu gizlilik bölümü
@@ -160,7 +177,7 @@ scripts/art.gd, px*.gd      Çizim yardımcıları ve piksel karakterler
 scripts/sfx.gd              Kodla ses ve müzik üretimi
 scripts/particles.gd        Parçacık efektleri
 scripts/title.gd, hud.gd    Ana menü, oyun içi arayüz ve diğer ekranlar
-shaders/                    Ekran sonrası (post) ve menü (pixel) shader'ları
+shaders/                    Ekran sonrası, gökyüzü, menü ve geçiş shader'ları
 assets/                     Yazı tipleri, piksel parçalar, görseller
 tools/                      Test, ekran görüntüsü ve görsel üretim betikleri
 ```
@@ -180,6 +197,9 @@ powershell -ExecutionPolicy Bypass -File tools/shots.ps1 -Out shots stage3@8 tit
 Doğrudan Godot ile:
 
 ```bash
+# Atılım, Kıl Payı ve Şans kalkanı için ekransız öz sınama
+godot --headless --path . res://tools/test_mekanik.tscn
+
 godot --path . -- --auto --god --at=boss --shot=stage10@12
 ```
 
@@ -190,6 +210,7 @@ godot --path . -- --auto --god --at=boss --shot=stage10@12
 | `--god` | Ölümsüzlük |
 | `--at=<oda>` | Oyuncuyu bir odanın önüne koyar (`boss`, `wall`, `tunnel`, `steps` ya da bir x değeri) |
 | `--kinds=<a,b>` | Belirli tehlikeleri zorlar |
+| `--clock=<dakika>` | Işığı günün verilen dakikasına sabitler (ör. `1230` = 20:30) |
 
 Test argümanları yalnızca hata ayıklama derlemesinde etkindir.
 
@@ -201,13 +222,13 @@ Hata ayıklama derlemesinde ana menüde **Admin** paneli görünür; dışa akta
 
 **Yazı tipleri**: [Tiny5](https://fonts.google.com/specimen/Tiny5) ve [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), SIL Open Font License 1.1 (`assets/fonts/OFL-*.txt`).
 
-**Yerel AI ile üretilen görseller**: `assets/ai/` içindeki binalar, tezgâhlar ve eşyalar, internete veri gönderilmeden yerel olarak üretildi:
+**Yerel AI ile üretilen görseller**: `assets/ai/` içindeki binalar, manzaralar, hayvanlar, araçlar ve eşyalar, internete veri gönderilmeden yerel olarak üretildi:
 
 - [ComfyUI](https://github.com/comfyanonymous/ComfyUI) (GPL-3.0)
 - Stable Diffusion XL 1.0 base (CreativeML Open RAIL++-M)
 - nerijs/pixel-art-xl LoRA (CreativeML Open RAIL-M)
 - madebyollin/sdxl-vae-fp16-fix (MIT)
 
-Promptlar ve seçilen seed'ler `tools/ai/*.json` dosyalarındadır. Üretim betiği (`tools/ai/gen.py`) görseli 8 kat küçültür, arka planı temizler ve renk paletini azaltır. Bir görsel eksikse oyun aynı nesnenin kodla çizilmiş hâline döner.
+Promptlar ve seçilen seed'ler `tools/ai/*.json` dosyalarındadır. Üretim betiği (`tools/ai/gen.py`) görseli piksel ızgarasına küçültür, arka planı temizler ve renk paletini azaltır. Bir görsel eksikse oyun aynı nesnenin kodla çizilmiş hâline döner.
 
 **Ses**: bütün ses ve müzik kodla üretilmiştir, harici ses dosyası kullanılmamıştır.

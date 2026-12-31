@@ -4,6 +4,7 @@ extends Hazard
 
 const R0 := 70.0
 const R1 := 400.0
+const CARS := ["h_araba_kirmizi", "h_araba_taksi", "h_araba_mavi"]
 
 var light := 0
 var lt := 0.0
@@ -39,7 +40,7 @@ func _process(delta: float) -> void:
 		if car_t <= 0.0 and near:
 			car_t = randf_range(0.8, 1.3)
 			cars.append({"x": randf_range(R0 + 50.0, R1 - 50.0), "y": -130.0, "k": "kamyon" if randf() < 0.4 else "araba",
-				"col": [Color("e0453a"), Color("3a86c8"), Color("f2d13a"), Color("5fae4f"), Color("f5f5f0")][randi() % 5], "hit": false})
+				"col": [Color("e0453a"), Color("3a86c8"), Color("f2d13a"), Color("5fae4f"), Color("f5f5f0")][randi() % 5], "look": randi(), "hit": false})
 		if lt > dur:
 			light = 1
 			lt = 0.0
@@ -60,7 +61,7 @@ func _process(delta: float) -> void:
 		var s := _scale(y)
 		c["y"] = y + (160.0 + 700.0 * s) * delta
 		if not c["hit"] and player.alive and absf(float(c["y"])) < 26.0:
-			var hw := 70.0 * s
+			var hw := (70.0 if c["k"] == "kamyon" else 52.0) * s
 			var pr := prect()
 			if pr.end.x > float(c["x"]) - hw and pr.position.x < float(c["x"]) + hw and (c["k"] == "kamyon" or pr.end.y > -100.0):
 				c["hit"] = true
@@ -145,6 +146,9 @@ func _draw_car_on(ci: CanvasItem, c: Dictionary) -> void:
 	var x: float = c["x"]
 	var col: Color = c["col"]
 	var truck: bool = c["k"] == "kamyon"
+	var img: String = "h_kamyon" if truck else CARS[int(c.get("look", 0)) % CARS.size()]
+	if Art.actor(ci, img, Vector2(x, y + 4.0 * s), 1.0, 0.0, Vector2(s, s)):
+		return
 	var w := 140.0 * s
 	var h := (130.0 if truck else 80.0) * s
 	Art.rrect(ci, Rect2(x - w * 0.5, y - h, w, h), 12.0 * s, col if not truck else Color("e8e3d9"))
@@ -157,6 +161,10 @@ func _draw_car_on(ci: CanvasItem, c: Dictionary) -> void:
 
 
 func _draw_courier(x: float, y: float = 0.0) -> void:
+	if Art.actor(self, "h_kurye", Vector2(x, y - absf(sin(t * 16.0)) * 3.0)):
+		for i in 3:
+			draw_line(Vector2(x - 70 - i * 14, -30 - i * 10 + y), Vector2(x - 100 - i * 14, -30 - i * 10 + y), Color(1, 1, 1, 0.6), 2.0)
+		return
 	for wx in [-32.0, 32.0]:
 		Art.circle(self, Vector2(x + wx, -16 + y), 16, Art.INK)
 		Art.circle(self, Vector2(x + wx, -16 + y), 7, Color("8a8f99"))

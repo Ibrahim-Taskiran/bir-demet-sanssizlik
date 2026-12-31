@@ -524,6 +524,8 @@ func _draw_abyss() -> void:
 	for i in 14:
 		var cx := fmod(float(i) * 211.0, W + 200.0) - 100.0
 		var cy := fposmod(float(i) * 83.0 + tt * speed, 1040.0) - 640.0
+		if Art.actor(self, "a_bulut", Vector2(cx, cy + 50.0), 1.0 if i % 2 == 0 else -1.0, 0.0, Vector2.ONE * (0.7 + 0.25 * (i % 4)), Color(1, 0.9, 0.92, (0.35 + 0.12 * (i % 4)) * k)):
+			continue
 		Art.ellipse(self, Vector2(cx, cy), 110, 26, Color(1, 0.82, 0.85, 0.35 * k))
 		Art.ellipse(self, Vector2(cx + 40, cy - 12), 60, 20, Color(1, 0.9, 0.92, 0.3 * k))
 	for i in 30:
@@ -647,7 +649,7 @@ func lights(l: Isik) -> void:
 		var c := position + POD + pod_off
 		l.spot(c, 230.0, Color("7fd8ff"), 0.6)
 		for s in [-90.0, 90.0]:
-			l.spot(c + Vector2(s, 116), 90.0, Color("ff9a3c"), 0.9 + 0.1 * sin(tt * 30.0 + s))
+			l.spot(c + Vector2(s, 144), 90.0, Color("ff9a3c"), 0.9 + 0.1 * sin(tt * 30.0 + s))
 	if orb_on and phase == "collect":
 		l.spot(position + orb, 170.0, Color("ff6a8e"), 0.95)
 	for s in shots:
@@ -674,25 +676,26 @@ func _draw_evren() -> void:
 	var look := {"facing": face, "hair_style": "short", "hair": Color("a7adb6"), "shirt": Color("eef0f2"),
 		"pants": Color("3a3f4b"), "shoe": Color("2b2b33"), "phase": tt * 2.0,
 		"angry": mad and hurt_t <= 0.0, "shock": hurt_t > 0.0, "pose": "up" if phase == "outro" else "normal"}
-	Art.xform(self, c + Vector2(0, 30), 0.0, Vector2(1.6, 1.6))
+	Art.xform(self, c + Vector2(0, 8), 0.0, Vector2(1.6, 1.6))
 	Art.person(self, look)
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	# kapsül gövdesi ve kontrol paneli (bacakları örter)
-	Art.ellipse(self, c + Vector2(0, 70), 150, 46, Color("3c4250"))
-	Art.ellipse(self, c + Vector2(0, 58), 150, 30, Color("5a6272"))
-	draw_rect(Rect2(c.x - 60, c.y + 40, 120, 30), Color("1c2028"))
+	if not Art.actor(self, "h_kapsul", c + Vector2(0, 146), 1.0, sin(tt * 0.9) * 0.03):
+		Art.ellipse(self, c + Vector2(0, 70), 150, 46, Color("3c4250"))
+		Art.ellipse(self, c + Vector2(0, 58), 150, 30, Color("5a6272"))
+	draw_rect(Rect2(c.x - 60, c.y + 62, 120, 26), Color("1c2028"))
 	for i in 4:
 		var on := int(tt * 4.0 + i) % 3 == 0
-		Art.circle(self, c + Vector2(-42 + i * 28, 55), 5, Color("ff5050") if mad and on else Color("5ad0ff"))
-	Art.text(self, c + Vector2(-150, 104), "EVREN ROBOTİK", 14, Color("d8e0ea"), HORIZONTAL_ALIGNMENT_CENTER, 300, true)
+		Art.circle(self, c + Vector2(-42 + i * 28, 75), 5, Color("ff5050") if mad and on else Color("5ad0ff"))
+	Art.text(self, c + Vector2(-150, 110), "EVREN ROBOTİK", 14, Color("d8e0ea"), HORIZONTAL_ALIGNMENT_CENTER, 300, true, 4)
 	# itici alevleri
 	for s in [-1.0, 1.0]:
 		var fl := 26.0 + sin(tt * 30.0 + s) * 8.0
-		Art.poly(self, [c + Vector2(s * 90 - 14, 100), c + Vector2(s * 90 + 14, 100), c + Vector2(s * 90, 100 + fl)], Color("ffb347"))
+		Art.poly(self, [c + Vector2(s * 90 - 14, 128), c + Vector2(s * 90 + 14, 128), c + Vector2(s * 90, 128 + fl)], Color("ffb347"))
 	# 1. fazda toplanan kalpler
 	if phase == "collect":
 		for i in GOAL:
-			Art.heart(self, c + Vector2(-80 + i * 40, 140), 12, Color("e2445c") if i < got else Color(1, 1, 1, 0.15))
+			Art.heart(self, c + Vector2(-80 + i * 40, 174), 12, Color("e2445c") if i < got else Color(1, 1, 1, 0.15))
 
 
 func _draw_objs() -> void:
@@ -707,6 +710,8 @@ func _draw_objs() -> void:
 					draw_line(Vector2(float(o["x"]), -700), Vector2(float(o["x"]), 200), Color(1, 0.4, 0.4, 0.25 * k), 6.0)
 				if not warn:
 					var p := Vector2(float(o["x"]), float(o["y"]))
+					if Art.actor(self, "h_piyano", p - Vector2(0, 10), 1.0, sin(tt * 9.0) * 0.06):
+						continue
 					Art.rrect(self, Rect2(p.x - 60, p.y - 90, 120, 72), 8, Color("231c26"))
 					draw_rect(Rect2(p.x - 54, p.y - 50, 108, 14), Color("f5f0e6"))
 			"bolt":
@@ -725,10 +730,14 @@ func _draw_objs() -> void:
 				if not warn and o.has("cx"):
 					var mp := Vector2(float(o["cx"]), float(o["cy"]))
 					Art.circle(self, mp, 44, Color(1, 0.6, 0.2, 0.35))
+					if Art.actor(self, "h_gokta", mp + Vector2(0, 30).rotated(tt * 6.0), 1.0, tt * 6.0):
+						continue
 					Art.circle(self, mp, 28, Color("8a5a3b"))
 			"bird":
 				if not warn:
 					var bp := Vector2(float(o["x"]), float(o["y"]))
+					if Art.actor(self, "h_guvercin", bp + Vector2(0, 6), -1.0, 0.0, Vector2(1.0, 1.0 if int(tt * 14.0) % 2 == 0 else 0.72)):
+						continue
 					Art.ellipse(self, bp + Vector2(0, -8), 13, 8, Color("8e929c"))
 					Art.circle(self, bp + Vector2(-11, -13), 6, Color("5f6b7a"))
 					var wy := -24.0 if int(tt * 14.0) % 2 == 0 else 4.0

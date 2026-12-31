@@ -75,8 +75,15 @@ func _draw() -> void:
 	draw_rect(Rect2(-44, -170, 88, 170), Color("2a1c14"))
 	Art.poly(self, [Vector2(-44, -170), Vector2(44, -170), Vector2(44, 0), Vector2(-44, 0)], Color(1, 0.8, 0.5, 0.25 * door_open))
 	var dw := 88.0 * (1.0 - door_open * 0.85)
-	draw_rect(Rect2(-44, -170, dw, 170), Color("8a5a3b"))
-	if dw > 30.0:
+	var dt := Art.tex("apt_kapi")
+	if dt:
+		# kapı menteşesinden açılır: görsel sol kenara doğru daralır
+		Art.xform(self, Vector2(-54, 2), 0.0, Vector2(dw / 88.0, 1.0))
+		Art.sprite(self, dt, Vector2(54, 0))
+		Art.xform(self, Vector2.ZERO)
+	else:
+		draw_rect(Rect2(-44, -170, dw, 170), Color("8a5a3b"))
+	if dw > 30.0 and dt == null:
 		Art.circle(self, Vector2(-44 + dw - 10, -80), 4, Color("e0b44a"))
 	Art.rrect(self, Rect2(-20, -206, 40, 22), 4, Color("e0b44a"))
 	Art.text(self, Vector2(-20, -189), "5", 16, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 40, true)

@@ -414,6 +414,9 @@ func _legs(p: Vector2, et: float, col: Color, spread: float, h: float) -> void:
 
 
 func _cat_sleep(p: Vector2) -> void:
+	if Art.actor(self, "h_kedi_uyku", p, 1.0, 0.0, Vector2(1.0, 1.0 + sin(t * 2.4) * 0.05)):
+		Art.text(self, p + Vector2(-10, -40 - fmod(t, 1.4) * 12.0), "z", 16, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_LEFT, -1, true, 3)
+		return
 	Art.ellipse(self, p + Vector2(0, -12), 26, 13, Color("e39a52"))
 	Art.circle(self, p + Vector2(-18, -14), 11, Color("e39a52"))
 	Art.poly(self, [p + Vector2(-26, -20), p + Vector2(-22, -32), p + Vector2(-16, -22)], Color("e39a52"))
@@ -426,6 +429,8 @@ func _cat_sleep(p: Vector2) -> void:
 
 
 func _cat_run(p: Vector2, f: float, et: float) -> void:
+	if Art.actor(self, "h_kedi", p, f, 0.0, Vector2.ONE, Color.WHITE, et * 20.0, 3.0):
+		return
 	_legs(p, et, Color("c77c3a"), 18.0, 12.0)
 	Art.ellipse(self, p + Vector2(0, -18), 24, 10, Color("e39a52"))
 	Art.circle(self, p + Vector2(f * 24.0, -24), 10, Color("e39a52"))
@@ -436,6 +441,10 @@ func _cat_run(p: Vector2, f: float, et: float) -> void:
 
 
 func _bike(p: Vector2, f: float, et: float) -> void:
+	if Art.actor(self, "h_velet", p - Vector2(0, absf(sin(et * 14.0)) * 3.0), f, sin(et * 9.0) * 0.03):
+		_speed_lines(p, f, 44.0)
+		Art.text(self, p + Vector2(-f * 30.0 - 20.0, -122), "DIN DIN!", 22, Art.YELLOW, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 4)
+		return
 	for wx in [-26.0, 26.0]:
 		Art.ring(self, p + Vector2(wx, -15), 15, Art.INK, 4)
 		draw_line(p + Vector2(wx, -15), p + Vector2(wx, -15) + Vector2(cos(et * 20.0), sin(et * 20.0)) * 13.0, Color("8a8f99"), 2.0)
@@ -449,6 +458,9 @@ func _bike(p: Vector2, f: float, et: float) -> void:
 
 
 func _scooter(p: Vector2, f: float, et: float) -> void:
+	if Art.actor(self, "h_scooter", p, f, sin(et * 7.0) * 0.03):
+		_speed_lines(p, f, 34.0)
+		return
 	Art.circle(self, p + Vector2(-18, -7), 7, Art.INK)
 	Art.circle(self, p + Vector2(18, -7), 7, Art.INK)
 	draw_line(p + Vector2(-22, -12), p + Vector2(22, -12), Color("3c3f4a"), 5.0)
@@ -462,6 +474,9 @@ func _scooter(p: Vector2, f: float, et: float) -> void:
 
 
 func _pigeon(p: Vector2, f: float, et: float) -> void:
+	# kanat çırpışı: gövde dikeyde basılıp uzar
+	if Art.actor(self, "h_guvercin", p + Vector2(0, 6), f, 0.0, Vector2(1.0, 1.0 if int(et * 14.0) % 2 == 0 else 0.72)):
+		return
 	Art.ellipse(self, p + Vector2(0, -8), 13, 8, Color("8e929c"))
 	Art.circle(self, p + Vector2(f * 11.0, -13), 6, Color("5f6b7a"))
 	Art.poly(self, [p + Vector2(f * 16.0, -14), p + Vector2(f * 22.0, -12), p + Vector2(f * 16.0, -11)], Color("f2a33a"))
@@ -470,6 +485,8 @@ func _pigeon(p: Vector2, f: float, et: float) -> void:
 
 
 func _gull(p: Vector2, f: float, et: float) -> void:
+	if Art.actor(self, "h_marti", p + Vector2(0, 10), f, sin(et * 5.0) * 0.12, Vector2(1.0, 0.86 + 0.24 * sin(et * 12.0))):
+		return
 	var wy := sin(et * 12.0) * 16.0
 	Art.poly(self, [p + Vector2(-4, -12), p + Vector2(-34, -24 + wy), p + Vector2(-20, -10)], Color("c9ccd4"))
 	Art.poly(self, [p + Vector2(4, -12), p + Vector2(34, -24 + wy), p + Vector2(20, -10)], Color("c9ccd4"))
@@ -481,6 +498,8 @@ func _gull(p: Vector2, f: float, et: float) -> void:
 
 
 func _dog(p: Vector2, f: float, et: float) -> void:
+	if Art.actor(self, "h_kopek", p, f, 0.0, Vector2.ONE, Color.WHITE, et * 18.0, 4.0):
+		return
 	var gold := Color("e0a458")
 	_legs(p, et, gold.darkened(0.2), 24.0, 20.0)
 	Art.ellipse(self, p + Vector2(0, -30), 32, 14, gold)
@@ -494,6 +513,9 @@ func _dog(p: Vector2, f: float, et: float) -> void:
 
 
 func _chihuahua(p: Vector2, f: float, et: float, active: bool) -> void:
+	# beklerken öfkeden titrer
+	if Art.actor(self, "h_cihuahua", p + Vector2(0.0 if active else roundf(sin(t * 50.0)) * 1.0, 0), f, 0.0, Vector2.ONE, Color.WHITE, et * 26.0, 2.0 if active else 0.0):
+		return
 	var tan := Color("d9a86c")
 	if active:
 		_legs(p, et, tan.darkened(0.2), 10.0, 10.0)
@@ -510,6 +532,13 @@ func _chihuahua(p: Vector2, f: float, et: float, active: bool) -> void:
 
 
 func _stall(p: Vector2, k: String) -> void:
+	var seller := {"facing": -1.0, "hair_style": "cap", "hair": Color("5a4a6a"), "shirt": Color("f2a33a"), "pants": Color("3c3f4a"),
+		"pose": "up" if triggered and t < 1.5 else "normal"}
+	if Art.tex("h_tezgah_" + k):
+		Art.xform(self, p + Vector2(-34, -50), 0.0, Vector2(0.9, 0.9))
+		Art.person(self, seller)
+		Art.actor(self, "h_tezgah_" + k, p + Vector2(76, 0))
+		return
 	draw_rect(Rect2(p.x - 6, p.y - 190, 8, 190), Color("7a5232"))
 	draw_rect(Rect2(p.x + 150, p.y - 190, 8, 190), Color("7a5232"))
 	var aw := Rect2(p.x - 20, p.y - 206, 192, 26)
@@ -531,12 +560,17 @@ func _stall(p: Vector2, k: String) -> void:
 			Art.circle(self, p + Vector2(12 + (i % 5) * 32 + (i / 5) * 16, -86 - (i / 5) * 14), 12, Color("e0453a"))
 		Art.text(self, p + Vector2(-6, -26), "DOMATES", 22, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_CENTER, 164, true)
 	Art.xform(self, p + Vector2(110, -100), 0.0, Vector2(0.8, 0.8))
-	Art.person(self, {"facing": -1.0, "hair_style": "cap", "hair": Color("5a4a6a"), "shirt": Color("f2a33a"), "pants": Color("3c3f4a"),
-		"pose": "up" if triggered and t < 1.5 else "normal"})
+	Art.person(self, seller)
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _melon(p: Vector2, et: float) -> void:
+	var mt := Art.tex("h_karpuz")
+	if mt:
+		Art.xform(self, p + Vector2(0, -20), -et * 9.0)
+		Art.sprite(self, mt, Vector2(0, mt.get_height() * Art.PIX * 0.5))
+		Art.xform(self, Vector2.ZERO)
+		return
 	var c := p + Vector2(0, -20)
 	Art.circle(self, c, 20, Color("3f8a3a"))
 	for i in 3:
@@ -553,8 +587,12 @@ func _runner(p: Vector2, f: float, et: float, look: Dictionary, briefcase: bool)
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	if not briefcase:
 		Art.circle(self, p + Vector2(-f * 2.0, -86), 5, Art.INK)
+	_speed_lines(p, f, 26.0)
+
+
+func _speed_lines(p: Vector2, f: float, x0: float) -> void:
 	for i in 3:
-		draw_line(p + Vector2(-f * (26.0 + i * 12.0), -30 - i * 14), p + Vector2(-f * (46.0 + i * 12.0), -30 - i * 14), Color(1, 1, 1, 0.6), 2.0)
+		draw_line(p + Vector2(-f * (x0 + i * 12.0), -30 - i * 14), p + Vector2(-f * (x0 + 20.0 + i * 12.0), -30 - i * 14), Color(1, 1, 1, 0.6), 2.0)
 
 
 func _hook(p: Vector2) -> void:
@@ -576,6 +614,8 @@ func _fisher(p: Vector2, cast: bool) -> void:
 
 
 func _rack(p: Vector2, et: float) -> void:
+	if Art.actor(self, "h_aski", p, 1.0, sin(et * 11.0) * 0.05):
+		return
 	for wx in [-30.0, 30.0]:
 		Art.circle(self, p + Vector2(wx, -6), 6, Art.INK)
 		draw_line(p + Vector2(wx, -6), p + Vector2(wx, -6) + Vector2(cos(et * 18.0), sin(et * 18.0)) * 5.0, Color("8a8f99"), 2.0)

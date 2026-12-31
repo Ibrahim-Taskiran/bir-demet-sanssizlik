@@ -72,6 +72,10 @@ func _draw() -> void:
 	var f := -1.0 if vx < 0.0 or (st == 0) else 1.0
 	var p := Vector2(gx, 0)
 	var moving := absf(vx) > 10.0
+	# saldırırken öne eğilir, beklerken nefes alır
+	var lean := f * 0.22 if st == 1 or st == 2 else 0.0
+	if Art.actor(self, "h_kaz", p, f, lean, Vector2(1.0, 1.0 + (0.0 if moving else sin(t * 3.0) * 0.03)), Color.WHITE, t * 20.0, 3.0 if moving else 0.0):
+		return
 	for i in 2:
 		var ph := t * 20.0 + i * PI
 		var lx := p.x - 6 + i * 12

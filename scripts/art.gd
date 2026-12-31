@@ -41,6 +41,36 @@ static func sprite(ci: CanvasItem, t: Texture2D, bottom: Vector2, mod: Color = C
 	return sz
 
 
+## Hareketli nesnenin görseli: alt orta noktası p'de; f < 0 ise sola bakar. Görsel yoksa false döner, çağıran kodla çizer.
+## step > 0 ise yürüyüş: gövde zıplar, alt satırlar (bacaklar) ön ve arka yarıda ters yönde savrulur.
+static func actor(ci: CanvasItem, n: String, p: Vector2, f: float = 1.0, rot: float = 0.0, scale: Vector2 = Vector2.ONE, mod: Color = Color.WHITE, phase: float = 0.0, step: float = 0.0) -> bool:
+	var t := tex(n)
+	if t == null:
+		return false
+	xform(ci, p, rot, Vector2(-scale.x if f < 0.0 else scale.x, scale.y))
+	if step <= 0.0:
+		sprite(ci, t, Vector2.ZERO, mod)
+	else:
+		var w := t.get_width()
+		var h := t.get_height()
+		var legs := maxi(3, int(h * 0.3))
+		var o := Vector2(-(w / 2) * PIX, -h * PIX)
+		var up := roundf(absf(sin(phase)) * 2.0) * PIX
+		ci.draw_texture_rect_region(t, Rect2(o - Vector2(0, up), Vector2(w, h - legs) * PIX), Rect2(0, 0, w, h - legs), mod)
+		for half in 2:
+			var hx := half * (w / 2)
+			var hw := w / 2 if half == 0 else w - w / 2
+			for i in legs:
+				var k := float(i + 1) / legs
+				# satırlar yarım piksele düşüp aralanmasın: tam piksele oturur, altındaki boşluğu da örter
+				var tall := 1 if i == legs - 1 else 2
+				var dx := roundf(sin(phase + half * 2.4) * step * k) * PIX
+				var y := h - legs + i
+				ci.draw_texture_rect_region(t, Rect2(o + Vector2(hx * PIX + dx, y * PIX - roundf(up / PIX * (1.0 - k)) * PIX), Vector2(hw, tall) * PIX), Rect2(hx, y, hw, 1), mod)
+	xform(ci, Vector2.ZERO)
+	return true
+
+
 static var _texs := {}
 
 

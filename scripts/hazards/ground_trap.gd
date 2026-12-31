@@ -84,6 +84,7 @@ func _draw() -> void:
 			Art.rrect(self, Rect2(-58, -92, 26, 22), 4, Color("2b2233"))
 			Art.circle(self, Vector2(-45, -81), 5, Color("e0453a") if used2 or int(t * 2.0) % 2 == 0 else Color("3fae5f"))
 			var hub := Vector2(-28, -62)
+			Art.actor(self, "metro_turnike", Vector2(-45, 0))
 			for i in 3:
 				var a := (t * 6.0 if used2 else 0.0) + i * TAU / 3.0
 				draw_line(hub, hub + Vector2(cos(a) * 52.0, sin(a) * 14.0 + 10.0), Color("c9ccd4"), 6.0, true)

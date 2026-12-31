@@ -79,13 +79,21 @@ func _draw() -> void:
 	if charging and int(pt * 16.0) % 2 == 0:
 		col = Color(0.75, 0.72, 0.45, alpha)
 	var c := Vector2(cx, cy)
-	for o in [Vector2(-50, 6), Vector2(-20, -14), Vector2(18, -18), Vector2(52, 4), Vector2(0, 10)]:
-		Art.circle(self, c + o, 34, col)
+	if not Art.actor(self, "h_bulut", c + Vector2(0, 50 + sin(t * 3.0) * 4.0), 1.0 if lock_x >= cx else -1.0, 0.0, Vector2.ONE, Color(1.5, 1.45, 0.9, alpha) if charging and int(pt * 16.0) % 2 == 0 else Color(1, 1, 1, alpha)):
+		for o in [Vector2(-50, 6), Vector2(-20, -14), Vector2(18, -18), Vector2(52, 4), Vector2(0, 10)]:
+			Art.circle(self, c + o, 34, col)
+	Art.circle(self, c + Vector2(-15, 5), 9, Color(1, 1, 1, alpha))
+	Art.circle(self, c + Vector2(15, 5), 9, Color(1, 1, 1, alpha))
 	draw_line(c + Vector2(-26, -8), c + Vector2(-8, -2), Color(Art.INK, alpha), 4.0)
 	draw_line(c + Vector2(26, -8), c + Vector2(8, -2), Color(Art.INK, alpha), 4.0)
 	Art.circle(self, c + Vector2(-15, 6), 4, Color(Art.INK, alpha))
 	Art.circle(self, c + Vector2(15, 6), 4, Color(Art.INK, alpha))
 	draw_arc(c + Vector2(0, 26), 10, PI + 0.4, TAU - 0.4, 8, Color(Art.INK, alpha), 3.0)
+	_draw_storm(c, charging)
+
+
+## Yağmur, hedef halkası ve yıldırım: bulutun kendisinden bağımsız.
+func _draw_storm(c: Vector2, charging: bool) -> void:
 	for i in 5:
 		var k := fmod(t * 1.6 + i * 0.2, 1.0)
 		var dp := c + Vector2(-50 + i * 25, 36 + k * 120.0)

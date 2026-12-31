@@ -1,5 +1,5 @@
 extends Node2D
-## Bölüm arka planları. "main": oyuncunun yürüdüğü katman, "far": parallax uzak katman.
+## Bölüm arka planları. "main": oyuncunun yürüdüğü katman, "far": parallax uzak katman, "ufuk": en arkadaki şehir silüeti.
 
 const G := 600.0
 
@@ -12,7 +12,7 @@ var X1 := 3700.0
 var rng := RandomNumberGenerator.new()
 ## AI görsellerine uygulanan ışık (akşam sahnesinde koyu)
 var ai_mod := Color.WHITE
-const BUILDINGS := ["bina_pembe", "bina_mavi", "bina_sari", "bina_pembe2", "bina_sari2", "bina_mavi2"]
+const BUILDINGS := ["bina_pembe", "bina_mavi", "bina_sari", "bina_pembe2", "bina_sari2", "bina_mavi2", "bina_ahsap", "bina_ahsap2", "bina_tas", "bina_kose", "bina_kose2"]
 ## AI bina görsellerindeki pencereler (görsel pikseli: x, y, en, boy); akşam yanarlar
 const WINDOWS := {
 	"bina_pembe": [[8, 28, 10, 11], [8, 49, 10, 16], [8, 82, 10, 11], [69, 28, 10, 11], [69, 48, 10, 9], [69, 65, 10, 12], [69, 88, 10, 11], [38, 48, 11, 9], [8, 119, 14, 12], [68, 119, 14, 12]],
@@ -21,8 +21,15 @@ const WINDOWS := {
 	"bina_pembe2": [[11, 26, 12, 9], [66, 26, 12, 9], [36, 28, 16, 12], [11, 52, 12, 11], [66, 54, 12, 9], [10, 101, 12, 12], [67, 101, 12, 12], [6, 128, 18, 12]],
 	"bina_sari2": [[7, 48, 6, 22], [19, 48, 4, 20], [32, 48, 6, 20], [54, 48, 8, 18], [78, 48, 5, 20], [90, 48, 5, 20], [7, 84, 6, 18], [32, 84, 6, 18], [54, 80, 8, 18], [78, 80, 5, 18], [8, 116, 13, 24]],
 	"bina_mavi2": [[8, 27, 11, 9], [34, 26, 9, 14], [55, 27, 11, 8], [78, 27, 11, 8], [8, 52, 12, 9], [34, 51, 9, 11], [51, 49, 12, 5], [75, 50, 11, 5], [8, 74, 11, 9], [34, 74, 9, 10], [54, 73, 13, 8], [78, 73, 11, 8], [8, 95, 11, 8], [54, 95, 13, 8], [78, 95, 11, 8], [78, 126, 12, 12]],
+	"bina_ahsap": [[15, 66, 10, 13], [50, 64, 8, 14], [82, 66, 10, 12], [18, 99, 8, 13], [50, 97, 8, 14], [82, 97, 9, 12], [14, 134, 13, 10]],
+	"bina_ahsap2": [[15, 20, 13, 6], [50, 20, 13, 6], [15, 54, 16, 13], [53, 55, 7, 14], [79, 54, 12, 17], [16, 100, 14, 16], [52, 98, 9, 12], [79, 102, 13, 6], [79, 125, 12, 15]],
+	"bina_tas": [[10, 77, 12, 14], [50, 81, 11, 8], [85, 77, 12, 14], [11, 138, 13, 13], [84, 138, 13, 13], [52, 140, 12, 6]],
+	"bina_kose": [[12, 44, 13, 12], [12, 61, 13, 12], [53, 46, 10, 16], [93, 45, 12, 12], [93, 68, 12, 13], [93, 87, 12, 13], [12, 90, 12, 13], [53, 90, 10, 8], [9, 131, 21, 19], [9, 155, 21, 15], [86, 131, 22, 19], [86, 155, 22, 15]],
+	"bina_kose2": [[11, 61, 12, 16], [11, 84, 12, 13], [11, 103, 12, 13], [11, 121, 12, 13], [41, 51, 18, 12], [41, 83, 17, 11], [41, 103, 17, 11], [41, 121, 17, 12]],
 }
 const STALLS := ["tezgah_kirmizi", "tezgah_yesil", "tezgah_mavi"]
+const TREES := ["agac", "agac_erguvan", "agac_cinar", "agac2"]
+const PARK_TREES := ["agac_cinar", "agac_servi", "agac_erguvan", "agac", "agac_servi", "agac2"]
 
 
 var haze_col := Color(0.86, 0.94, 1.0)
@@ -40,6 +47,8 @@ func setup(s: Stage, m: String) -> void:
 	X1 = length + 900.0
 	if mode == "far":
 		X1 = length * 0.5 + 1400.0
+	elif mode == "ufuk":
+		X1 = length * 0.2 + 1400.0
 	# piksel dokular yan yana döşenir; başlangıç doku ızgarasına oturur
 	X0 = floorf(X0 / 480.0) * 480.0
 
@@ -58,6 +67,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if mode == "far" and stage.cam:
 		position.x = stage.cam.position.x * 0.5
+	elif mode == "ufuk" and stage.cam:
+		position.x = stage.cam.position.x * 0.8
 
 
 ## Uzak katman: sis gökyüzünün rengini alır, pencereler karanlık bastıkça yanar.
@@ -100,6 +111,10 @@ func _draw() -> void:
 		draw_polygon(PackedVector2Array([Vector2(X0, -200), Vector2(X1, -200), Vector2(X1, G), Vector2(X0, G)]),
 			PackedColorArray([Color(haze, _haze_alpha(-200)), Color(haze, _haze_alpha(-200)), Color(haze, _haze_alpha(G)), Color(haze, _haze_alpha(G))]))
 		return
+	if mode == "ufuk":
+		# yarı saydam: günün saatine göre arkasındaki gökyüzünün rengini alır
+		_strip("a_siluet", 372.0 if theme_id == "park" else 340.0, Color(0.86, 0.9, 1.0, 0.62))
+		return
 	match theme_id:
 		"yatak":
 			_bedroom()
@@ -138,6 +153,26 @@ func _ai(n: String, bottom: Vector2) -> bool:
 ## assets/px/tex_<ad>.png dokusunu r dikdörtgenine döşer (1 doku pikseli = 2 dünya birimi).
 ## Çizim komutları dokuya referans tutmaz: dokular burada canlı kalmalı.
 static var _texs := {}
+
+
+## Yatay şerit görselini aynalayarak yan yana dizer (kenarlar kendiliğinden birleşir).
+func _strip(n: String, bottom: float, mod: Color = Color.WHITE) -> bool:
+	var t := Art.tex(n)
+	if t == null:
+		return false
+	var sz := t.get_size() * Art.PIX
+	var x := X0
+	var i := 0
+	while x < X1:
+		if i % 2 == 1:
+			draw_set_transform(Vector2(x + sz.x, bottom - sz.y), 0.0, Vector2(-1, 1))
+		else:
+			draw_set_transform(Vector2(x, bottom - sz.y))
+		draw_texture_rect(t, Rect2(Vector2.ZERO, sz), false, mod)
+		x += sz.x
+		i += 1
+	draw_set_transform(Vector2.ZERO)
+	return true
 
 
 func _tile(n: String, r: Rect2, mod: Color = Color.WHITE) -> bool:
@@ -415,6 +450,8 @@ func _apartment_tower() -> void:
 		while dx < x_end - 160.0:
 			if _free_at(dx - 60.0, 120.0) or i > 0:
 				_apt_door(dx, n)
+			if dx + 280.0 < x_end - 120.0:
+				_ai("apt_bitki" if n % 2 == 0 else "apt_bisiklet", Vector2(dx + 280.0, G))
 			n += 1
 			dx += 560.0
 		var lx := s0.x + 200.0
@@ -511,6 +548,11 @@ func _street(evening: bool) -> void:
 
 
 func _lamp(x: float) -> void:
+	_shadow(x - 4, 8, 270)
+	if _ai("sokak_lamba", Vector2(x, G)):
+		_light(Vector2(x, 366), 150.0, Color("ffd58a"), 1.0, true)
+		_light(Vector2(x, 500), 300.0, Color("ffb866"), 0.55, true)
+		return
 	var iron := Color("2f3340")
 	draw_rect(Rect2(x - 4, 330, 8, 270), iron)
 	draw_rect(Rect2(x - 2, 330, 2, 270), iron.lightened(0.25))
@@ -524,12 +566,13 @@ func _lamp(x: float) -> void:
 	var c := Vector2(x + 37, 344)
 	_light(c, 150.0, Color("ffd58a"), 1.0, true)
 	_light(c + Vector2(0, 150), 300.0, Color("ffb866"), 0.55, true)
-	_shadow(x - 4, 8, 270)
 
 
 func _tree(p: Vector2, s: float) -> void:
-	_shadow(p.x, 150.0 * s, 330.0 * s, true)
-	var tt0 := Art.tex("agac" if rng.randf() < 0.5 else "agac2")
+	var names: Array = PARK_TREES if theme_id == "park" else TREES
+	var tn: String = names[rng.randi() % names.size()]
+	var tt0 := Art.tex(tn)
+	_shadow(p.x, 60.0 if tn == "agac_servi" else 150.0 * s, 330.0 * s, true)
 	if tt0:
 		Art.sprite(self, tt0, p, ai_mod, rng.randf() < 0.5)
 		return
@@ -621,10 +664,21 @@ func _park() -> void:
 		draw_rect(Rect2(d.x + 12, d.y - 8, 6, 4), Color("e09228"))
 		draw_rect(Rect2(d.x + 8, d.y - 9, 2, 2), Art.INK)
 
+	# kameriye ve çeşme: parkın iki durağı (gölete ve yola binmez)
+	# yer: [orta x, yarı genişlik]; ağaç ve çalı buralara gelmez
+	var keep: Array = [[pond_r.get_center().x, 330.0]]
+	for i in int(length / 1500.0) + 1:
+		_ai("park_kameriye", Vector2(500 + i * 1500.0, 500))
+		_ai("park_cesme", Vector2(1640 + i * 1500.0, 520))
+		keep.append([500 + i * 1500.0, 170.0])
+		keep.append([1640 + i * 1500.0, 130.0])
+	var blocked := func(cx: float, pad: float) -> bool:
+		return keep.any(func(q): return absf(cx - q[0]) < q[1] + pad)
+
 	# Çalı kümeleri
 	var bx := X0 + 80.0
 	while bx < X1:
-		if bx < pond_r.position.x - 40.0 or bx > pond_r.end.x + 40.0:
+		if not blocked.call(bx, 0.0):
 			_ai("park_cali", Vector2(bx, 480))
 		bx += rng.randf_range(160, 320)
 
@@ -632,6 +686,8 @@ func _park() -> void:
 	var x := 200.0
 	while x < length + 400.0:
 		if rng.randf() < 0.65:
+			while blocked.call(x, 60.0):
+				x += 40.0
 			_tree(Vector2(x, 506), rng.randf_range(0.85, 1.05))
 		else:
 			_bench(Vector2(x, G))
@@ -691,7 +747,8 @@ func _shop() -> void:
 	_vgrad(72, 200, Color(0.08, 0.2, 0.2, 0.28), Color(0.08, 0.2, 0.2, 0.0))
 	var x := 300.0
 	while x < length:
-		_window(Vector2(x, 150), Gun.at(Gun.minute(theme_id))["mid"])
+		if not _ai("cicek_pencere", Vector2(x + 90, 580)):
+			_window(Vector2(x, 150), Gun.at(Gun.minute(theme_id))["mid"])
 		_window_beam(x + 90.0, 150.0, 370.0, 90.0)
 		x += 900.0
 	_garland(76.0, Color("ffd98f"))
@@ -699,6 +756,11 @@ func _shop() -> void:
 	while x < X1:
 		var rope := rng.randf_range(60, 140)
 		draw_line(Vector2(x, 70), Vector2(x, 70 + rope), Color("6b6b6b"), 2.0)
+		var bt := Art.tex("cicek_asma")
+		if bt:
+			Art.sprite(self, bt, Vector2(x, 70 + rope * 0.5 + bt.get_height() * Art.PIX))
+			x += rng.randf_range(260, 420)
+			continue
 		draw_rect(Rect2(x - 16, 70 + rope, 32, 24), Color("c8693f"))
 		for i in 5:
 			var a := -0.4 + i * 0.3
@@ -706,7 +768,9 @@ func _shop() -> void:
 		x += rng.randf_range(260, 420)
 	x = X0 + 100.0
 	while x < X1:
-		_flower_shelf(Vector2(x, 470))
+		# sera kapısının önü açık kalsın
+		if absf(fposmod(x - 390.0 + 450.0, 900.0) - 450.0) > 230.0:
+			_flower_shelf(Vector2(x, 470))
 		x += rng.randf_range(260, 380)
 	_fill(G, 760, Color("f2efe9"))
 	x = X0
@@ -767,11 +831,14 @@ func _clothing() -> void:
 	# raflar, askılar, aynalar
 	x = X0 + 60.0
 	while x < X1:
-		var kind := rng.randi() % 3
+		var kind := rng.randi() % 4
 		if kind == 0:
 			_clothes_rail(Vector2(x, 420))
 		elif kind == 1:
 			_mirror(Vector2(x, 560))
+		elif kind == 3 and _ai("magaza_manken", Vector2(x + 40, 580)):
+			_light(Vector2(x + 40, 420), 170.0, Color("ffe2c8"), 0.5)
+			x += 80.0
 		else:
 			_shelf_stack(Vector2(x, 560))
 		x += rng.randf_range(220, 320)
@@ -917,6 +984,9 @@ func _niche(p: Vector2) -> void:
 	Art.rrect(self, Rect2(p.x - 62, p.y - 200, 124, 200), 60, Color("e0b44a"))
 	Art.rrect(self, Rect2(p.x - 56, p.y - 194, 112, 194), 54, Color("241833"))
 	draw_rect(Rect2(p.x - 62, p.y - 8, 124, 8), Color("e0b44a"))
+	_light(p + Vector2(0, -110), 130.0, Color("ffd58a"), 0.85)
+	if _ai("kuyum_bust", p + Vector2(0, -8)):
+		return
 	# mermer büst ve kolye
 	Art.ellipse(self, p + Vector2(0, -118), 17, 21, Color("d9d2e2"))
 	Art.poly(self, [p + Vector2(-9, -102), p + Vector2(9, -102), p + Vector2(34, -60), p + Vector2(24, -26), p + Vector2(-24, -26), p + Vector2(-34, -60)], Color("c9c0d6"))
@@ -924,12 +994,15 @@ func _niche(p: Vector2) -> void:
 	for i in 7:
 		var a := PI * (0.15 + 0.7 * i / 6.0)
 		draw_rect(Rect2(p + Vector2(cos(a) * 20.0 - 2, -76 + sin(a) * 18.0), Vector2(5, 5)), Color("ffe08a") if i != 3 else Color("8fe8ff"))
-	_light(p + Vector2(0, -110), 130.0, Color("ffd58a"), 0.85)
 
 
 func _chandelier(p: Vector2) -> void:
 	var gold := Color("e0b44a")
+	_light(p + Vector2(0, 6), 240.0, Color("ffcf7a"), 1.0)
+	_light(p + Vector2(0, 260), 300.0, Color("ffc36a"), 0.4)
 	draw_rect(Rect2(p.x - 2, 70, 4, p.y - 70 + 10), gold)
+	if _ai("h_avize", p + Vector2(0, 78)):
+		return
 	draw_rect(Rect2(p.x - 62, p.y + 14, 124, 5), gold)
 	draw_rect(Rect2(p.x - 36, p.y + 28, 72, 4), gold.darkened(0.15))
 	for i in 7:
@@ -937,8 +1010,6 @@ func _chandelier(p: Vector2) -> void:
 		draw_rect(Rect2(x - 2, p.y + 4, 4, 10), Color("fff6dc"))
 		draw_rect(Rect2(x - 2, p.y - 2, 4, 6), Color("ffcf5a"))
 		draw_rect(Rect2(x - 1, p.y + 20, 3, 8 + (i % 3) * 5), Color("cfeeff"))
-	_light(p + Vector2(0, 6), 240.0, Color("ffcf7a"), 1.0)
-	_light(p + Vector2(0, 260), 300.0, Color("ffc36a"), 0.4)
 
 
 # ------------------------------------------------------------ semt pazarı
@@ -1466,9 +1537,10 @@ func _exit_sign() -> void:
 	var x := stage.exit_x + 60.0
 	draw_set_transform(Vector2(0, stage.top_y - G))
 	if stage.indoor:
-		draw_rect(Rect2(x - 55, 400, 110, 200), Color("5e3b24"))
-		draw_rect(Rect2(x - 47, 408, 94, 192), Color("a8d8e8") if theme_id != "yatak" else Color("8a5a3b"))
-		Art.circle(self, Vector2(x + 34, 505), 5, Color("e0b44a"))
+		if not _ai("apt_kapi", Vector2(x, G + 2)):
+			draw_rect(Rect2(x - 55, 400, 110, 200), Color("5e3b24"))
+			draw_rect(Rect2(x - 47, 408, 94, 192), Color("a8d8e8") if theme_id != "yatak" else Color("8a5a3b"))
+			Art.circle(self, Vector2(x + 34, 505), 5, Color("e0b44a"))
 		Art.rrect(self, Rect2(x - 60, 348, 120, 36), 6, Color("3fae5f"))
 		Art.text(self, Vector2(x - 60, 374), labels.get(theme_id, "ÇIKIŞ") + " →", 18, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120, true)
 	else:
@@ -1486,11 +1558,16 @@ func _draw_far() -> void:
 			_far_bridge()
 		"sokak", "son", "pazar":
 			var x := X0
+			var last := ""
 			while x < X1:
 				var w := rng.randf_range(110, 210)
 				var h := rng.randf_range(170, 360)
 				var col: Color = [Color("f4b6a0"), Color("a8d0e6"), Color("f6e3a1"), Color("c7b8e0"), Color("b5dcb3")][rng.randi() % 5]
 				var bn: String = BUILDINGS[rng.randi() % BUILDINGS.size()]
+				# aynı cephe yan yana gelmesin
+				if bn == last:
+					bn = BUILDINGS[(BUILDINGS.find(bn) + 1) % BUILDINGS.size()]
+				last = bn
 				var bt := Art.tex(bn)
 				if bt:
 					var bsz := Art.sprite(self, bt, Vector2(x + bt.get_width() * Art.PIX * 0.5, 476))
@@ -1505,8 +1582,9 @@ func _draw_far() -> void:
 				x += w + rng.randf_range(4, 30)
 		"park":
 			_ridge(300.0, 46.0, 0.0021, Color("8fb4c0"), 0.0)
-			_far_city()
 			_ridge(352.0, 34.0, 0.0034, Color("7fae8c"), 14.0)
+			if _strip("a_orman", 464.0):
+				return
 			_ridge(392.0, 26.0, 0.0052, Color("5f9a62"), 24.0)
 			_ridge(428.0, 16.0, 0.0081, Color("447f49"), 34.0)
 
@@ -1525,38 +1603,3 @@ func _ridge(y: float, amp: float, freq: float, col: Color, tree: float) -> void:
 			draw_rect(Rect2(x - w * 0.3, top - w * 1.05, w * 0.6, w * 0.4), c)
 			draw_rect(Rect2(x - w * 0.3, top - w * 0.95, w * 0.35, w * 0.3), c.lightened(0.12))
 		x += 8.0
-
-
-## Tepelerin arasından yükselen uzak İstanbul: bloklar, kubbeli cami, kule.
-func _far_city() -> void:
-	var col := Color("86a3b8")
-	var x := X0 + 40.0
-	while x < X1:
-		match rng.randi() % 7:
-			0:
-				# cami: kubbe ve iki minare
-				draw_rect(Rect2(x, 300, 88, 60), col)
-				Art.circle(self, Vector2(x + 44, 300), 34, col)
-				draw_rect(Rect2(x + 42, 256, 4, 14), col)
-				for m in [x - 10.0, x + 92.0]:
-					draw_rect(Rect2(m, 226, 6, 134), col)
-					draw_rect(Rect2(m - 2, 252, 10, 4), col)
-					draw_rect(Rect2(m + 2, 214, 2, 14), col)
-				x += 150.0
-			1:
-				# kule: sivri külah
-				draw_rect(Rect2(x + 4, 246, 26, 110), col)
-				draw_rect(Rect2(x, 240, 34, 8), col)
-				Art.poly(self, [Vector2(x + 2, 240), Vector2(x + 32, 240), Vector2(x + 17, 202)], col)
-				x += 70.0
-			_:
-				var w := rng.randf_range(28.0, 64.0)
-				var h := rng.randf_range(50.0, 118.0)
-				draw_rect(Rect2(x, 360 - h, w, h), col.lightened(rng.randf_range(0.0, 0.1)))
-				for wy in int(h / 14.0) - 1:
-					for wx in int(w / 12.0) - 1:
-						var r := Rect2(x + 6 + wx * 12, 360 - h + 8 + wy * 14, 4, 6)
-						draw_rect(r, Color(1, 1, 1, 0.22))
-						if rng.randf() < 0.35:
-							win_rects.append([r, Color(1, 0.8, 0.45, 0.8)])
-				x += w + rng.randf_range(2.0, 34.0)

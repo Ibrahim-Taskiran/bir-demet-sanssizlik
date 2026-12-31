@@ -4,7 +4,8 @@ Kullanım (ComfyUI sunucusu 127.0.0.1:8188'de açıkken, ComfyUI venv python'u i
     python tools/ai/gen.py tools/ai/pazar.json [isim ...]
 
 Her öğe: {"name", "prompt", "w", "h", "seeds": [..], "pick": 0, "bg": true, "colors": 32, "holes": true}
-("holes": false içteki beyaz alanları korur: çerçeve içi kağıt gibi)
+("holes": false içteki beyaz alanları korur: çerçeve içi kağıt gibi; "key": 24 fonu köşe renginden bulur, gölgeyi de siler; beyaz nesnede renkli fon ve 70;
+"flip": true aynalar: hareketli nesneler sağa bakmalı)
 - Ham çıktı tools/ai/raw/<name>_<seed>.png
 - İşlenmiş (8x küçültülmüş, arka planı silinmiş, renkleri azaltılmış) assets/ai/<name>.png (pick'teki seed)
 - İnceleme için tools/ai/sheet_<json adı>.png
@@ -28,7 +29,7 @@ NEG = ("blurry, smooth, gradient, photo, realistic, 3d render, text, watermark, 
 STYLE = "pixel art, 16-bit modern pixel art, clean dark outlines, flat shading, vibrant colors, "
 
 
-def workflow(prompt: str, w: int, h: int, seed: int, steps: int = 28) -> dict:
+def workflow(prompt: str, w: int, h: int, seed: int, steps: int = 20) -> dict:
     return {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "sd_xl_base_1.0.safetensors"}},
         "2": {"class_type": "LoraLoader", "inputs": {"model": ["1", 0], "clip": ["1", 1],
@@ -67,10 +68,38 @@ def render(prompt: str, w: int, h: int, seed: int, dest: str) -> None:
         f.write(data)
 
 
-def process(src: str, dest: str, block: int, remove_bg: bool, colors: int, world_h: float = 0.0, holes: bool = True) -> Image.Image:
+def cutout(arr: np.ndarray, key: tuple, tol: int, holes: bool) -> np.ndarray:
+    """Fonu üst kenarın renginden bulur; açık gri gölge ve zemini de siler, küçük kırıntıları atar."""
+    from scipy import ndimage
+    ref = np.median(np.concatenate([arr[:12].reshape(-1, 3), arr[:200, :12].reshape(-1, 3), arr[:200, -12:].reshape(-1, 3)]), axis=0)
+    bg = np.abs(arr - ref).max(axis=2) < tol
+    flat = bg.copy()
+    if ref.max() - ref.min() < 30:
+        bg |= (arr.max(axis=2) - arr.min(axis=2) < 20) & (arr.min(axis=2) > 105)
+    lab, n = ndimage.label(bg)
+    edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    out = np.isin(lab, edge[edge > 0])
+    if holes:
+        lab2, n2 = ndimage.label(flat & ~out)
+        size = ndimage.sum(flat, lab2, range(1, n2 + 1)) if n2 else []
+        out |= np.isin(lab2, [i + 1 for i, s in enumerate(size) if s > arr.shape[0] * arr.shape[1] * 0.002])
+    lab3, n3 = ndimage.label(~out)
+    size3 = ndimage.sum(~out, lab3, range(1, n3 + 1))
+    keep = [i + 1 for i, s in enumerate(size3) if s >= max(size3) * 0.1]
+    res = arr.copy()
+    res[~np.isin(lab3, keep)] = key
+    return res.astype(np.uint8)
+
+
+def process(src: str, dest: str, block: int, remove_bg: bool, colors: int, world_h: float = 0.0, holes: bool = True,
+            key_tol: int = 0, flip: bool = False) -> Image.Image:
     im = Image.open(src).convert("RGB")
+    if flip:
+        im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     key = (255, 0, 255)
-    if remove_bg:
+    if remove_bg and key_tol:
+        im = Image.fromarray(cutout(np.asarray(im).astype(int), key, key_tol, holes))
+    elif remove_bg:
         # arka plan: kenardan başlayan, neredeyse saf beyaz bölge (tam çözünürlükte, sıkı eşikle)
         w, h = im.size
         px = im.load()
@@ -149,7 +178,7 @@ def main() -> None:
                 print("üretildi", it["name"], s, "%.0fs" % (time.time() - t0), flush=True)
         pick = it["seeds"][it.get("pick", 0)]
         process(os.path.join(RAW, "%s_%d.png" % (it["name"], pick)), os.path.join(OUT, it["name"] + ".png"),
-                it.get("block", 8), it.get("bg", True), it.get("colors", 32), it.get("world_h", 0.0), it.get("holes", True))
+                it.get("block", 8), it.get("bg", True), it.get("colors", 32), it.get("world_h", 0.0), it.get("holes", True), it.get("key", 0), it.get("flip", False))
     sheet(items, os.path.splitext(os.path.basename(cfg_path))[0])
 
 

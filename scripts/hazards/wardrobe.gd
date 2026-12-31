@@ -68,6 +68,12 @@ func _pile_h(x: float) -> float:
 func _draw() -> void:
 	var shake := sin(t * 60.0) * 3.0 if st == 1 else 0.0
 	var wood := Color("9b6b43")
+	if not Art.actor(self, "h_dolap" if st < 2 else "h_dolap_acik", Vector2(shake, 0)):
+		_draw_box(shake, wood)
+	_draw_pile()
+
+
+func _draw_box(shake: float, wood: Color) -> void:
 	draw_set_transform(Vector2(shake, 0), 0.0, Vector2.ONE)
 	draw_rect(Rect2(-60, -210, 120, 210), wood.darkened(0.2))
 	if st < 2:
@@ -85,6 +91,9 @@ func _draw() -> void:
 		draw_rect(Rect2(58, -204, 50, 196), wood)
 	draw_rect(Rect2(-66, -218, 132, 12), wood.lightened(0.15))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_pile() -> void:
 	if pile > 0.05:
 		var pts := PackedVector2Array()
 		for i in 21:

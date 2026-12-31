@@ -234,6 +234,11 @@ func _build() -> void:
 		sky = load("res://scripts/sky.gd").new()
 		sky.theme_id = theme_id
 		sky_layer.add_child(sky)
+		if theme_id != "kopru":
+			var ufuk: Node2D = load("res://scripts/bg.gd").new()
+			ufuk.setup(self, "ufuk")
+			ufuk.z_index = -9
+			add_child(ufuk)
 		far_bg = load("res://scripts/bg.gd").new()
 		far_bg.setup(self, "far")
 		far_bg.z_index = -8
