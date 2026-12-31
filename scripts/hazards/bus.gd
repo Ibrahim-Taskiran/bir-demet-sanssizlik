@@ -31,6 +31,7 @@ func _process(delta: float) -> void:
 	if wave >= 0.0:
 		wave += delta
 		if wave < 0.35 and not checked and player.alive:
+			graze(Rect2(-185, -230, 370, 230))
 			if Rect2(-185, -230, 370, 230).intersects(prect()):
 				checked = true
 				hit("otobus", "launch", {"v": Vector2(760, -760), "spin": 7.0})

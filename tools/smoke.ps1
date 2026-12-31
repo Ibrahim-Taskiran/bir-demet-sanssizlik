@@ -42,6 +42,18 @@ foreach ($s in $Shots) {
 	}
 }
 
+# mekanik öz-sınaması yalnız tam koşuda
+if (-not $PSBoundParameters.ContainsKey("Shots")) {
+	$out = & $Godot --headless --path $root "res://tools/test_mekanik.tscn" 2>&1 | Out-String
+	if ($LASTEXITCODE -ne 0 -or -not ($out -match "mekanik: TAMAM")) {
+		$fail++
+		Write-Host "FAIL  mekanik" -ForegroundColor Red
+		Write-Host $out
+	} else {
+		Write-Host "ok    mekanik" -ForegroundColor Green
+	}
+}
+
 Write-Host ""
 if ($fail -gt 0) {
 	Write-Host "$fail / $($Shots.Count) test başarısız" -ForegroundColor Red

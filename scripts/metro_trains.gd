@@ -43,6 +43,15 @@ func _express_near() -> bool:
 	return false
 
 
+## Geçen trenin vagon pencereleri ve farı perona ışık düşürür.
+func lights(l: Isik) -> void:
+	if v == 0.0:
+		return
+	for i in CARS:
+		l.spot(Vector2(x + CAR_W * (i + 0.5), Stage.GROUND - 80.0), 210.0, Color("ffe9b0"), 0.6)
+	l.spot(Vector2(x + LENGTH + 40.0 if v > 0.0 else x - 40.0, Stage.GROUND - 40.0), 260.0, Color("fff2c0"), 0.9)
+
+
 func _draw() -> void:
 	if v != 0.0:
 		draw_train(self, x, Stage.GROUND, signf(v), 0.0)

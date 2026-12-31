@@ -61,6 +61,19 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func lights(l: Isik) -> void:
+	for g in gates:
+		if _gate_on(g):
+			for i in 4:
+				l.spot(position + Vector2(float(g["x"]), -50.0 - i * 80.0), 110.0, Color("ff3b3b"), 0.75)
+	if alarm:
+		l.spot(position + Vector2(chase_x, -150), 260.0, Color("ff3030"), 0.6 + 0.4 * sin(tt * 18.0))
+	else:
+		# el feneri: konide giderek büyüyen ve sönen halkalar
+		for i in 5:
+			l.spot(position + Vector2(guard_x + guard_dir * (40.0 + i * 58.0), -80), 50.0 + i * 18.0, Color("fff0b0"), 0.85 - i * 0.13)
+
+
 func _gate_on(g: Dictionary) -> bool:
 	return fmod(tt + float(g["ph"]), float(g["period"])) > float(g["off"])
 

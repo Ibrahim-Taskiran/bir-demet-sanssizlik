@@ -213,6 +213,7 @@ func _update_obj(o: Dictionary, delta: float) -> void:
 			var h: float = o["h"]
 			if Rect2(pos.x - w * 0.5, pos.y - h, w, h).intersects(prect()):
 				_try_hit(o)
+			o["near"] = o.get("near", false) or Rect2(pos.x - w * 0.5, pos.y - h, w, h).grow(26.0).intersects(prect())
 	elif state == 2:
 		o["land_t"] = float(o["land_t"]) + delta
 	elif state == 3:
@@ -241,6 +242,8 @@ func _try_hit(o: Dictionary) -> void:
 
 func _land(o: Dictionary) -> void:
 	o["state"] = 2
+	if o.get("near", false) and not o["hit"] and not o["harmless"] and player.alive and player.invuln <= 0.0:
+		stage.near_miss()
 	var k: String = o["k"]
 	match k:
 		"piyano":

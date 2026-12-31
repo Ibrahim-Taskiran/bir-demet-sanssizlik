@@ -12,6 +12,8 @@ var blocks: Array = []
 var pits: Array = []
 var clovers: Array = []
 var flowers: Array = []
+## Uğur böcekleri: odalardaki doğru yolu gösterir, Şans göstergesini doldurur.
+var bugs: Array = []
 ## Takılan oyuncuya yardım: duvar odasında uzun süre kalırsa merdiven gelir.
 var helpers: Array = []
 var tt := 0.0
@@ -146,6 +148,13 @@ func flower(p: Vector2) -> void:
 	flowers.append({"p": p, "taken": false})
 
 
+## a'dan b'ye n uğur böceği; lift > 0 ise zıplama kavisi gibi yukarı bombeli dizilir.
+func bug_line(a: Vector2, b: Vector2, n: int, lift: float = 0.0) -> void:
+	for i in n:
+		var k := float(i) / maxf(1.0, n - 1.0)
+		bugs.append({"p": a.lerp(b, k) - Vector2(0, sin(k * PI) * lift), "taken": false})
+
+
 ## Zeminde duran tema eşyası (çöp kovası, dolap, raf...). role: low | mid | tall
 func prop(x: float, w: float, h: float, role: String) -> Dictionary:
 	return solid(x, G - h, w, h, PROPS.get(theme_id, PROPS["sokak"])[role])
@@ -169,6 +178,8 @@ func room(kind: String, x0: float, with_clover: bool) -> float:
 			prop(x0 + 170, 110, 120, "mid")
 			prop(x0 + 300, 100, 180, "tall")
 			oneway(x0 + 440, G - 270, 150)
+			bug_line(Vector2(x0 + 90, G - 150), Vector2(x0 + 350, G - 270), 3)
+			bug_line(Vector2(x0 + 600, G - 300), Vector2(x0 + 680, G - 80), 3)
 			if with_clover:
 				clover(Vector2(x0 + 515, G - 310))
 			return 660.0
@@ -177,6 +188,8 @@ func room(kind: String, x0: float, with_clover: bool) -> float:
 			pit(x0 + 120, x0 + 560)
 			oneway(x0 + 190, G - 90, 110)
 			oneway(x0 + 370, G - 150, 110)
+			bug_line(Vector2(x0 + 110, G - 70), Vector2(x0 + 245, G - 130), 3, 50.0)
+			bug_line(Vector2(x0 + 480, G - 200), Vector2(x0 + 610, G - 60), 3, 30.0)
 			if theme_id in ["park", "kopru", "metro"]:
 				mover(Vector2(x0 + 150, G - 40), Vector2(x0 + 420, G - 40), 110, 3.2)
 			if with_clover:
@@ -185,6 +198,7 @@ func room(kind: String, x0: float, with_clover: bool) -> float:
 		"tunnel":
 			# alçak asılı pano: altından eğil ya da kay
 			solid(x0 + 120, G - 360, 320, 296, skin("low"), false)
+			bug_line(Vector2(x0 + 160, G - 26), Vector2(x0 + 400, G - 26), 4)
 			if with_clover:
 				clover(Vector2(x0 + 280, G - 30))
 			return 560.0
@@ -194,6 +208,8 @@ func room(kind: String, x0: float, with_clover: bool) -> float:
 			prop(x0 + 60, 70, 90, "low")
 			prop(x0 + 210, 90, 190, "mid")
 			pole(x0 + 350, 56, G - 300, 80)
+			bug_line(Vector2(x0 + 95, G - 130), Vector2(x0 + 255, G - 240), 2, 30.0)
+			bug_line(Vector2(x0 + 440, G - 300), Vector2(x0 + 500, G - 90), 3)
 			if with_clover:
 				clover(Vector2(x0 + 378, G - 350))
 			return 520.0
@@ -202,6 +218,7 @@ func room(kind: String, x0: float, with_clover: bool) -> float:
 			bounce(x0 + 150, 110)
 			prop(x0 + 360, 100, 270, "tall")
 			oneway(x0 + 230, G - 350, 110)
+			bug_line(Vector2(x0 + 205, G - 130), Vector2(x0 + 205, G - 310), 4)
 			if with_clover:
 				clover(Vector2(x0 + 285, G - 400))
 			return 620.0
@@ -218,6 +235,7 @@ func room(kind: String, x0: float, with_clover: bool) -> float:
 			# dikey hareketli platform ve yüksek çıkıntı
 			mover(Vector2(x0 + 160, G - 40), Vector2(x0 + 160, G - 290), 120, 3.6)
 			oneway(x0 + 320, G - 300, 180)
+			bug_line(Vector2(x0 + 340, G - 330), Vector2(x0 + 480, G - 330), 3)
 			prop(x0 + 520, 60, 170, "mid")
 			if with_clover:
 				clover(Vector2(x0 + 410, G - 345))
@@ -289,6 +307,10 @@ func _physics_process(delta: float) -> void:
 			if not c["taken"] and hb.grow(6).has_point(c["p"]):
 				c["taken"] = true
 				stage.clover_taken(c["p"])
+		for bg in bugs:
+			if not bg["taken"] and hb.grow(14).has_point(bg["p"]):
+				bg["taken"] = true
+				stage.bug_taken(bg["p"])
 		for fl in flowers:
 			if not fl["taken"] and hb.grow(8).has_point(fl["p"]):
 				fl["taken"] = true
@@ -403,6 +425,9 @@ func _draw_dyn() -> void:
 	for c in clovers:
 		if not c["taken"]:
 			_draw_clover(c["p"] + Vector2(0, sin(tt * 3.0 + c["p"].x) * 4.0))
+	for bg in bugs:
+		if not bg["taken"]:
+			_draw_bug(bg["p"] + Vector2(0, sin(tt * 3.5 + bg["p"].x * 0.02) * 3.0))
 	for fl in flowers:
 		if not fl["taken"]:
 			_draw_daisy(fl["p"] + Vector2(0, sin(tt * 2.5 + fl["p"].x) * 3.0))
@@ -540,8 +565,7 @@ func _draw_solid(r: Rect2, sk: String) -> void:
 				ci.draw_line(Vector2(gx, r.position.y), Vector2(minf(gx + 30, r.end.x), r.end.y), Color(0, 0, 0, 0.2), 3.0)
 				gx += 30.0
 		"car":
-			_shade(r, Color("e0564a"), 14.0)
-			Art.rrect(ci, Rect2(r.position + Vector2(12, 10), Vector2(r.size.x - 24, 30)), 6, Color("cfe7f2"))
+			_draw_van(r)
 		"bedframe", "pipe", "scaffold_low", "rack", "stall_low", "slide", "velvet", "bar", "arch", "girder_low":
 			_draw_board_body(r)
 			_draw_board_anim(r)
@@ -549,6 +573,31 @@ func _draw_solid(r: Rect2, sk: String) -> void:
 			_draw_prop(r, sk)
 		_:
 			_shade(r, Color("8a8f99"))
+
+
+## Park etmiş kargo minibüsü (arkadan): cam, kapılar, stoplar, plaka, tekerlek.
+func _draw_van(r: Rect2) -> void:
+	var body := Color("d8483e")
+	for wx in [r.position.x + 8.0, r.end.x - 28.0]:
+		ci.draw_rect(Rect2(wx, r.end.y - 16, 20, 16), Color("17151d"))
+	var b := Rect2(r.position, r.size - Vector2(0, 8))
+	Art.rrect(ci, b.grow(2), 10, Art.INK)
+	Art.grad_rect(ci, b, 9, body.lightened(0.16), body.darkened(0.2))
+	var gl := Rect2(b.position + Vector2(10, 12), Vector2(b.size.x - 20, b.size.y * 0.3))
+	Art.rrect(ci, gl.grow(3), 5, Color("2a1c22"))
+	Art.grad_rect(ci, gl, 4, Color("9fd0ea"), Color("4c6f92"))
+	Art.poly(ci, [gl.position + Vector2(8, gl.size.y), gl.position + Vector2(26, 0), gl.position + Vector2(38, 0), gl.position + Vector2(20, gl.size.y)], Color(1, 1, 1, 0.35))
+	var mx := b.get_center().x
+	ci.draw_rect(Rect2(mx - 1, b.position.y + 6, 2, b.size.y - 26), Color("7a1f22"))
+	ci.draw_rect(Rect2(mx + 6, gl.end.y + 14, 12, 4), Color("ffd9d0"))
+	Art.heart(ci, Vector2(b.position.x + b.size.x * 0.27, gl.end.y + 20), 9, Color("ffd1dc"))
+	for lx in [b.position.x + 4.0, b.end.x - 14.0]:
+		ci.draw_rect(Rect2(lx, gl.end.y + 8, 10, 22), Color("7a1010"))
+		ci.draw_rect(Rect2(lx + 2, gl.end.y + 10, 6, 10), Color("ff5a4a"))
+		ci.draw_rect(Rect2(lx + 2, gl.end.y + 22, 6, 6), Color("ffb347"))
+	ci.draw_rect(Rect2(b.position.x - 2, b.end.y - 14, b.size.x + 4, 10), Color("2c2a34"))
+	ci.draw_rect(Rect2(mx - 18, b.end.y - 24, 36, 10), Color("f4f1e6"))
+	Art.text(ci, Vector2(mx - 18, b.end.y - 15), "34 ASK", 9, Art.INK, HORIZONTAL_ALIGNMENT_CENTER, 36, true)
 
 
 const BOARD_SKINS := ["bedframe", "pipe", "scaffold_low", "rack", "stall_low", "slide", "velvet", "bar", "arch", "girder_low"]
@@ -1059,6 +1108,22 @@ func _draw_clover(p: Vector2) -> void:
 		Art.circle(ci, lp + Vector2(cos(a - 0.5), sin(a - 0.5)) * 3.0, 6.5, Color("3fae5f"))
 	Art.circle(ci, p, 3, Color("9fe0a8"))
 	Art.sparkle(ci, p + Vector2(10, -12), 4.0 + 2.0 * sin(tt * 6.0), Color(1, 1, 1, 0.9))
+
+
+## Uğur böceği: 2 birimlik piksellerle, arada bir kanat açar.
+func _draw_bug(p: Vector2) -> void:
+	p = (p / 2.0).round() * 2.0
+	var open := fmod(tt + p.x * 0.01, 2.4) < 0.5 and int(tt * 24.0) % 2 == 0
+	if open:
+		ci.draw_rect(Rect2(p + Vector2(-14, -10), Vector2(10, 6)), Color(1, 1, 1, 0.6))
+		ci.draw_rect(Rect2(p + Vector2(4, -10), Vector2(10, 6)), Color(1, 1, 1, 0.6))
+	ci.draw_rect(Rect2(p + Vector2(-8, -4), Vector2(16, 8)), Art.INK)
+	ci.draw_rect(Rect2(p + Vector2(-6, -6), Vector2(12, 12)), Art.INK)
+	ci.draw_rect(Rect2(p + Vector2(-6, -4), Vector2(12, 8)), Color("e8323c"))
+	ci.draw_rect(Rect2(p + Vector2(-4, -4), Vector2(4, 2)), Color("ff8a7a"))
+	ci.draw_rect(Rect2(p + Vector2(4, -4), Vector2(4, 8)), Art.INK)
+	for d in [Vector2(-4, 0), Vector2(0, -2), Vector2(0, 2)]:
+		ci.draw_rect(Rect2(p + d, Vector2(2, 2)), Art.INK)
 
 
 func _draw_daisy(p: Vector2) -> void:

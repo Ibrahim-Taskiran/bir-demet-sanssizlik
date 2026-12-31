@@ -59,6 +59,17 @@ var wall_dir := 0
 var wall_coyote := 0.0
 var wall_slide := false
 var wj_lock := 0.0
+# Aşk Atılımı: havada bir kez, yerde bekleme süresiyle
+const DASH_TIME := 0.16
+const DASH_SPEED := 780.0
+const DASH_CD := 0.9
+var dash_t := 0.0
+var dash_cd := 0.0
+var dash_dir := 1.0
+var air_dash := true
+## Atılım izi: {p, o, s, r, by, t}
+var ghosts: Array = []
+var ghost_t := 0.0
 var riding = null
 var stuck_t := 0.0
 var stuck_x := 0.0
@@ -109,6 +120,9 @@ func _physics_process(delta: float) -> void:
 				auto_jump_t = randf_range(0.4, 1.4)
 	elif auto_walk:
 		dir = 1.0
+	var want_dash := control and Input.is_action_just_pressed("dash")
+	if Game.debug_auto and want_jump and randf() < 0.3:
+		want_dash = true
 	if Game.modifier == "ters" and control:
 		dir = -dir
 	if Game.debug_auto and control:
@@ -148,6 +162,7 @@ func _physics_process(delta: float) -> void:
 		vel.x += 260.0 * delta
 	if dir != 0.0 and wj_lock <= 0.0 and slide_t <= 0.0:
 		facing = signf(dir)
+	_update_dash(delta, want_dash, dir, low_ceiling)
 
 	if on_ground:
 		coyote_t = COYOTE
@@ -192,7 +207,12 @@ func _physics_process(delta: float) -> void:
 	var grav := GRAV * (0.8 if Game.modifier == "hafif" else 1.0)
 	if control and vel.y < 0.0 and not Input.is_action_pressed("jump") and not Game.debug_auto:
 		vel.y += grav * 0.9 * delta
+	# tepe asılması: zıplama tutulurken en üst noktada kısa süre hafifler, nişan almak kolaylaşır
+	if absf(vel.y) < 80.0 and not on_ground and control and Input.is_action_pressed("jump"):
+		grav *= 0.55
 	vel.y += grav * delta
+	if dash_t > 0.0:
+		vel = Vector2(dash_dir * DASH_SPEED, 0.0)
 	if Game.has_charm("pelerin") and control and vel.y > 140.0 and Input.is_action_pressed("jump"):
 		vel.y = 140.0
 	# duvarda kayarak inme
@@ -271,6 +291,7 @@ func _collide_x() -> void:
 			vel.x = 0.0
 		if slide_t > 0.0:
 			slide_t = 0.0
+		dash_t = 0.0
 		hb = hitbox()
 
 
@@ -289,8 +310,14 @@ func _collide_y(prev_y: float) -> void:
 			if vel.y >= 0.0 and prev_y <= top + 6.0:
 				_land_on(b, top)
 			elif vel.y < 0.0:
-				position.y = r.end.y + hb.size.y + 0.01
-				vel.y = 0.0
+				# köşe düzeltme: kafa kenara az değdiyse durdurma, yana kaydır
+				var left := hb.end.x - r.position.x
+				var right := r.end.x - hb.position.x
+				if minf(left, right) <= 12.0:
+					position.x += -left - 0.5 if left < right else right + 0.5
+				else:
+					position.y = r.end.y + hb.size.y + 0.01
+					vel.y = 0.0
 			hb = hitbox()
 		else:
 			if vel.y >= 0.0 and prev_y <= top + 1.0 and position.y >= top:
@@ -340,8 +367,42 @@ func _update_wall() -> void:
 			wall_side = -1
 
 
+func _update_dash(delta: float, want: bool, dir: float, low_ceiling: bool) -> void:
+	dash_cd = maxf(0.0, dash_cd - delta)
+	if on_ground or wall_side != 0:
+		air_dash = true
+	if want and dash_cd <= 0.0 and not in_hole and not low_ceiling and (on_ground or air_dash):
+		dash_t = DASH_TIME
+		dash_cd = DASH_CD
+		dash_dir = signf(dir) if dir != 0.0 else facing
+		facing = dash_dir
+		air_dash = on_ground
+		slide_t = 0.0
+		ducking = false
+		riding = null
+		anim_sq = Vector2(1.35, 0.78)
+		ghost_t = 0.0
+		stage.burst(position + Vector2(0, -50), "heart", 7, Color("ff7a9c"), Vector2(-dash_dir * 0.8, 0))
+		stage.shake_cam(2.0)
+		Sfx.play("dash")
+	elif dash_t > 0.0:
+		dash_t -= delta
+		if dash_t <= 0.0:
+			vel.x = dash_dir * 330.0
+	if dash_t > 0.0:
+		ghost_t -= delta
+		if ghost_t <= 0.0:
+			ghost_t = 0.045
+			ghosts.append({"p": position, "f": facing, "ph": phase, "t": 0.0})
+	for g in ghosts:
+		g["t"] = float(g["t"]) + delta
+	ghosts = ghosts.filter(func(g): return float(g["t"]) < 0.32)
+
+
 ## Bir şeyin kafasına basınca sek.
 func stomp() -> void:
+	stage.add_luck(0.15)
+	air_dash = true
 	vel.y = -820.0 if Input.is_action_pressed("jump") or Game.debug_auto else -620.0
 	on_ground = false
 	anim_sq = Vector2(1.25, 0.8)
@@ -445,6 +506,14 @@ func _draw_shadow() -> void:
 	var h := clampf(Stage.GROUND - position.y, 0.0, 400.0)
 	var k := 1.0 - h / 400.0
 	Art.ellipse(self, Vector2(0, Stage.GROUND - position.y + 2.0), 26.0 * (0.5 + 0.5 * k), 6.0 * (0.5 + 0.5 * k), Color(0, 0, 0, 0.18 * k))
+	# güneşin yönüne uzanan silüet gölge: karakter yere yatırılıp eğilerek çizilir
+	var gl := stage.golge
+	if stage.floors.is_empty() and h < 260.0 and gl.strength > 0.05 and not ducking and not stage.is_over_pit(position.x):
+		var o := Vector2(gl.slope.x, minf(gl.slope.y, 0.3))
+		Art.cur_xf = Transform2D(Vector2(1, 0), -o, Vector2(0, Stage.GROUND - position.y + 1.0) + o * (h + 56.0))
+		Art.person(self, {"facing": facing, "phase": phase, "swing": swing, "hair_style": "short", "air": not on_ground, "outfit": outfit,
+			"tint": Color(0.05, 0.02, 0.12, gl.strength * 1.1 * k)})
+		Art.xform(self, Vector2.ZERO)
 
 
 func _draw() -> void:
@@ -460,6 +529,11 @@ func _draw() -> void:
 			s.y *= 1.0 + sin(life_t * 2.6) * 0.012
 		by -= absf(sin(phase)) * 3.0 * swing
 		r = lean
+	for g in ghosts:
+		var gk := 1.0 - float(g["t"]) / 0.32
+		Art.xform(self, (g["p"] as Vector2) - position + Vector2(0, -56), 0.0, Vector2(1.1, 0.95))
+		Art.person(self, {"facing": g["f"], "phase": g["ph"], "swing": 1.0, "hair_style": "short", "air": true, "outfit": outfit,
+			"tint": Color(3.0, 0.9, 1.5, 0.4 * gk)})
 	if ducking:
 		s = Vector2(1.12, 0.55)
 		if slide_t > 0.0:
@@ -490,6 +564,13 @@ func _draw() -> void:
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 
 	var tt := Time.get_ticks_msec() / 1000.0
+	if alive and stage.shield:
+		# şans kalkanı: çevresinde dönen uğur ışıkları
+		var sc := Vector2(0, -28.0 if ducking else -58.0)
+		Art.ring(self, sc, 62.0 + sin(tt * 5.0) * 2.0, Color(1.0, 0.85, 0.4, 0.35), 3)
+		for i in 5:
+			var a := tt * 2.6 + i * TAU / 5.0
+			Art.sparkle(self, sc + Vector2(cos(a) * 60.0, sin(a) * 60.0), 5.0 + sin(tt * 8.0 + i) * 2.0, Color("ffe28a"))
 	if sleeping:
 		for i in 3:
 			var k := fmod(tt * 0.6 + i * 0.33, 1.0)

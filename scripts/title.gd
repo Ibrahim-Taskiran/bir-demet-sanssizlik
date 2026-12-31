@@ -14,9 +14,28 @@ var mode_hint := "normal"
 var ui_draw: Node2D
 var ui: Control
 var admin_panel: PanelContainer
+var bg: TextureRect
+var look := Vector2.ZERO
+var petals: Array = []
 
 
 func _ready() -> void:
+	# görsel ekranı kaplar; çizimler (_draw) üstünde kalsın diye ebeveynin arkasında
+	bg = TextureRect.new()
+	bg.texture = bg_tex
+	bg.show_behind_parent = true
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var w := 720.0 * float(bg_tex.get_width()) / float(bg_tex.get_height())
+	bg.position = Vector2((1280.0 - w) * 0.5, 0)
+	bg.size = Vector2(w, 720)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/menu.gdshader")
+	m.set_shader_parameter("motion", 0.0 if Game.settings.get("reduce_fx", false) else 1.0)
+	bg.material = m
+	add_child(bg)
+	for i in 26:
+		petals.append({"p": Vector2(randf() * 1280.0, randf() * 720.0), "ph": randf() * TAU, "k": randf_range(0.6, 1.5)})
 	Sfx.music("main")
 	Sfx.duck(false)
 	ui = Control.new()
@@ -153,15 +172,28 @@ func _start(m: String) -> void:
 
 func _process(delta: float) -> void:
 	tt += delta
+	var mouse := (get_viewport().get_mouse_position() / Vector2(1280, 720) - Vector2(0.5, 0.5)) * 2.0
+	look = look.lerp(mouse.clampf(-1.0, 1.0), 1.0 - exp(-3.0 * delta))
+	var m: ShaderMaterial = bg.material
+	m.set_shader_parameter("tt", tt)
+	m.set_shader_parameter("look", look)
+	for q in petals:
+		var k: float = q["k"]
+		q["p"] = (q["p"] as Vector2) + Vector2(-34.0 + sin(tt * 1.2 + q["ph"]) * 26.0, 30.0) * k * delta
+		if q["p"].y > 730.0 or q["p"].x < -20.0:
+			q["p"] = Vector2(randf_range(100.0, 1500.0), -10.0)
 	queue_redraw()
 	ui_draw.queue_redraw()
 
 
 func _draw() -> void:
-	# gün batımında Boğaz kıyısında çift; görsel ekranı kaplar (kenarlardan birkaç piksel taşar)
-	var h := 720.0
-	var w := h * float(bg_tex.get_width()) / float(bg_tex.get_height())
-	draw_texture_rect(bg_tex, Rect2((1280.0 - w) * 0.5, 0, w, h), false)
+	# rüzgârda süzülen gül yaprakları
+	for q in petals:
+		var k: float = q["k"]
+		var pw := 5.0 * k * (0.35 + absf(sin(tt * 1.9 + q["ph"])))
+		var pp: Vector2 = q["p"] - look * 10.0 * k
+		draw_rect(Rect2(pp, Vector2(maxf(2.0, pw * 1.6), 4.0 * k)), Color("ff6f8f", 0.9))
+		draw_rect(Rect2(pp, Vector2(maxf(2.0, pw), 2.0)), Color("ffc2cf", 0.9))
 	# sol kenarda menünün okunması için yumuşak karartma
 	var dk := Color(0.09, 0.05, 0.14, 0.62)
 	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(MENU_X + MENU_W + 120.0, 0), Vector2(MENU_X + MENU_W + 120.0, 720), Vector2(0, 720)]),
@@ -176,10 +208,29 @@ func _draw() -> void:
 		Art.heart(self, hp, 7 + (i % 3) * 3, Color(1.0, 0.45, 0.6, 0.85 * sin(k * PI)))
 
 	Art.text(self, Vector2(MENU_X, 78), "Bir Demet", 38, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 9, Art.INK)
-	Art.text(self, Vector2(MENU_X - 4, 156), "ŞANSSIZLIK", 72, Art.YELLOW, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 14, Art.INK)
+	_draw_logo()
 	# boss arasahnesindeki soru, çiftin başının üstünde
 	var bob := sin(tt * 1.8) * 4.0
 	Art.text(self, Vector2(COUPLE.x - 400.0, COUPLE.y - 112.0 + bob), "Aşk Her Şeyi Yener mi?", 34, Color("ffd1dc"), HORIZONTAL_ALIGNMENT_CENTER, 800, true, 9, Art.INK)
+
+
+## Harfler tek tek düşüp zıplar; son harf şanssızdır, tek köşesinden sallanır.
+func _draw_logo() -> void:
+	var word := "ŞANSSIZLIK"
+	var x := MENU_X - 4.0
+	for i in word.length():
+		var ch := word[i]
+		var t := clampf((tt - 0.25 - i * 0.07) / 0.55, 0.0, 1.0)
+		var y: float = 156.0 - (1.0 - Tween.interpolate_value(0.0, 1.0, t, 1.0, Tween.TRANS_BOUNCE, Tween.EASE_OUT)) * 240.0
+		y += sin(tt * 2.0 + i * 0.6) * 2.0 * t
+		if i == word.length() - 1:
+			var swing := smoothstep(1.6, 2.0, tt) * (0.3 + sin(tt * 2.3) * 0.1)
+			draw_set_transform(Vector2(x + 4.0 + 46.0 * swing, y - 52.0), swing)
+			Art.text(self, Vector2(-4, 52), ch, 72, Art.YELLOW, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 14, Art.INK)
+			draw_set_transform(Vector2.ZERO)
+		else:
+			Art.text(self, Vector2(x, y), ch, 72, Art.YELLOW, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 14, Art.INK)
+		x += Art.text_width(ch, 72, true)
 
 
 ## Küçük yazılar piksel katmanının üstünde net çizilir.
@@ -202,7 +253,7 @@ func _draw_ui(ci: CanvasItem) -> void:
 		md = {"n": "Kötü Gün", "d": "Oyunu bir kez bitirince açılır."}
 	Art.text(ci, Vector2(0, 642), "%s: %s" % [md["n"], md["d"]], 17, Art.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 1280, true)
 	Art.text(ci, Vector2(0, 670), stats, 18, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 1280)
-	var help := "%s %s  yürü     %s  zıpla     %s  eğil     %s  tekrar dene     %s  duraklat" % [Game.label("left"), Game.label("right"), Game.label("jump"), Game.label("duck"), Game.label("restart"), Game.label("back")]
+	var help := "%s %s  yürü     %s  zıpla     %s  eğil     %s  atıl     %s  tekrar dene     %s  duraklat" % [Game.label("left"), Game.label("right"), Game.label("jump"), Game.label("duck"), Game.label("dash"), Game.label("restart"), Game.label("back")]
 	if not Game.using_pad:
 		help += "     F11  tam ekran"
 	Art.text(ci, Vector2(0, 700), help, 17, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 1280)

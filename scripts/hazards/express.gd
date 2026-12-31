@@ -57,6 +57,15 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func lights(l: Isik) -> void:
+	var g := Stage.GROUND - 60.0
+	if st == 1:
+		var k := 1.0 - warn_t / WARN_TIME
+		l.spot(Vector2(player.position.x - 660.0, g), 300.0 + 420.0 * k, Color("fff2c0"), k)
+	elif st == 2:
+		l.spot(position + Vector2(front + 60.0, g - position.y), 460.0, Color("fff2c0"), 1.0)
+
+
 func _draw() -> void:
 	var p := px()
 	if st == 1:

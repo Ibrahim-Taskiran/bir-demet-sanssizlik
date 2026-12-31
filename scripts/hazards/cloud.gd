@@ -63,6 +63,12 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func lights(l: Isik) -> void:
+	if bolt_t >= 0.0 and bolt_t < 0.3:
+		for i in 4:
+			l.spot(position + Vector2(lock_x, -40.0 - i * 110.0), 280.0, Color("fff3a0"), 1.0 - bolt_t * 3.0)
+
+
 func _draw() -> void:
 	for sx in scorches:
 		Art.ellipse(self, Vector2(sx, 3), 34, 6, Color(0.15, 0.12, 0.12, 0.6))

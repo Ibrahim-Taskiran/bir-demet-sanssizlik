@@ -308,6 +308,9 @@ func _process(delta: float) -> void:
 				e["squeezed"] = true
 				say("Pardon, pardon!", Vector2(float(e["x"]), -90.0), 0.8)
 			continue
+		if not e.has("gid"):
+			e["gid"] = ents.find(e)
+		graze(r, e["gid"])
 		if r.intersects(pr):
 			e["hit"] = true
 			var hp := position + Vector2(float(e["x"]), float(e["y"]) - h * 0.5)

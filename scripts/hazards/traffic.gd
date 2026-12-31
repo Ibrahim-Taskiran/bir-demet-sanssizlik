@@ -82,6 +82,7 @@ func _process(delta: float) -> void:
 		if float(courier.get("y", 0.0)) > 420.0:
 			courier = {}
 		elif not courier["hit"] and player.alive:
+			graze(Rect2(float(courier["x"]) - 48, -68, 96, 68))
 			if Rect2(float(courier["x"]) - 48, -68, 96, 68).intersects(prect()):
 				courier["hit"] = true
 				hit("kurye", "launch", {"v": Vector2(900, -700), "spin": 10.0})

@@ -57,6 +57,7 @@ func _process(delta: float) -> void:
 		vx = 200.0 * signf(p - gx)
 		say("HONK?!", Vector2(gx, -80), 1.0)
 	if (st == 1 or st == 2) and not hitdone and player.alive:
+		graze(Rect2(gx - 26, -52, 52, 52))
 		if Rect2(gx - 26, -52, 52, 52).intersects(prect()):
 			hitdone = true
 			var d := signf(vx) if vx != 0.0 else -1.0

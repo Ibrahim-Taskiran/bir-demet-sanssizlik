@@ -7,6 +7,8 @@ var player: Player
 var kind := ""
 var seg_w := 400.0
 var t := 0.0
+## Kıl payı takibi: nesne -> 1 yakınından geçiyor, 2 sayıldı ya da çarptı
+var _graze := {}
 
 
 func configure(k: String) -> void:
@@ -76,6 +78,21 @@ func stomp_check(r: Rect2) -> bool:
 		return false
 	player.stomp()
 	return true
+
+
+## Kıl payı: ölümcül kutu oyuncuyu sıyırıp uzaklaştıysa şans kazandırır; her nesne bir kez sayılır.
+func graze(r: Rect2, key: Variant = 0) -> void:
+	var s: int = _graze.get(key, 0)
+	if s == 2 or not player.alive:
+		return
+	var pr := prect()
+	if pr.intersects(r) or player.invuln > 0.0:
+		_graze[key] = 2
+	elif pr.grow(26.0).intersects(r):
+		_graze[key] = 1
+	elif s == 1:
+		_graze[key] = 2
+		stage.near_miss()
 
 
 func hit(id: String, style: String = "squash", data: Dictionary = {}) -> bool:

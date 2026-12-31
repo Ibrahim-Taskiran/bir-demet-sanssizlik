@@ -59,6 +59,27 @@ var fx: Node2D
 var talk: CanvasLayer
 var parts: Particles
 var post: ColorRect
+## Işık: tampon, ortam rengi, gölgeler, gökyüzü (hepsi oyun saatine bağlı)
+var isik: Isik
+var ambient: CanvasModulate
+var golge: Golge
+var atmosfer: Atmosfer
+var sky: ColorRect
+var far_bg: Node2D
+var pal := {}
+var sun := Vector2(900, 200)
+var light_t := 0.0
+## Zemin parlaklığı ve birikinti oranı (post.gdshader)
+const GLOSS := {"yatak": 0.16, "sokak": 0.42, "magaza": 0.3, "pazar": 0.3, "kuyumcu": 0.42, "metro": 0.26, "cicekci": 0.26, "kopru": 0.5, "son": 0.6}
+const PUDDLE := ["sokak", "pazar", "kopru", "son"]
+## Şans: kıl payı kurtuluş, kafaya basma ve uğur böcekleriyle dolar; dolunca tek vuruşluk kalkan
+var luck := 0.0
+var shield := false
+var near_combo := 0
+var near_t := 0.0
+var bug_combo := 0
+var bug_t := 0.0
+const HAZE := {"yatak": 0.16, "apartman": 0.18, "magaza": 0.12, "kuyumcu": 0.3, "metro": 0.16, "cicekci": 0.1}
 var shake := 0.0
 ## Piksel sanat: bir sanal pikselin dünya boyutu (1280 / 640)
 const PIX := 1280.0 / 640.0
@@ -137,6 +158,7 @@ func _layout() -> void:
 			for st in 5:
 				var sy := floor_y - (st + 1) * 60.0
 				geo.solid(x + st * 50.0, sy, 50.0, GROUND - sy, "brick")
+			geo.bug_line(Vector2(x + 25.0, floor_y - 170.0), Vector2(x + 225.0, floor_y - 410.0), 3)
 			floor_y -= 300.0
 			x += 250.0
 			floors.append(Vector2(x, floor_y))
@@ -197,17 +219,25 @@ func _layout() -> void:
 
 
 func _build() -> void:
+	isik = Isik.new()
+	add_child(isik)
+	ambient = CanvasModulate.new()
+	add_child(ambient)
+	golge = Golge.new()
+	golge.stage = self
+	golge.z_index = -4
+	add_child(golge)
 	if not indoor:
 		var sky_layer := CanvasLayer.new()
 		sky_layer.layer = -10
 		add_child(sky_layer)
-		var sky: Control = load("res://scripts/sky.gd").new()
+		sky = load("res://scripts/sky.gd").new()
 		sky.theme_id = theme_id
 		sky_layer.add_child(sky)
-		var far: Node2D = load("res://scripts/bg.gd").new()
-		far.setup(self, "far")
-		far.z_index = -8
-		add_child(far)
+		far_bg = load("res://scripts/bg.gd").new()
+		far_bg.setup(self, "far")
+		far_bg.z_index = -8
+		add_child(far_bg)
 	var bg: Node2D = load("res://scripts/bg.gd").new()
 	bg.setup(self, "main")
 	bg.z_index = -5
@@ -218,6 +248,7 @@ func _build() -> void:
 		metro_trains.stage = self
 		metro_trains.z_index = -4
 		add_child(metro_trains)
+		isik.sources.append(metro_trains.lights)
 
 	var npc_script: Script = load("res://scripts/npc.gd")
 	if counter_x > 0.0:
@@ -304,11 +335,19 @@ func _build() -> void:
 	post.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/post.gdshader")
-	mat.set_shader_parameter("vignette", 0.85 if Game.modifier == "sisli" else (0.32 if indoor else 0.24))
-	mat.set_shader_parameter("warmth", 1.0 if theme_id in ["kopru", "son"] else 0.0)
+	mat.set_shader_parameter("vignette", 0.95 if Game.modifier == "sisli" else (0.5 if indoor else 0.36))
+	mat.set_shader_parameter("light_tex", isik.get_texture())
+	mat.set_shader_parameter("puddle", 1.0 if theme_id in PUDDLE else 0.0)
+	mat.set_shader_parameter("gloss", GLOSS.get(theme_id, 0.0))
 	post.material = mat
 	apply_fx_settings()
 	pl.add_child(post)
+	atmosfer = Atmosfer.new()
+	atmosfer.z_index = 18
+	add_child(atmosfer)
+	atmosfer.setup(self)
+	isik.sources.append(_moving_lights)
+	_update_light()
 
 	# konuşma balonları ve süzülen yazılar: piksel efektinin üstünde net, ama dünyayla birlikte kayar
 	talk = CanvasLayer.new()
@@ -355,12 +394,19 @@ func _process(delta: float) -> void:
 		shake = 0.0
 	cam.offset = (Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake / PIX).round() * PIX
 
+	near_t -= delta
+	bug_t -= delta
+	light_t -= delta
+	if light_t <= 0.0:
+		light_t = 0.2
+		_update_light()
+	_update_post()
 	if sleeping:
 		_update_sleep(delta)
 	if not dead and not finishing and player.alive:
 		for rm in room_marks:
 			if absf(player.position.x - float(rm["x"]) - 60.0) < 220.0:
-				var tip_id: String = {"tunnel": "tunnel", "wall": "wall", "bounce": "bounce", "lift": "lift", "gap": "gap"}.get(rm["kind"], "")
+				var tip_id: String = {"tunnel": "tunnel", "wall": "wall", "bounce": "bounce", "lift": "lift", "gap": "gap", "steps": "dash"}.get(rm["kind"], "")
 				if tip_id != "":
 					tip(tip_id)
 		florist_wait = maxf(0.0, florist_wait - delta)
@@ -472,6 +518,51 @@ func clover_taken(p: Vector2) -> void:
 	Game.rumble(0.3, 0.0, 0.1)
 
 
+func bug_taken(p: Vector2) -> void:
+	bug_combo = bug_combo + 1 if bug_t > 0.0 else 0
+	bug_t = 1.6
+	Sfx.play("bug", 0.0, pow(1.0595, mini(bug_combo, 12) * 2))
+	burst(p, "spark", 5, Color("ffd166"))
+	add_luck(0.05)
+	tip("luck")
+
+
+func add_luck(k: float) -> void:
+	if shield or dead:
+		return
+	luck += k
+	if luck < 0.999:
+		return
+	luck = 0.0
+	shield = true
+	Sfx.play("chime", 0.0, 1.1)
+	burst(player.chest(), "star", 18, Color("ffe28a"))
+	float_text(player.position + Vector2(0, -160), "ŞANS KALKANI!", Color("ffe28a"))
+	_flash(Color("ffe9a8"), 0.25, 0.3)
+	Game.rumble(0.3, 0.2, 0.2)
+
+
+## Kıl payı kurtuluş: kısa ağır çekim, seri çarpanı ve şans.
+func near_miss() -> void:
+	if dead or finishing:
+		return
+	near_combo = near_combo + 1 if near_t > 0.0 else 1
+	near_t = 5.0
+	float_text(player.position + Vector2(0, -150), "KIL PAYI!" if near_combo == 1 else "KIL PAYI ×%d" % near_combo, Color("8fe8ff"))
+	burst(player.chest(), "spark", 8, Color("8fe8ff"))
+	Sfx.play("graze", 0.0, 1.0 + 0.08 * mini(near_combo - 1, 6))
+	add_luck(0.18 + 0.05 * mini(near_combo - 1, 4))
+	# yalnız normal akışta yavaşlat: ipucu ve ölüm yavaşlatmaları bozulmasın
+	if is_equal_approx(Engine.time_scale, Game.time_base()):
+		Engine.time_scale = 0.35 * Game.time_base()
+		var tw := create_tween()
+		tw.set_ignore_time_scale(true)
+		tw.tween_interval(0.14)
+		tw.tween_callback(func():
+			if not dead and is_equal_approx(Engine.time_scale, 0.35 * Game.time_base()):
+				Engine.time_scale = Game.time_base())
+
+
 ## Ölümcül olmayan çukur: geri tırmanırsın, biraz zaman kaybedersin.
 func pit_penalty(p: Vector2) -> void:
 	Sfx.play("poof")
@@ -534,11 +625,81 @@ func reduce_fx() -> bool:
 ## Ayar değişince (ör. duraklatma menüsündeki ayarlardan dönünce) post efekti günceller.
 func apply_fx_settings() -> void:
 	var calm := reduce_fx()
-	post_param("bloom", 0.1 if calm else 0.2)
-	post_param("grain", 0.0 if calm else 0.025)
+	post_param("bloom", 0.25 if calm else 0.55)
 	if calm:
 		post_param("aberration", 0.0)
 		post_param("flash", Color(1, 1, 1, 0))
+
+
+## Saatin paletini gökyüzüne, ortam ışığına, gölgelere ve post efektine uygular.
+func _update_light() -> void:
+	pal = Gun.palette(theme_id)
+	sun = Gun.sun_pos(theme_id)
+	ambient.color = pal["amb"]
+	isik.lamp = pal["lamp"]
+	golge.set_sun(sun, 0.2 if indoor else 0.3 * (1.0 - float(pal["night"]) * 0.7))
+	if sky:
+		sky.apply(pal, sun)
+		far_bg.apply(pal)
+	post_param("ambient", pal["amb"])
+	post_param("shadow_tint", pal["shadow"])
+	post_param("sun_col", pal["sun"] if not indoor else Color(1.0, 0.95, 0.86))
+	post_param("sun_uv", sun / Vector2(1280, 720))
+	post_param("haze", float(HAZE.get(theme_id, 0.06 + 0.24 * float(pal["night"]))))
+	post_param("ray", 0.0 if reduce_fx() else float(pal["ray"]))
+
+
+## Kameraya bağlı post değerleri: zemin çizgisi, birikintilerin dünyadaki yeri, çukurlar.
+func _update_post() -> void:
+	var xf := get_viewport().canvas_transform
+	post_param("ground_uv", (xf * Vector2(0, GROUND)).y / 720.0 if floors.is_empty() else 0.0)
+	post_param("cam_x", cam.position.x - 640.0)
+	if sky:
+		sky.cam_x = cam.position.x
+	var ps := PackedVector3Array()
+	for h in holes:
+		var a := (xf * Vector2(h["x0"], 0)).x / 1280.0
+		var b := (xf * Vector2(h["x1"], 0)).x / 1280.0
+		if b > 0.0 and a < 1.0 and ps.size() < 6:
+			ps.append(Vector3(a, b, 0.5 if theme_id in Geo.WATER else 0.0))
+	post_param("pit_n", ps.size())
+	if ps.size() > 0:
+		ps.resize(6)
+		post_param("pits", ps)
+
+
+## Hareket eden ışıklar: antenin ucu, yoncalar, kıvılcımlar ve ışık saçan tehlikeler.
+func _moving_lights(l: Isik) -> void:
+	if player.alive and player.visible:
+		l.spot(player.position + Vector2(0, -80.0 if not player.ducking else -40.0), 190.0, Color("ffe28a") if shield else Color("bfe8ff"), 0.6 if shield else 0.36)
+		if player.dash_t > 0.0:
+			l.spot(player.chest(), 220.0, Color("ff7a9c"), 0.8)
+	for b in geo.bugs:
+		if not b["taken"]:
+			l.spot(b["p"], 60.0, Color("ffc05a"), 0.55)
+	for c in geo.clovers:
+		if not c["taken"]:
+			l.spot(c["p"], 120.0, Color("6dff9a"), 0.5 + 0.12 * sin(geo.tt * 4.0))
+	for f in geo.flowers:
+		if not f["taken"]:
+			l.spot(f["p"], 90.0, Color("fff3c0"), 0.35)
+	for p in parts.parts:
+		if p["shape"] == "streak" or p["shape"] == "star":
+			l.spot(p["p"], 46.0, p["col"], 0.5 * (1.0 - float(p["t"]) / float(p["life"])))
+	for h in hazards:
+		if h.has_method("lights"):
+			h.lights(l)
+	if stealth:
+		stealth.lights(l)
+	if boss:
+		boss.lights(l)
+
+
+func is_over_pit(x: float) -> bool:
+	for h in holes:
+		if x > float(h["x0"]) and x < float(h["x1"]):
+			return true
+	return false
 
 
 func _flash(col: Color, a: float, dur: float) -> void:
@@ -698,6 +859,18 @@ func hit_player(id: String, style: String = "squash", data: Dictionary = {}) -> 
 	if not player.alive or finishing:
 		return false
 	if player.invuln > 0.0 or Game.debug_god:
+		return false
+	if shield:
+		shield = false
+		player.invuln = 1.5
+		player.shock = 0.8
+		burst(player.chest(), "star", 22, Color("ffe28a"))
+		shake_cam(7.0)
+		_flash(Color("ffe28a"), 0.4, 0.3)
+		float_text(player.position + Vector2(0, -150), "Şansın seni korudu!", Color("ffe28a"))
+		Sfx.play("clank", -2.0, 1.5)
+		Sfx.play("chime")
+		Game.rumble(0.5, 0.3, 0.2)
 		return false
 	var cat: String = Game.DEATHS[id]["c"]
 	var used := Game.use_charm(cat)

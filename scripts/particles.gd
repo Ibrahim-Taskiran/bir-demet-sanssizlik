@@ -85,6 +85,13 @@ func _make(pos: Vector2, preset: String, col: Color, dir: Vector2) -> Dictionary
 			p["shape"] = "leaf"
 			p["spin"] = randf_range(-8, 8)
 			p["col"] = col if col != Color.WHITE else Color("6fae3f")
+		"heart":
+			p["v"] = Vector2(randf_range(-90, 90), randf_range(-110, 30)) + dir * 200.0
+			p["g"] = -90.0
+			p["drag"] = 2.6
+			p["life"] = randf_range(0.45, 0.8)
+			p["s"] = randf_range(5, 9)
+			p["shape"] = "heart"
 	p["rot"] = randf() * TAU
 	return p
 
@@ -136,6 +143,8 @@ func _draw() -> void:
 				var v: Vector2 = p["v"]
 				draw_line(pos, pos - v * 0.05, Color(col, col.a * 0.3), s * 3.0, true)
 				draw_line(pos, pos - v * 0.035, col, s, true)
+			"heart":
+				Art.heart(self, pos, s, col)
 			"star":
 				Art.circle(self, pos, s * 1.8, Color(col, col.a * 0.18))
 				draw_set_transform(pos, p["rot"], Vector2.ONE)

@@ -72,30 +72,34 @@ func _draw() -> void:
 	Art.panel(self, Rect2(16, 14, lw + 32, 40))
 	Art.text(self, Vector2(32, 42), label, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 
-	# saat: gün batımına kalan zaman
+	# saat: güneş, gün batımına doğru yol alır; yoncalar aynı panelde
 	var late := Game.clock > Game.SUNSET
-	var cw := 230.0
-	Art.panel(self, Rect2(640 - cw * 0.5, 14, cw, 52))
-	var sun_c := Vector2(640 - cw * 0.5 + 26, 36)
-	Px.icon(self, "clock", sun_c, 3.0, Color("ffb0a0") if late else Color.WHITE)
-	Art.text(self, Vector2(640 - cw * 0.5 + 44, 46), Game.fmt_clock(Game.clock), 26, Color("ff9a8a") if late else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	Art.text(self, Vector2(640 - cw * 0.5 + 130, 34), "gün batımı", 13, Color(1, 1, 1, 0.6))
-	Art.text(self, Vector2(640 - cw * 0.5 + 130, 50), "19:00", 15, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	var prog := clampf((Game.clock - 450.0) / (Game.SUNSET - 450.0), 0.0, 1.0)
-	draw_rect(Rect2(640 - cw * 0.5 + 12, 56, cw - 24, 4), Color(1, 1, 1, 0.15))
-	draw_rect(Rect2(640 - cw * 0.5 + 12, 56, roundf((cw - 24) * prog / 3.0) * 3.0, 4), Color("ff9a5a") if prog > 0.85 else Art.YELLOW)
-	Art.text(self, Vector2(0, 86), Game.fmt_time(Game.run_time), 15, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 3, Color(0, 0, 0, 0.4))
-	# yonca sayacı
+	var cw := 300.0
+	var cx0 := 640 - cw * 0.5
+	Art.panel(self, Rect2(cx0, 14, cw, 58))
+	Px.icon(self, "clock", Vector2(cx0 + 26, 36), 3.0, Color("ffb0a0") if late else Color.WHITE)
+	Art.text(self, Vector2(cx0 + 44, 46), Game.fmt_clock(Game.clock), 26, Color("ff9a8a") if late else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	for i in 3:
-		var cc := Vector2(600 + i * 40, 110)
 		var got := i < stage.clovers_got
-		Px.icon(self, "clover" if got else "clover_off", cc, 3.0, Color(1, 1, 1, 1.0 if got else 0.6))
+		Px.icon(self, "clover" if got else "clover_off", Vector2(cx0 + cw - 92 + i * 34, 36), 3.0, Color(1, 1, 1, 1.0 if got else 0.55))
+	var prog := clampf((Game.clock - 450.0) / (Game.SUNSET - 450.0), 0.0, 1.0)
+	var bar := Rect2(cx0 + 14, 60, cw - 28, 4)
+	for i in 24:
+		# şeridin rengi günün kendi rengi: sabah pembesi, öğle mavisi, gün batımı
+		var pal := Gun.at(lerpf(450.0, Game.SUNSET, i / 23.0))
+		draw_rect(Rect2(bar.position.x + bar.size.x * i / 24.0, bar.position.y, bar.size.x / 24.0 + 0.5, 4), (pal["mid"] as Color) if i / 24.0 <= prog else Color(1, 1, 1, 0.14))
+	var sx := roundf((bar.position.x + bar.size.x * prog) / 2.0) * 2.0
+	draw_rect(Rect2(sx - 5, 55, 10, 14), Color("ffcf5a"))
+	draw_rect(Rect2(sx - 7, 57, 14, 10), Color("ffcf5a"))
+	draw_rect(Rect2(sx - 3, 57, 4, 4), Color("fff4cf"))
+	Art.text(self, Vector2(0, 92), Game.fmt_time(Game.run_time), 15, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 4, Color(Art.INK, 0.7))
+	_luck_bar(Rect2(16, 62, 214, 34))
 	if stage.theme_id == "cicekci" and not stage.florist_done:
 		# sayaç yalnız burada; oyuncunun üstünde tekrar yazılmıyor, artınca kısa sarı vurgu
 		var hot := flower_pulse < 0.6
-		Art.panel(self, Rect2(16, 104, 150, 34), Art.PANEL, Art.YELLOW if hot else Art.PANEL_LINE)
-		Px.icon(self, "daisy", Vector2(38, 121 - (2.0 if hot else 0.0)), 3.0)
-		Art.text(self, Vector2(54, 129), "Papatya %d/5" % stage.flowers_got, 17, Art.YELLOW if hot else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		Art.panel(self, Rect2(16, 146, 150, 34), Art.PANEL, Art.YELLOW if hot else Art.PANEL_LINE)
+		Px.icon(self, "daisy", Vector2(38, 163 - (2.0 if hot else 0.0)), 3.0)
+		Art.text(self, Vector2(54, 171), "Papatya %d/5" % stage.flowers_got, 17, Art.YELLOW if hot else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	if Game.modifier != "":
 		Art.text(self, Vector2(0, 140), Game.MODIFIERS[Game.modifier]["n"], 15, Color("ffb070"), HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 4, Art.INK)
 
@@ -126,19 +130,18 @@ func _draw() -> void:
 		Art.quest_icon(self, q, Vector2(qx + 18 + qi * 36, 124), have[q])
 		qi += 1
 
-	var x := 18.0
+	# tılsımlar: yalnız simge ve adet
+	var x := 16.0
 	for id in Game.CHARMS:
 		var n := int(Game.charms.get(id, 0))
 		if n <= 0:
 			continue
-		var nm: String = Game.CHARMS[id]["n"]
+		var w := 38.0 if n == 1 else 66.0
+		Art.panel(self, Rect2(x, 104, w, 36))
+		Art.charm_icon(self, id, Vector2(x + 19, 122), 12)
 		if n > 1:
-			nm += " ×%d" % n
-		var w := Art.text_width(nm, 15) + 50.0
-		Art.panel(self, Rect2(x, 62, w, 34))
-		Art.charm_icon(self, id, Vector2(x + 18, 79), 12)
-		Art.text(self, Vector2(x + 38, 85), nm, 15, Color.WHITE)
-		x += w + 8.0
+			Art.text(self, Vector2(x + 36, 128), "×%d" % n, 16, Color.WHITE)
+		x += w + 6.0
 
 	# duraklatınca geçici katmanlar (başlık, ipucu, uyarı, istem) menünün arkasından görünmesin
 	if get_tree().paused:
@@ -186,3 +189,26 @@ func _draw() -> void:
 	if prompt != "":
 		var pa := 0.55 + 0.45 * sin(tt * 5.0)
 		Art.text(self, Vector2(0, 660), prompt, 30, Color(1, 1, 1, pa), HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 8, Art.INK)
+
+
+## Şans göstergesi: uğur böceği ve on dilim; dolunca kalkan yazısı parlar.
+func _luck_bar(r: Rect2) -> void:
+	var on := stage.shield
+	var pulse := 0.5 + 0.5 * sin(tt * 6.0)
+	Art.panel(self, r, Art.PANEL, Color("ffe28a").lerp(Color("ff9a3c"), pulse) if on else Art.PANEL_LINE)
+	var c := r.position + Vector2(20, 17)
+	draw_rect(Rect2(c + Vector2(-8, -6), Vector2(16, 12)), Color("e8323c"))
+	draw_rect(Rect2(c + Vector2(-6, -8), Vector2(12, 16)), Color("e8323c"))
+	draw_rect(Rect2(c + Vector2(6, -4), Vector2(4, 8)), Color.WHITE)
+	for d in [Vector2(-6, -2), Vector2(0, -6), Vector2(0, 2)]:
+		draw_rect(Rect2(c + d, Vector2(4, 4)), Art.INK)
+	if on:
+		Art.text(self, r.position + Vector2(38, 23), "ŞANS KALKANI", 17, Color("ffe28a"), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		return
+	for i in 10:
+		var k := clampf(stage.luck * 10.0 - i, 0.0, 1.0)
+		var seg := Rect2(r.position + Vector2(38 + i * 17, 11), Vector2(14, 12))
+		draw_rect(seg, Color(1, 1, 1, 0.12))
+		if k > 0.0:
+			draw_rect(Rect2(seg.position, Vector2(roundf(14 * k / 2.0) * 2.0, 12)), Color("e8323c").lerp(Color("ffd166"), i / 9.0))
+			draw_rect(Rect2(seg.position, Vector2(roundf(14 * k / 2.0) * 2.0, 3)), Color(1, 1, 1, 0.35))

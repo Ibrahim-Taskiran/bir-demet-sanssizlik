@@ -640,6 +640,28 @@ func _draw_clouds() -> void:
 
 
 ## Evren: uçan kontrol kapsülünde laboratuvar önlüklü mühendis.
+func lights(l: Isik) -> void:
+	if not started:
+		return
+	if pod_off.y > -650.0:
+		var c := position + POD + pod_off
+		l.spot(c, 230.0, Color("7fd8ff"), 0.6)
+		for s in [-90.0, 90.0]:
+			l.spot(c + Vector2(s, 116), 90.0, Color("ff9a3c"), 0.9 + 0.1 * sin(tt * 30.0 + s))
+	if orb_on and phase == "collect":
+		l.spot(position + orb, 170.0, Color("ff6a8e"), 0.95)
+	for s in shots:
+		l.spot(position + (s["p"] as Vector2), 110.0, Color("ff6a8e"), 0.9)
+	for o in objs:
+		if float(o["warn"]) > 0.0:
+			continue
+		if o["k"] == "bolt":
+			for i in 5:
+				l.spot(position + Vector2(float(o["x"]), -480.0 + i * 120.0), 190.0, Color("fff3a0"), 1.0)
+		elif o["k"] == "meteor" and o.has("cx"):
+			l.spot(position + Vector2(float(o["cx"]), float(o["cy"])), 230.0, Color("ff8a3c"), 1.0)
+
+
 func _draw_evren() -> void:
 	var c := POD + pod_off + Vector2(0, sin(tt * 1.3) * 10.0)
 	c += Vector2(randf_range(-6, 6), randf_range(-6, 6)) * (hurt_t / 0.6)

@@ -42,12 +42,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-16, -270, 32, 270), Color("7a5232"))
-	draw_line(Vector2(0, -230), Vector2(60, -250), Color("7a5232"), 8.0)
-	var greens := [Color("4f9a4a"), Color("5fae4f"), Color("6fc05c")]
-	for i in 7:
-		var o := Vector2(cos(i * 0.9) * 60.0, sin(i * 1.3) * 34.0)
-		Art.circle(self, Vector2(0, -330) + o, 58, greens[i % 3])
+	Art.sprite(self, Art.tex("agac"), Vector2(0, 4))
+	draw_line(Vector2(0, -230), Vector2(60, -250), Color("5b3a24"), 6.0)
 	draw_line(HIVE + Vector2(0, -18), HIVE + Vector2(0, -28), Color("7a5232"), 3.0)
 	for i in 4:
 		Art.ellipse(self, HIVE + Vector2(0, -12 + i * 9), 18 - absf(i - 1.5) * 3.0, 6, Color("e0b44a") if i % 2 == 0 else Color("c99a2e"))

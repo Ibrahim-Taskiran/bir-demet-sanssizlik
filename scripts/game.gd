@@ -256,6 +256,8 @@ const TIPS := {
 	"bounce": "Zıplatan minder: üstüne zıpla, seni yükseğe fırlatır.",
 	"lift": "Hareketli platforma bin, yukarıdaki çıkıntıya atla.",
 	"gap": "Çukura düşersen geri tırmanırsın ama zaman kaybedersin.",
+	"dash": "Aşk Atılımı: {dash} ile öne fırla. Havada da olur, uzun çukurları böyle aş.",
+	"luck": "Kıl payı kurtul, kafalara bas, uğur böceklerini topla: Şans göstergesi dolunca bir kalkan kazanırsın.",
 	"stomp": "Koşan hayvanların ve insanların kafasına zıplayıp basabilirsin!",
 	"stealth": "Lazerler yanıp söner: kapalıyken geç. Görevlinin fenerine yakalanma, vitrin arkasında {duck} ile saklan.",
 	"flowers": "Sevgilin papatya sever: çiçekçiye varmadan en az 5 papatya topla.",
@@ -281,6 +283,7 @@ const CHARM_HINTS := {
 var root: Node
 var current: Node
 var fade: ColorRect
+var fade_tw: Tween
 var font_title: Font
 var font_body: Font
 var ui_theme: Theme
@@ -339,6 +342,8 @@ var _cli_god := false
 var shot := ""
 ## Test: oyuncuyu bir odanın önüne ya da x'e koy (--at=wall, --at=tunnel, --at=boss, --at=1500)
 var debug_at := ""
+## Test: ışığı belirli bir saatte göster (--clock=1150, dakika)
+var debug_clock := -1.0
 var force_kinds: Array = []
 
 
@@ -353,23 +358,27 @@ func _ready() -> void:
 	fl.layer = 100
 	add_child(fl)
 	fade = ColorRect.new()
-	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fade.color = Color(0.105, 0.086, 0.14, 0.0)
+	var im := ShaderMaterial.new()
+	im.shader = load("res://shaders/iris.gdshader")
+	fade.material = im
+	fade.visible = false
 	fl.add_child(fade)
 
 
 # ---------------------------------------------------------------- kontroller
 
 ## Ayarlardan değiştirilebilen eylemler: iki klavye tuşu + bir kol düğmesi.
-const BINDABLE := ["left", "right", "jump", "duck", "throw", "restart", "back"]
-const ACTION_NAMES := {"left": "Sola yürü", "right": "Sağa yürü", "jump": "Zıpla", "duck": "Eğil", "throw": "Kalp at (final)",
+const BINDABLE := ["left", "right", "jump", "duck", "dash", "throw", "restart", "back"]
+const ACTION_NAMES := {"left": "Sola yürü", "right": "Sağa yürü", "jump": "Zıpla", "duck": "Eğil", "dash": "Aşk Atılımı", "throw": "Kalp at (final)",
 	"restart": "Tekrar dene", "back": "Duraklat / Geri"}
 const DEFAULT_BINDS := {
 	"left": {"keys": [KEY_A, KEY_LEFT], "pad": JOY_BUTTON_DPAD_LEFT},
 	"right": {"keys": [KEY_D, KEY_RIGHT], "pad": JOY_BUTTON_DPAD_RIGHT},
 	"jump": {"keys": [KEY_SPACE, KEY_W], "pad": JOY_BUTTON_A},
 	"duck": {"keys": [KEY_S, KEY_DOWN], "pad": JOY_BUTTON_DPAD_DOWN},
+	"dash": {"keys": [KEY_SHIFT, KEY_K], "pad": JOY_BUTTON_RIGHT_SHOULDER},
 	"throw": {"keys": [KEY_F, KEY_J], "pad": JOY_BUTTON_X},
 	"restart": {"keys": [KEY_R, KEY_NONE], "pad": JOY_BUTTON_Y},
 	"back": {"keys": [KEY_ESCAPE, KEY_NONE], "pad": JOY_BUTTON_START},
@@ -954,6 +963,8 @@ func boot(r: Node) -> void:
 			shot = a.substr(7)
 		elif a.begins_with("--at="):
 			debug_at = a.substr(5)
+		elif a.begins_with("--clock="):
+			debug_clock = a.substr(8).to_float()
 		elif a.begins_with("--kinds="):
 			force_kinds = Array(a.substr(8).split(",")).filter(func(k): return Stage.KIND_SCRIPT.has(k))
 		elif a.begins_with("--admin=") and admin_allowed():
@@ -983,10 +994,16 @@ func change(script: Script) -> Node:
 	var n: Node = script.new()
 	current = n
 	root.add_child(n)
-	fade.color.a = 1.0
-	var tw := create_tween()
-	tw.set_ignore_time_scale(true)
-	tw.tween_property(fade, "color:a", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# yeni ekran kalp biçimli delikten açılır
+	var im: ShaderMaterial = fade.material
+	im.set_shader_parameter("open", 0.0)
+	fade.visible = true
+	if fade_tw:
+		fade_tw.kill()
+	fade_tw = create_tween()
+	fade_tw.set_ignore_time_scale(true)
+	fade_tw.tween_method(func(v: float): im.set_shader_parameter("open", v), 0.0, 1.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	fade_tw.tween_callback(fade.hide)
 	return n
 
 
