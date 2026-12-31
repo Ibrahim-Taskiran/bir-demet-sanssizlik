@@ -1,8 +1,22 @@
-# Bir Demet Şanssızlık
+<h1 align="center">Bir Demet Şanssızlık</h1>
 
-> *Evlenme teklif etmek hiç bu kadar ölümcül olmamıştı.*
+<p align="center">
+  🇹🇷 <b>Türkçe</b> · 🇬🇧 <a href="README.en.md">English</a>
+</p>
 
-**Bir Demet Şanssızlık**, Godot 4 ile geliştirilmiş, İstanbul'da geçen komik bir 2D platform / roguelite oyunudur. Bugün büyük gün: sevgiline gün batımında evlenme teklif edeceksin. Pijamayla uyanıyorsun ve akşama kadar takım elbiseyi, tektaş yüzüğü ve çiçek buketini toplaman gerekiyor. Ama evren başka planlar yapmış: düşen piyanolar, saldırgan kazlar, indirim kalabalıkları, güvenlik lazerleri ve sadece senin tepende dolaşan bir yıldırım bulutu.
+<p align="center"><i>Evlenme teklif etmek hiç bu kadar ölümcül olmamıştı.</i></p>
+
+<p align="center">
+  <img src="assets/menu/ana_menu.jpg" width="800" alt="Gün batımında İstanbul manzarası önünde el ele tutuşan iki robot">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white" alt="Godot 4.7">
+  <img src="https://img.shields.io/badge/Dil-GDScript-355570" alt="Dil: GDScript">
+  <img src="https://img.shields.io/badge/T%C3%BCr-2D%20platform%20%2F%20roguelite-E0564A" alt="Tür: 2D platform, roguelite">
+</p>
+
+**Bir Demet Şanssızlık**, Godot 4 ile geliştirilmiş, İstanbul'da geçen komik bir 2D platform / roguelite oyunudur. Sen Evren Robotik'in 7. modelisin ve bugün büyük gün: sevgiline gün batımında evlenme teklif edeceksin. Pijamayla uyanıyorsun ve akşama kadar takım elbiseyi, tektaş yüzüğü ve çiçek buketini toplaman gerekiyor. Ama evren başka planlar yapmış: düşen piyanolar, saldırgan kazlar, indirim kalabalıkları, güvenlik lazerleri ve sadece senin tepende dolaşan bir yıldırım bulutu.
 
 | | |
 | --- | --- |
@@ -16,6 +30,7 @@
 
 ## İçindekiler
 
+- [Ekran görüntüleri](#ekran-görüntüleri)
 - [Hikâye](#hikâye)
 - [Öne çıkanlar](#öne-çıkanlar)
 - [Oynanış](#oynanış)
@@ -28,6 +43,17 @@
 - [Görseller, yazı tipleri ve lisanslar](#görseller-yazı-tipleri-ve-lisanslar)
 
 ---
+
+## Ekran görüntüleri
+
+| | |
+| --- | --- |
+| ![Sokak bölümü: apartmanların önünde zıplayan robot](docs/ekran/sokak.png) | ![Giyim Mağazası bölümü: rafların üzerinden kaçış](docs/ekran/magaza.png) |
+| **Sokak** | **Giyim Mağazası** |
+| ![Park bölümü: gölet kenarında yürüyüş](docs/ekran/park.png) | ![Kuyumcu bölümü: vitrinlerin üzerinde gizlilik](docs/ekran/kuyumcu.png) |
+| **Park** | **Kuyumcu** |
+| ![Rota haritası: Sokak, Semt Pazarı ya da Taksi seçimi](docs/ekran/rota.png) | ![Son Viraj bölümü: elinde buketle gün batımı](docs/ekran/son-viraj.png) |
+| **Rota haritası** | **Son Viraj** |
 
 ## Hikâye
 
@@ -104,7 +130,7 @@ cd bir-demet-sanssizlik
 godot --path .
 ```
 
-Alternatif olarak Godot'ta `project.godot` dosyasını açıp **F5** ile çalıştırabilirsiniz. Windows'ta `Oyna.bat` oyunu doğrudan başlatır.
+Alternatif olarak Godot'ta `project.godot` dosyasını açıp **F5** ile çalıştırabilirsiniz. Windows'ta Godot 4.7.2 winget ile kuruluysa (`winget install GodotEngine.GodotEngine`) `Oyna.bat` oyunu doğrudan başlatır.
 
 ## Teknik yapı
 
@@ -148,7 +174,7 @@ Otomatik testler, oyunu kendi kendine oynayan bir test botuyla çalışır.
 powershell -ExecutionPolicy Bypass -File tools/smoke.ps1
 
 # Belirli anların ekran görüntüsünü alır (pencere ekran dışında açılır)
-powershell -File tools/shots.ps1 -Out shots stage3@8 title
+powershell -ExecutionPolicy Bypass -File tools/shots.ps1 -Out shots stage3@8 title
 ```
 
 Doğrudan Godot ile:
