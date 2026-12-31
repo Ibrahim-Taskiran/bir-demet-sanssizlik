@@ -69,6 +69,7 @@ func _resume() -> void:
 func _restart() -> void:
 	Sfx.play("select")
 	get_tree().paused = false
+	Game.boss_cp = {}
 	Game.retry_stage()
 
 

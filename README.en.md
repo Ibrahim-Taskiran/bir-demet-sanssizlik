@@ -71,7 +71,7 @@ You choose the way between story stops on the **route map**: street or market, p
 ## Highlights
 
 - **11 stages**: Bedroom, Apartment, Street, Clothing Store, Street Market, Park, Jeweler, Metro, Florist, Bridge and Final Corner.
-- **47 different deaths**, each with its own funny description and hint, all collected in the **Death Album**.
+- **48 different deaths**, each with its own funny description and hint, all collected in the **Death Album**.
 - **15 charms**, from the Bicycle Helmet and the Evil Eye Bead to the Super Cape and the Insurance Policy. You pick them between stages; many protect against specific kinds of death.
 - **3 game modes**: Normal, One Life, and **Bad Day**, unlocked by finishing the game (a windy, slippery, reversed, light, foggy or hasty day).
 - **Two-phase final boss** with an arena that lifts into the air and a cloud transition scene.
@@ -112,7 +112,11 @@ At the Final Corner, **Evren**, the engineer who builds the robots, confronts yo
 
 1. **Collect the hearts**: gather the 5 hearts that appear in the arena while Evren rains down pianos, lightning, meteors and pigeons.
 2. **The ground breaks off**: Evren gets angry, tears out the pavement under your feet and lifts it into the air. Clouds cover the screen: *Boss Fight (Does Love Conquer All?)*
-3. **Fight in the air**: jump between 5 floating slabs of pavement, dodge the attacks and throw your hearts at Evren.
+3. **Three rounds in the air**: Evren's pod is shielded while it attacks. Dodge between 5 floating slabs of pavement and collect hearts. When the attack pattern ends, the shield drops for 5 seconds: throw your hearts then. Each round takes 4 hits and earns you 1 life.
+   - In round 2 the slab under you shakes and falls, and laser beams and double pigeon flocks join in. In round 3 lightning sweeps the whole arena and the attacks go on even with the shield down.
+4. **Final blow**: when Evren's health runs out, throw every life except your last one.
+
+If you die, you return to the round you reached, not to the start of the stage.
 
 ## Controls
 

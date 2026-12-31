@@ -147,6 +147,8 @@ func _draw() -> void:
 	if get_tree().paused:
 		return
 
+	if stage.boss:
+		stage.boss.hud(self)
 	var calm := stage.reduce_fx()
 	for wr in warns:
 		var side: int = wr["side"]

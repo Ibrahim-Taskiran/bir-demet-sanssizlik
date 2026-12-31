@@ -2,8 +2,9 @@ extends Node2D
 ## Final boss: Evren, robotları yapan mühendis. Uçan kontrol kapsülünden piyano, yıldırım,
 ## göktaşı ve güvercin yağdırır; günün bütün şanssızlıklarını o tetiklemiştir.
 ## 1. faz: arenada beliren 5 kalbi topla. 2. faz: Evren sinirlenir, oyuncunun altındaki zemini
-## koparıp havaya kaldırır; bulutlu arasahneden sonra 5 kopuk zemin parçası üstünde dövüş: parçalar arasında zıplayarak saldırılardan kaç ve kalpleri ona fırlat
-## (toplanan 5 kalp + oyuncunun sonuncusu hariç bütün canları). Düşen ölür.
+## koparıp havaya kaldırır; bulutlu arasahneden sonra 5 kopuk zemin parçası üstünde 3 turluk dövüş.
+## Kapsülün kalkanı saldırırken açıktır; saldırı dizisi bitince ısınır, kalkan kısa süre düşer ve kalpler
+## yalnız o zaman işler. Canı bitince son darbe: oyuncu sonuncusu hariç bütün canlarını fırlatır. Düşen ölür.
 
 const W := 1280.0
 const GOAL := 5
@@ -20,6 +21,17 @@ const CLOUD_T := 2.6
 const LAND_T := 2.0
 ## Kapsül sağ üstte: HUD'un saat ve can kutularının arasındaki boşlukta
 const POD := Vector2(960, -460)
+## Dövüş: her turda ROUND_HP isabet gerekir; tur ilerledikçe dizi uzar, aralar kısalır.
+const ROUNDS := 3
+const ROUND_HP := 4
+const MAX_AMMO := 6
+const OPEN_T := 5.0
+const WAVES := [3, 4, 5]
+const GAPS := [1.0, 0.75, 0.5]
+const KINDS := [["piano", "bolt", "birds"], ["bolt", "beam", "birds", "piano"], ["beam", "bolt", "piano", "birds"]]
+## Dayanıksız parça önce titrer, sonra düşer, GONE_T'de geri gelir.
+const SHAKE_T := 1.2
+const GONE_T := 4.6
 
 var stage: Stage
 var tt := 0.0
@@ -47,10 +59,20 @@ var slab_blocks: Array = []
 var ride := 0
 var hole := {}
 var shots: Array = []
-var thrown := 0
-var hits := 0
 var throw_cd := 0.0
 var pod_off := Vector2.ZERO
+var pod_to := 0.0
+var rnd := 0
+var hp := ROUNDS * ROUND_HP
+var ammo := GOAL
+var wave := 0
+## > 0 iken kalkan kapalı
+var open_t := 0.0
+var last_kind := ""
+var fall_i := -1
+var fall_t := 0.0
+var finale := false
+var give := 0
 
 
 func setup_arena() -> void:
@@ -68,6 +90,39 @@ func setup_arena() -> void:
 	wall_r = g.solid(position.x + W - 30, Stage.GROUND - 700, 30, 700, "girder", false)
 
 
+func _lock_arena() -> void:
+	started = true
+	wall_l = stage.geo.solid(position.x - 10, Stage.GROUND - 700, 30, 700, "girder", false)
+	stage.cam_lock = position.x + W * 0.5
+	# sokaktaki tehlikeler (martı, köpek) arenaya peşinden girmesin
+	for h in stage.hazards:
+		h.queue_free()
+	stage.hazards.clear()
+
+
+## Ölünce bölümün başından değil, ulaşılan turdan devam edilir (-1: kalp toplama fazı).
+func _checkpoint(r: int) -> void:
+	Game.boss_cp = {"round": r, "t": stage.stage_t, "clovers": stage.clovers_got}
+
+
+func resume(cp: Dictionary) -> void:
+	stage.stage_t = cp["t"]
+	stage.clovers_got = cp["clovers"]
+	stage.player.position.x = position.x + 90.0
+	stage.cam_smooth.x = position.x + W * 0.5
+	if int(cp["round"]) < 0:
+		return
+	_lock_arena()
+	for b in arena:
+		stage.geo.blocks.erase(b)
+	got = GOAL
+	rnd = cp["round"]
+	hp = (ROUNDS - rnd) * ROUND_HP
+	_make_slabs()
+	_begin_air()
+	_put_on(stage.player, 0)
+
+
 func _process(delta: float) -> void:
 	tt += delta
 	phase_t += delta
@@ -77,9 +132,8 @@ func _process(delta: float) -> void:
 	var px := p.position.x - position.x
 	if not started:
 		if px > 80.0:
-			started = true
-			wall_l = stage.geo.solid(position.x - 10, Stage.GROUND - 700, 30, 700, "girder", false)
-			stage.cam_lock = position.x + W * 0.5
+			_lock_arena()
+			_checkpoint(-1)
 			Sfx.play("thunder")
 			stage.shake_cam(12.0)
 			stage.hud.banner("EVREN", "Seni ben yaptım. Aşkı ben eklemedim.", 2.6)
@@ -108,7 +162,7 @@ func _process(delta: float) -> void:
 			_update_shots(delta)
 			# Evren giderken düşen ölmez: üstteki parçaya geri konur
 			if p.in_hole or p.position.y > position.y + 40.0:
-				_put_on(p, 4)
+				_put_on(p, _safe_slab())
 			if phase_t > 4.2:
 				_begin_land()
 		"land":
@@ -162,7 +216,7 @@ func _got_heart() -> void:
 		_begin_lift()
 		return
 	var lines := ["O kalpler benim kodum!", "Bırak onları!", "Duygu modülü yasak!", "Son uyarı, model 7!"]
-	stage.say(position + POD + Vector2(0, 150), lines[clampi(got - 1, 0, lines.size() - 1)], 1.6)
+	_yell(lines[clampi(got - 1, 0, lines.size() - 1)], 1.6)
 	orb_wait = 1.4
 
 
@@ -175,7 +229,7 @@ func _begin_lift() -> void:
 	Sfx.play("thunder")
 	Sfx.play("rumble", 0.0, 0.7)
 	stage.shake_cam(18.0)
-	stage.say(position + POD + Vector2(0, 150), "Yeter! Seni zemininle birlikte kaldırıyorum!", 2.2)
+	_yell("Yeter! Seni zemininle birlikte kaldırıyorum!", 2.2)
 	for b in arena:
 		stage.geo.blocks.erase(b)
 	# yalnız oyuncunun altındaki zemin kopar
@@ -217,12 +271,7 @@ func _begin_clouds() -> void:
 	phase = "clouds"
 	phase_t = 0.0
 	Sfx.play("chime")
-	var g: Geo = stage.geo
-	for sl in SLABS:
-		slab_blocks.append(g.oneway(position.x + sl.x, Stage.GROUND + sl.y, SLAB_W, "girder"))
-	# zemin artık yok: arena boyunca çukur
-	hole = {"x0": position.x + 20.0, "x1": position.x + W - 20.0, "hz": self}
-	stage.holes.append(hole)
+	_make_slabs()
 	_pick_ride()
 	_put_on(stage.player, ride)
 	var tw := create_tween()
@@ -230,6 +279,15 @@ func _begin_clouds() -> void:
 	tw.tween_interval(CLOUD_T - 0.9)
 	tw.tween_property(self, "cloud_ta", 0.0, 0.3)
 	tw.tween_property(self, "cloud_cv", 0.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _make_slabs() -> void:
+	var g: Geo = stage.geo
+	for sl in SLABS:
+		slab_blocks.append(g.oneway(position.x + sl.x, Stage.GROUND + sl.y, SLAB_W, "girder"))
+	# zemin artık yok: arena boyunca çukur
+	hole = {"x0": position.x + 20.0, "x1": position.x + W - 20.0, "hz": self}
+	stage.holes.append(hole)
 
 
 ## Oyuncunun bindiği (en yakın) zemin parçası; geçişlerde onunla birlikte taşınır.
@@ -274,74 +332,269 @@ func _begin_air() -> void:
 	phase = "air"
 	phase_t = 0.0
 	stage.player.control = true
-	stage.hud.banner("Kalplerini at!", "%s ile Evren'e kalp fırlat. Düşme!" % Game.label("throw"), 2.4)
-	atk_t = 3.0
+	_start_round()
 
 
-# ------------------------------------------------------------ 2. faz: havada kalp atma
+func _start_round() -> void:
+	_checkpoint(rnd)
+	wave = 0
+	open_t = 0.0
+	atk_t = 2.4
+	var b: Array = [["Evren'in kalkanı var!", "Kaç, kalp topla. Kalkan düşünce %s ile fırlat!" % Game.label("throw")],
+		["Evren sinirlendi!", "Zemin artık sağlam değil. Titreyen parçadan kaç!"],
+		["Evren çıldırdı!", "Son tur: kalkanı düşse de durmuyor!"]][rnd]
+	stage.hud.banner(b[0], b[1], 3.0)
 
-## Atılacak kalp: toplanan 5'ten kalanlar + oyuncunun sonuncusu hariç canları (dinamik).
-func _remaining() -> int:
-	return maxi(0, GOAL - thrown) + maxi(0, Game.lives - 1)
+
+# ------------------------------------------------------------ 2. faz: havada dövüş
+
+func _pod() -> Vector2:
+	return POD + pod_off
+
+
+func _yell(text: String, dur: float) -> void:
+	stage.say(position + _pod() + Vector2(0, 190), text, dur)
 
 
 func _air(delta: float, px: float) -> void:
 	var p := stage.player
+	var goal := Vector2(pod_to + sin(tt * 1.1) * 45.0 * rnd, 40.0 if open_t > 0.0 or finale else 0.0)
+	pod_off = pod_off.lerp(goal, minf(1.0, delta * 2.5))
 	_update_shots(delta)
+	if phase != "air":
+		return
 	if not p.alive or stage.finishing:
 		_update_objs(delta, px)
 		return
 	# düşüş: zemin yok
 	if p.in_hole or p.position.y > position.y + 40.0:
-		if not stage.hit_player("bosluk", "fall"):
-			# tılsım kurtardı (ya da ölümsüz mod): üstteki parçaya geri koy
-			_put_on(p, 4)
+		if finale or not stage.hit_player("bosluk", "fall"):
+			# tılsım kurtardı (ya da ölümsüz mod): sağlam bir parçaya geri koy
+			_put_on(p, _safe_slab())
 		return
-	atk_t -= delta
-	if atk_t <= 0.0 and objs.is_empty():
-		_attack(px)
-		atk_t = randf_range(2.6, 3.4)
+	_update_slab(delta)
 	_update_objs(delta, px)
-	var want := Input.is_action_just_pressed("throw") or (Game.debug_auto and throw_cd <= 0.0 and phase_t > 1.0)
-	if want and throw_cd <= 0.0 and _remaining() > 0:
+	var want := Input.is_action_just_pressed("throw") or (Game.debug_auto and (open_t > 0.0 or finale))
+	if finale:
+		if give > 0:
+			if want and throw_cd <= 0.0:
+				_give_life()
+		elif shots.is_empty():
+			_begin_outro()
+		return
+	_pick_ammo(delta)
+	if want and throw_cd <= 0.0 and ammo > 0:
+		ammo -= 1
 		_throw()
-	if _remaining() == 0 and shots.is_empty():
-		_begin_outro()
+	if objs.is_empty():
+		atk_t -= delta
+	if open_t > 0.0:
+		open_t -= delta
+		if open_t <= 0.0:
+			_close_shield()
+		elif rnd == ROUNDS - 1 and atk_t <= 0.0:
+			_air_attack(px)
+			atk_t = 1.2
+	elif atk_t <= 0.0:
+		if wave >= WAVES[rnd]:
+			_open_shield()
+		else:
+			_air_attack(px)
+			wave += 1
+			atk_t = GAPS[rnd]
+
+
+func _open_shield() -> void:
+	open_t = OPEN_T
+	atk_t = 1.0
+	Sfx.play("whirr", 0.0, 0.5)
+	Sfx.play("crackle")
+	stage.shake_cam(6.0)
+	stage.burst(position + _pod() + Vector2(0, 60), "spark", 20)
+	_yell(["Kalkan ısındı! Bir saniye!", "Yine mi bu kalkan?!", "Kalkana gerek yok!"][rnd], 1.6)
+
+
+func _close_shield() -> void:
+	wave = 0
+	atk_t = 1.2
+	Sfx.play("whirr", 0.0, 1.2)
+	if rnd > 0:
+		pod_to = 0.0 if pod_to < 0.0 else -580.0
+	_yell("Kalkan yeniden devrede!", 1.2)
+
+
+## Boş kalan parçalardan birinde kalp belirir; oyuncuyu yerinden oynatır.
+func _pick_ammo(delta: float) -> void:
+	var p := stage.player
+	if not orb_on:
+		orb_wait -= delta
+		if orb_wait <= 0.0 and ammo < MAX_AMMO:
+			var here := _slab_under(p.position.x - position.x)
+			var free := range(SLABS.size()).filter(func(i): return i != here and i != fall_i)
+			orb = SLABS[free.pick_random()] + Vector2(SLAB_W * 0.5, -62.0)
+			orb_on = true
+			Sfx.play("ding", -4.0)
+	elif Game.debug_auto or p.hitbox().grow(10).has_point(position + orb):
+		orb_on = false
+		orb_wait = 1.2
+		ammo += 1
+		Sfx.play("chime")
+		stage.burst(position + orb, "star", 12, Color("ff7aa8"))
+
+
+func _slab_under(px: float) -> int:
+	var py := stage.player.position.y - position.y
+	for i in SLABS.size():
+		if absf(py - SLABS[i].y) < 6.0 and absf(px - SLABS[i].x - SLAB_W * 0.5) < SLAB_W * 0.5 + 16.0:
+			return i
+	return -1
+
+
+func _safe_slab() -> int:
+	return 4 if fall_i != 4 else 2
+
+
+func _update_slab(delta: float) -> void:
+	if fall_i < 0:
+		return
+	var was := fall_t
+	fall_t += delta
+	if was < SHAKE_T and fall_t >= SHAKE_T:
+		stage.geo.blocks.erase(slab_blocks[fall_i])
+		stage.burst(position + SLABS[fall_i] + Vector2(SLAB_W * 0.5, 20), "dust", 18)
+		Sfx.play("crash", -6.0)
+	elif fall_t >= GONE_T:
+		_restore_slab()
+
+
+func _restore_slab() -> void:
+	if fall_i >= 0 and fall_t >= SHAKE_T:
+		stage.geo.blocks.append(slab_blocks[fall_i])
+	fall_i = -1
 
 
 func _throw() -> void:
 	throw_cd = 0.3
-	if thrown >= GOAL:
-		Game.lives = maxi(1, Game.lives - 1)
-		stage.float_text(stage.player.position + Vector2(0, -150), "-1 can", Color("ff7aa8"))
-	thrown += 1
 	var from := stage.player.position - position + Vector2(0, -70)
-	shots.append({"p": from, "v": (POD - from).normalized() * 520.0, "t": 0.0})
+	shots.append({"p": from, "v": (_pod() - from).normalized() * 520.0, "t": 0.0})
 	Sfx.play("pop", 0.0, 1.3)
 
 
 func _update_shots(delta: float) -> void:
-	var target := POD + pod_off
+	var target := _pod()
+	var shield := phase == "air" and open_t <= 0.0 and not finale
 	for s in shots:
 		s["t"] = float(s["t"]) + delta
 		# hedefe doğru kıvrılan kalp
 		var want: Vector2 = (target - s["p"]).normalized() * 900.0
 		s["v"] = (s["v"] as Vector2).lerp(want, minf(1.0, delta * 4.0))
 		s["p"] = s["p"] + s["v"] * delta
-		if (s["p"] as Vector2).distance_to(target) < 70.0:
+		var at: Vector2 = s["p"]
+		if shield and at.distance_to(target + Vector2(0, 40)) < 180.0:
 			s["dead"] = true
-			hits += 1
+			Sfx.play("clank", -2.0, 1.4)
+			stage.burst(position + at, "spark", 10, Color("7fd8ff"))
+			stage.float_text(position + at + Vector2(0, 40), "Kalkan!", Color("7fd8ff"))
+		elif at.distance_to(target) < 70.0:
+			s["dead"] = true
+			hp = maxi(0, hp - 1)
 			hurt_t = 0.6
 			Sfx.play("chime")
 			Sfx.play("kiss", -4.0)
 			stage.shake_cam(8.0)
 			stage.burst(position + target, "star", 18, Color("ff7aa8"))
-			var lines := ["Ay! Bu ne?", "Kalp mi bu?!", "Duygu sızıntısı!", "Durdurun şunu!", "Sistemim...!", "Bu sevimli değil!"]
-			if randf() < 0.6:
-				stage.say(position + target + Vector2(0, 150), lines[hits % lines.size()], 1.0)
+			if hp % 2 == 0:
+				_yell(["Ay! Bu ne?", "Kalp mi bu?!", "Duygu sızıntısı!", "Durdurun şunu!", "Sistemim...!", "Bu sevimli değil!"].pick_random(), 1.0)
 		elif float(s["t"]) > 3.0:
 			s["dead"] = true
 	shots = shots.filter(func(s): return not s.get("dead", false))
+	if phase == "air" and not finale and hp <= (ROUNDS - 1 - rnd) * ROUND_HP:
+		# havadaki kalpler boşa gitmesin
+		ammo = mini(MAX_AMMO, ammo + shots.size())
+		shots.clear()
+		_round_won()
+
+
+func _round_won() -> void:
+	objs.clear()
+	stage.shake_cam(16.0)
+	Sfx.play("thunder")
+	stage.burst(position + _pod(), "spark", 30)
+	if rnd == ROUNDS - 1:
+		finale = true
+		give = maxi(1, Game.lives - 1)
+		orb_on = false
+		open_t = 0.0
+		_restore_slab()
+		stage.hud.banner("Son darbe!", "%s: şimdi kendi kalbini at.%s" % [Game.label("throw"), " Her atış bir can!" if Game.lives > 1 else ""], 3.0)
+		_yell("Kalkan bitti... Dur, konuşalım!", 2.0)
+		return
+	rnd += 1
+	if Game.mode != "tek" and Game.lives < Game.MAX_LIVES:
+		Game.lives += 1
+		stage.float_text(stage.player.position + Vector2(0, -150), "+1 can", Color("ff7aa8"))
+	pod_to = 0.0 if pod_to < 0.0 else -580.0
+	_start_round()
+	_yell(["", "Demek öyle! Zemin de benim!", "YETER! Her şeyi açıyorum!"][rnd], 2.0)
+
+
+## Son darbe: oyuncu sonuncusu hariç bütün canlarını verir.
+func _give_life() -> void:
+	give -= 1
+	if Game.lives > 1:
+		Game.lives -= 1
+		stage.float_text(stage.player.position + Vector2(0, -150), "-1 can", Color("ff7aa8"))
+	_throw()
+
+
+func _air_attack(px: float) -> void:
+	var pool: Array = KINDS[rnd].filter(func(k): return k != last_kind)
+	last_kind = pool.pick_random()
+	var py := stage.player.position.y - position.y
+	var here := _slab_under(px)
+	if rnd > 0 and wave % 2 == 1 and here >= 0 and fall_i < 0:
+		fall_i = here
+		fall_t = 0.0
+		Sfx.play("rumble", -2.0, 1.2)
+	match last_kind:
+		"piano":
+			for i in rnd + 1:
+				_piano(px + randf_range(-60, 60) + (0.0 if i == 0 else 180.0 * (1.0 if i == 1 else -1.0)), 0.8 + i * 0.35)
+			Sfx.play("whistle")
+		"bolt":
+			if rnd < ROUNDS - 1:
+				var side := 1.0 if randf() < 0.5 else -1.0
+				for i in 2 + rnd:
+					_bolt(px + [0.0, 190.0, -190.0][i] * side, 1.1)
+			else:
+				# arenayı baştan sona tarayan yıldırım dizisi: aralarında dur
+				var x0 := randf_range(40, 180)
+				var back := randf() < 0.5
+				for i in 7:
+					_bolt(x0 + i * 180.0, 1.0 + (6 - i if back else i) * 0.22)
+			Sfx.play("crackle")
+		"beam":
+			var rows := [-40.0, -150.0, -265.0]
+			rows.sort_custom(func(a, b): return absf(a - py) < absf(b - py))
+			for i in rnd:
+				objs.append({"k": "beam", "y": rows[i] - 78.0, "warn": 1.2 + i * 0.5, "t": 0.0})
+			Sfx.play("whirr", 0.0, 1.6)
+			stage.tip("duck")
+		"birds":
+			# ilk sürü alçaktan (zıpla), ikincisi baş hizasından (eğil)
+			for f in 1 if rnd == 0 else 2:
+				for i in 4:
+					objs.append({"k": "bird", "x": W + 40.0 + i * 34.0, "y": py - (30.0 if f == 0 else 84.0) - (i % 2) * 8.0, "warn": 0.5 + f * 1.1})
+			Sfx.play("flap")
+			stage.hud.warn(1)
+
+
+func _piano(x: float, warn: float) -> void:
+	objs.append({"k": "piano", "x": clampf(x, 60.0, W - 60.0), "y": -900.0, "vy": 0.0, "warn": warn})
+
+
+func _bolt(x: float, warn: float) -> void:
+	objs.append({"k": "bolt", "x": clampf(x, 40.0, W - 40.0), "warn": warn, "t": 0.0})
 
 
 # ------------------------------------------------------------ çıkış: Evren gider, zemin iner
@@ -351,11 +604,11 @@ func _begin_outro() -> void:
 	phase_t = 0.0
 	objs.clear()
 	stage.hud.banner("Evren yenildi!", "Aşk bir hata değilmiş.", 2.4)
-	stage.say(position + POD + Vector2(0, 150), "Saçmalık! Robotlar sevemez!", 1.8)
-	stage.burst(position + POD, "confetti", 60)
+	_yell("Saçmalık! Robotlar sevemez!", 1.8)
+	stage.burst(position + _pod(), "confetti", 60)
 	var tw := create_tween()
 	tw.tween_interval(1.9)
-	tw.tween_callback(func(): stage.say(position + POD + Vector2(0, 150), "...bunu yazılım ekibine soracağım.", 1.8))
+	tw.tween_callback(func(): _yell("...bunu yazılım ekibine soracağım.", 1.8))
 	tw.tween_interval(1.0)
 	tw.tween_callback(func(): Sfx.play("whirr", 0.0, 0.7))
 	tw.tween_property(self, "pod_off", Vector2(900, -700), 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -395,28 +648,22 @@ func on_fall() -> void:
 # ------------------------------------------------------------ saldırılar
 
 func _attack(px: float) -> void:
-	var air := phase == "air"
-	var kinds := ["piano", "bolt", "birds"] if air else ["piano", "bolt", "meteor", "birds"]
-	var level := 3 if air else 2 + got
-	var kind: String = kinds[randi() % mini(kinds.size(), level)]
-	var py := stage.player.position.y - position.y
+	var kinds := ["piano", "bolt", "meteor", "birds"]
+	var kind: String = kinds[randi() % mini(kinds.size(), 2 + got)]
 	match kind:
 		"piano":
-			for i in 1:
-				var tx := clampf(px + randf_range(-160, 160) + i * 140.0 * (1.0 if randf() < 0.5 else -1.0), 60.0, W - 60.0)
-				objs.append({"k": "piano", "x": tx, "y": -900.0, "vy": 0.0, "warn": 0.8 + i * 0.25})
+			_piano(px + randf_range(-160, 160), 0.8)
 			Sfx.play("whistle")
 		"bolt":
-			for i in 1 if air else 2:
-				objs.append({"k": "bolt", "x": clampf(px + (i * 2 - 1) * randf_range(0, 120), 40.0, W - 40.0), "warn": 1.1, "t": 0.0})
+			for i in 2:
+				_bolt(px + (i * 2 - 1) * randf_range(0, 120), 1.1)
 			Sfx.play("crackle")
 		"meteor":
 			objs.append({"k": "meteor", "x": px + 600.0, "y": -800.0, "tx": px, "warn": 1.0, "t": 0.0})
 			Sfx.play("whistle", 2.0, 0.7)
 		"birds":
-			var by := py - 30.0 if air else -88.0
-			for i in 4 if air else 6:
-				objs.append({"k": "bird", "x": W + 40.0 + i * 34.0, "y": by - (i % 2) * 8.0, "warn": 0.5})
+			for i in 6:
+				objs.append({"k": "bird", "x": W + 40.0 + i * 34.0, "y": -88.0 - (i % 2) * 8.0, "warn": 0.5})
 			Sfx.play("flap")
 			stage.hud.warn(1)
 			stage.tip("duck")
@@ -450,6 +697,15 @@ func _update_objs(delta: float, px: float) -> void:
 				if float(o["t"]) < 0.25 and absf(px - float(o["x"])) < 28.0:
 					stage.hit_player("yildirim", "zap")
 				if float(o["t"]) > 0.35:
+					o["dead"] = true
+			"beam":
+				if float(o["t"]) == 0.0:
+					Sfx.play("zap", -2.0, 0.7)
+					stage.shake_cam(5.0)
+				o["t"] = float(o["t"]) + delta
+				if float(o["t"]) < 0.4 and Rect2(0, float(o["y"]) - 12, W, 24).intersects(pr):
+					stage.hit_player("isin", "zap")
+				if float(o["t"]) > 0.55:
 					o["dead"] = true
 			"meteor":
 				o["t"] = float(o["t"]) + delta * 1.4
@@ -485,8 +741,7 @@ func _draw() -> void:
 			_draw_slab(i)
 	if pod_off.y > -650.0:
 		_draw_evren()
-	# kalp (1. faz)
-	if orb_on and phase == "collect":
+	if orb_on:
 		var op := orb + Vector2(0, sin(tt * 4.0) * 6.0)
 		Art.circle(self, op, 30 + sin(tt * 6.0) * 4.0, Color(1.0, 0.5, 0.65, 0.25))
 		Art.heart(self, op, 20, Color("e2445c"))
@@ -495,12 +750,6 @@ func _draw() -> void:
 	for s in shots:
 		Art.circle(self, s["p"], 24, Color(1, 0.5, 0.7, 0.2))
 		Art.heart(self, s["p"], 16, Color("ff5c8a"))
-	# atılacak kalp sayacı
-	if phase == "air":
-		var left := _remaining()
-		var txt := "Atılacak kalp: %d   [%s]" % [left, Game.label("throw")] if left > 0 else "Atılacak kalp: 0"
-		Art.heart(self, Vector2(56, -452), 14, Color("ff5c8a"))
-		Art.text(self, Vector2(80, -444), txt, 24, Color("ffd1dc"), HORIZONTAL_ALIGNMENT_LEFT, -1, true, 6, Art.INK)
 	_draw_objs()
 
 
@@ -535,7 +784,17 @@ func _draw_abyss() -> void:
 func _draw_slab(i: int) -> void:
 	var s: Vector2 = SLABS[i]
 	var y := _slab_y(i)
+	if i == fall_i:
+		if fall_t < SHAKE_T:
+			s.x += sin(tt * 70.0) * 3.0
+		else:
+			# düşer, son yarım saniyede alttan geri yükselir
+			var d := fall_t - SHAKE_T
+			y += minf(900.0 * d * d, maxf(0.0, GONE_T - fall_t) * 1400.0)
 	_draw_chunk(s.x, y, SLAB_W, i)
+	if i == fall_i and fall_t < SHAKE_T:
+		draw_rect(Rect2(s.x, y, SLAB_W, 40), Color(1, 0.45, 0.15, 0.45 + 0.25 * sin(tt * 24.0)))
+		Art.text(self, Vector2(s.x, y + 31), "!   !   !", 33, Art.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, SLAB_W, true, 8, Art.INK)
 	if phase in ["air", "outro"]:
 		Art.ellipse(self, Vector2(s.x + SLAB_W * 0.5, y + 112), 50, 8, Color(1, 0.6, 0.3, 0.2 + 0.12 * sin(tt * 8.0 + i)))
 
@@ -650,7 +909,7 @@ func lights(l: Isik) -> void:
 		l.spot(c, 230.0, Color("7fd8ff"), 0.6)
 		for s in [-90.0, 90.0]:
 			l.spot(c + Vector2(s, 144), 90.0, Color("ff9a3c"), 0.9 + 0.1 * sin(tt * 30.0 + s))
-	if orb_on and phase == "collect":
+	if orb_on:
 		l.spot(position + orb, 170.0, Color("ff6a8e"), 0.95)
 	for s in shots:
 		l.spot(position + (s["p"] as Vector2), 110.0, Color("ff6a8e"), 0.9)
@@ -660,12 +919,15 @@ func lights(l: Isik) -> void:
 		if o["k"] == "bolt":
 			for i in 5:
 				l.spot(position + Vector2(float(o["x"]), -480.0 + i * 120.0), 190.0, Color("fff3a0"), 1.0)
+		elif o["k"] == "beam":
+			for i in 7:
+				l.spot(position + Vector2(100.0 + i * 180.0, float(o["y"])), 170.0, Color("ff7a8a"), 0.9)
 		elif o["k"] == "meteor" and o.has("cx"):
 			l.spot(position + Vector2(float(o["cx"]), float(o["cy"])), 230.0, Color("ff8a3c"), 1.0)
 
 
 func _draw_evren() -> void:
-	var c := POD + pod_off + Vector2(0, sin(tt * 1.3) * 10.0)
+	var c := _pod() + Vector2(0, sin(tt * 1.3) * 10.0)
 	c += Vector2(randf_range(-6, 6), randf_range(-6, 6)) * (hurt_t / 0.6)
 	var px := stage.player.position.x - position.x
 	var face := -1.0 if px < c.x else 1.0
@@ -675,7 +937,7 @@ func _draw_evren() -> void:
 	var mad := phase in ["lift", "air"] or got >= 3
 	var look := {"facing": face, "hair_style": "short", "hair": Color("a7adb6"), "shirt": Color("eef0f2"), "outfit": "lab", "inner": Color("2f6f7a"), "extra": ["gozluk"],
 		"pants": Color("3a3f4b"), "shoe": Color("2b2b33"), "phase": tt * 2.0,
-		"angry": mad and hurt_t <= 0.0, "shock": hurt_t > 0.0, "pose": "up" if phase == "outro" else "normal"}
+		"angry": mad and hurt_t <= 0.0 and open_t <= 0.0, "shock": hurt_t > 0.0 or open_t > 0.0 or finale, "pose": "up" if phase == "outro" else "normal"}
 	Art.xform(self, c + Vector2(0, 8), 0.0, Vector2(1.6, 1.6))
 	Art.person(self, look)
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
@@ -692,10 +954,45 @@ func _draw_evren() -> void:
 	for s in [-1.0, 1.0]:
 		var fl := 26.0 + sin(tt * 30.0 + s) * 8.0
 		Art.poly(self, [c + Vector2(s * 90 - 14, 128), c + Vector2(s * 90 + 14, 128), c + Vector2(s * 90, 128 + fl)], Color("ffb347"))
+	if phase == "air":
+		var m := c + Vector2(0, 40)
+		if open_t > 0.0 or finale:
+			# ısınan kapsülden çıkan duman
+			for i in 5:
+				var f := fposmod(tt * 0.9 + i * 0.2, 1.0)
+				Art.circle(self, m + Vector2(-90 + i * 45, 10.0 - f * 130.0), 10 + i % 3 * 4, Color(0.25, 0.2, 0.28, 0.6 * (1.0 - f)))
+		else:
+			Art.circle(self, m, 170, Color(0.4, 0.8, 1.0, 0.12))
+			Art.ring(self, m, 170, Color(0.55, 0.9, 1.0, 0.6 + 0.2 * sin(tt * 5.0)), 6)
 	# 1. fazda toplanan kalpler
 	if phase == "collect":
 		for i in GOAL:
 			Art.heart(self, c + Vector2(-80 + i * 40, 174), 12, Color("e2445c") if i < got else Color(1, 1, 1, 0.15))
+
+
+## Can çubuğu ve kalp sayacı: HUD katmanında çizilir ki ışık efekti rengini bozmasın.
+func hud(ci: CanvasItem) -> void:
+	if phase != "air":
+		return
+	var hot := open_t > 0.0 or finale
+	var blink := int(tt * 5.0) % 2 == 0
+	var r := Rect2(384, 664, 512, 40)
+	Art.panel(ci, r, Art.PANEL, Art.YELLOW if hot and blink else Art.PANEL_LINE)
+	Art.text(ci, r.position + Vector2(14, 28), "EVREN", 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	for i in ROUNDS * ROUND_HP:
+		var seg := Rect2(r.position + Vector2(102 + i * 32 + i / ROUND_HP * 8, 12), Vector2(28, 16))
+		ci.draw_rect(seg, Color(1, 1, 1, 0.14))
+		if i < hp:
+			ci.draw_rect(seg, Color("e2445c"))
+			ci.draw_rect(Rect2(seg.position, Vector2(28, 4)), Color("ff8fa3"))
+	Art.panel(ci, Rect2(16, 664, MAX_AMMO * 30.0 + 20.0, 40), Art.PANEL, Art.YELLOW if hot and blink else Art.PANEL_LINE)
+	var have := give if finale else ammo
+	for i in MAX_AMMO:
+		Px.icon(ci, "heart" if i < have else "heart_empty", Vector2(41 + i * 30, 684), 3.0)
+	if ci.tip_t >= 4.5:
+		var key: String = Game.label("throw")
+		var msg := "SON DARBE!  %s: kalbini at" % key if finale else ("KALKAN DÜŞTÜ!  %s: kalp at" % key if hot else "Kalkan açık: kaç ve kalp topla")
+		Art.text(ci, Vector2(0, 650), msg, 22, Art.YELLOW if hot else Color("a9e4ff"), HORIZONTAL_ALIGNMENT_CENTER, 1280, true, 6, Art.INK)
 
 
 func _draw_objs() -> void:
@@ -717,7 +1014,7 @@ func _draw_objs() -> void:
 			"bolt":
 				var x: float = o["x"]
 				if warn:
-					var a := 0.3 + 0.3 * sin(tt * 30.0)
+					var a := 0.45 + 0.3 * sin(tt * 30.0)
 					draw_line(Vector2(x, -600), Vector2(x, 200), Color(1, 1, 0.5, a), 4.0)
 				else:
 					var pts := PackedVector2Array()
@@ -725,6 +1022,18 @@ func _draw_objs() -> void:
 						pts.append(Vector2(x + (randf_range(-18, 18) if i > 0 and i < 8 else 0.0), -600.0 + i * 100.0))
 					draw_polyline(pts, Color(1, 1, 0.7), 8.0, true)
 					draw_polyline(pts, Color.WHITE, 3.0, true)
+			"beam":
+				var y: float = o["y"]
+				var fade := clampf((0.55 - float(o["t"])) / 0.15, 0.0, 1.0)
+				if warn:
+					draw_line(Vector2(0, y), Vector2(W, y), Color(1, 0.35, 0.4, 0.7 + 0.3 * sin(tt * 26.0)), 6.0)
+				else:
+					draw_rect(Rect2(0, y - 18, W, 36), Color(1, 0.35, 0.45, 0.4 * fade))
+					draw_rect(Rect2(0, y - 12, W, 24), Color(1, 0.55, 0.6, fade))
+					draw_rect(Rect2(0, y - 4, W, 8), Color(1, 1, 1, fade))
+				for ex in [16.0, W - 16.0]:
+					Art.circle(self, Vector2(ex, y), 18, Color("2b2f3a"))
+					Art.circle(self, Vector2(ex, y), 9, Color("ff5050"))
 			"meteor":
 				Art.ellipse(self, Vector2(float(o["tx"]), 2), 90, 12, Color(1, 0.4, 0.2, 0.25))
 				if not warn and o.has("cx"):

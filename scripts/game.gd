@@ -179,6 +179,9 @@ const DEATHS := {
 	"bosluk": {"t": "Boşluğa Düşüş", "c": "cukur", "s": "son",
 		"d": "Evren zemini havaya kaldırdı. Yerçekimi ise fikrini değiştirmedi. Robotlar uçamaz; kullanım kılavuzunun 3. sayfasında yazıyordu.",
 		"h": "Havadaki parçalar arasında kısa ve kontrollü zıpla. Aşağısı yok."},
+	"isin": {"t": "Kapsül Işını", "c": "elektrik", "s": "son",
+		"d": "Evren ışını 'duygu temizleyici' diye tanıttı. Duyguları temizlemedi ama devreleri tertemiz yaptı.",
+		"h": "Kırmızı çizgi belirince eğil, zıpla ya da başka parçaya geç."},
 	"ekspres": {"t": "Ekspres Rüzgârı", "c": "arac", "s": "metro",
 		"d": "Ekspres durmadan geçti. Arkasından çıkan rüzgâr onu bir sonraki istasyona kadar götürdü. Kartından iki biniş ücreti kesildi.",
 		"h": "Korna ve far ışığı: ekspres geliyor. Rüzgâr geçene kadar eğil (↓)."},
@@ -321,6 +324,8 @@ var lives := START_LIVES
 var game_over := false
 var charms := {}
 var charms_snapshot := {}
+## Final boss'ta ulaşılan tur; ölünce buradan devam edilir (bkz. boss.gd).
+var boss_cp := {}
 var run_log := {}
 var run_time := 0.0
 var last_stage_time := -1.0
@@ -592,14 +597,14 @@ func rumble(weak: float, strong: float, dur: float) -> void:
 		Input.start_joy_vibration(d, clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), dur)
 
 
-## Yazı tipi: okunaklı piksel yazı tipi Pixelify Sans (OFL). Ok işaretleri için Tiny5Oklar
+## Yazı tipi: Pixelify Sans'ın (OFL) karışan harfleri yeniden çizilmiş kopyası PixelifyOkunur. Ok işaretleri için Tiny5Oklar
 ## (Tiny5'in okları düzeltilmiş kopyası), simgeler için sistem yazı tipi yedekte.
 ## Başlıklar aynı yazı tipinin kalın ağırlığı.
 func _setup_fonts() -> void:
 	var sys := SystemFont.new()
 	sys.font_names = PackedStringArray(["Segoe UI Symbol", "Segoe UI", "Arial"])
 	var arrows := _pixel_font("res://assets/fonts/Tiny5Oklar.ttf", sys)
-	var body: FontFile = load("res://assets/fonts/PixelifySans.ttf")
+	var body: FontFile = load("res://assets/fonts/PixelifyOkunur.ttf")
 	if body == null:
 		font_title = arrows
 		font_body = arrows
@@ -1046,6 +1051,7 @@ func new_run(m: String = "") -> void:
 
 
 func start_stage() -> void:
+	boss_cp = {}
 	charms_snapshot = charms.duplicate()
 	# "Devam Et" ile dönülen bölümde önceki ölümler sayılmaya devam eder ("ölmeden" madalyası)
 	stage_deaths = _resume_stage_deaths

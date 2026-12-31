@@ -373,13 +373,15 @@ static func text_width(s: String, size: int, title: bool = false) -> float:
 	return fnt.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
-static func bubble(ci: CanvasItem, anchor: Vector2, s: String, size: int = 20, bg: Color = Color.WHITE, alpha: float = 1.0) -> void:
-	size = maxi(size, MIN_TEXT)
+## shift: balon ekran kenarında kesilmesin diye gövde yana kayar, kuyruk konuşanda kalır.
+static func bubble(ci: CanvasItem, anchor: Vector2, s: String, size: int = 22, bg: Color = Color.WHITE, alpha: float = 1.0, shift: float = 0.0) -> void:
+	# yazı tipinin ızgarası 11 piksel: yalnız katlarında harf kalınlığı eşit çıkar
+	size = 22 if size <= 22 else 33
 	var fnt: Font = Game.font_body
 	var ts := fnt.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
-	var pad := Vector2(14, 8)
+	var pad := Vector2(16, 8)
 	var h := fnt.get_height(size)
-	var r := Rect2(anchor.x - ts.x * 0.5 - pad.x, anchor.y - h - pad.y * 2.0 - 14.0, ts.x + pad.x * 2.0, h + pad.y * 2.0)
+	var r := Rect2(anchor.x + shift - ts.x * 0.5 - pad.x, anchor.y - h - pad.y * 2.0 - 14.0, ts.x + pad.x * 2.0, h + pad.y * 2.0)
 	var ink := Color(INK, alpha)
 	var fill := Color(bg, alpha)
 	rrect(ci, Rect2(r.position + Vector2(3, 4), r.size), 14, Color(0, 0, 0, 0.18 * alpha))

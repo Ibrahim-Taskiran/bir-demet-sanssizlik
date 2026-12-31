@@ -128,6 +128,8 @@ func _ready() -> void:
 	Sfx.music(MUSIC.get(theme_id, "main"))
 	Sfx.duck(false)
 	hud.banner("BÖLÜM %d · %s" % [idx + 1, Game.cur()["name"]], Game.cur()["flavor"])
+	if boss and not Game.boss_cp.is_empty():
+		boss.resume(Game.boss_cp)
 	Engine.time_scale = Game.time_base()
 	if Game.modifier != "" and idx == 0:
 		var md: Dictionary = Game.MODIFIERS[Game.modifier]

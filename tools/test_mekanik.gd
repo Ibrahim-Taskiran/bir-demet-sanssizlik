@@ -26,6 +26,18 @@ func _ready() -> void:
 	Game.shot = "test" # gerçek kayda yazmasın
 	Game.root = self
 	Game.force_kinds = ["muz"]
+	# iki bölüm ayrı süreçlerde paralel koşabilsin: -- temel | -- boss
+	var part := " ".join(OS.get_cmdline_user_args())
+	if part != "boss":
+		await basic_test()
+	if part != "temel":
+		await boss_test()
+	Engine.time_scale = 1.0
+	print("mekanik: %s" % ("TAMAM" if fails == 0 else "%d HATA" % fails))
+	get_tree().quit(1 if fails else 0)
+
+
+func basic_test() -> void:
 	Game.new_run("normal")
 	Game.route = ["sokak"]
 	Game.stage_index = 0
@@ -94,6 +106,81 @@ func _ready() -> void:
 	p.invuln = 0.0
 	check(st.hit_player("muz", "slip") and not p.alive, "kalkansız vuruş öldürür")
 
+
+## Boss bölümünü son kayıtlı turdan açar.
+func open_boss() -> Stage:
 	Engine.time_scale = 1.0
-	print("mekanik: %s" % ("TAMAM" if fails == 0 else "%d HATA" % fails))
-	get_tree().quit(1 if fails else 0)
+	Game.retry_stage()
+	await frames(5)
+	var st: Stage = Game.current
+	st.sleeping = false
+	st.player.sleeping = false
+	await frames(2)
+	return st
+
+
+## Final boss: kalkan kuralı, turlar, ölünce kaldığı turdan devam, dövüşün uzunluğu.
+func boss_test() -> void:
+	Game.game_over = false
+	Game.lives = 3
+	Game.charms = {}
+	Game.route = ["son"]
+	Game.stage_index = 0
+	Game.boss_cp = {"round": 0, "t": 42.0, "clovers": 2}
+	var st := await open_boss()
+	var b := st.boss
+	var p := st.player
+	check(p.on_ground and is_equal_approx(p.position.y, b.position.y - 40.0), "devam edince parçanın üstünde durur")
+	check(b.phase == "air" and b.hp == 12 and st.stage_t >= 42.0 and st.clovers_got == 2, "ölünce kaldığı turdan devam eder")
+	b.atk_t = 99.0
+	b._throw()
+	await frames(150)
+	check(p.alive and st.hazards.is_empty(), "sokaktaki tehlikeler arenaya girmez")
+	check(b.hp == 12 and b.shots.is_empty(), "kalkan açıkken kalp işlemez")
+
+	# ışın: ayakta duran vurulur, eğilen kurtulur
+	for duck in [true, false]:
+		b._put_on(p, 0)
+		b.objs = [{"k": "beam", "y": -118.0, "warn": 0.2, "t": 0.0}]
+		if duck:
+			Input.action_press("duck")
+		await frames(50)
+		Input.action_release("duck")
+		check(p.alive == duck, "ışın: eğilen kurtulur" if duck else "ışın: ayaktaki vurulur")
+
+	st = await open_boss()
+	b = st.boss
+	Game.debug_god = true
+	b.wave = 3
+	b.atk_t = 0.0
+	await frames(3)
+	check(b.open_t > 0.0, "saldırı dizisi bitince kalkan düşer")
+	for i in 5:
+		b._throw()
+		await frames(10)
+	await frames(60)
+	check(b.rnd == 1 and b.hp == 8 and int(Game.boss_cp["round"]) == 1, "4 isabet turu bitirir (can %d)" % b.hp)
+
+	# zemin parçası düşer ve geri gelir
+	var n := st.geo.blocks.size()
+	b.fall_i = 0
+	b.fall_t = 0.0
+	await frames(90)
+	check(st.geo.blocks.size() == n - 1, "dayanıksız parça düşer")
+	await frames(220)
+	check(st.geo.blocks.size() == n, "parça geri gelir")
+
+	# bot bütün dövüşü oynar: kusursuz atışla bile kısa sürmemeli
+	st = await open_boss()
+	b = st.boss
+	b.rnd = 0
+	b.hp = 12
+	Game.debug_auto = true
+	var t := 0
+	while b.phase == "air" and t < 60 * 180:
+		await frames(1)
+		t += 1
+	Game.debug_auto = false
+	Game.debug_god = false
+	check(b.phase == "outro" and b.hp == 0 and Game.lives == 1, "dövüş son darbeyle biter")
+	check(t > 60 * 35 and t < 60 * 120, "dövüş süresi makul (%d sn)" % (t / 60))

@@ -71,7 +71,7 @@ Hikâye durakları arasındaki yolculuğu **rota haritasından** sen seçersin: 
 ## Öne çıkanlar
 
 - **11 bölüm**: Yatak Odası, Apartman, Sokak, Giyim Mağazası, Semt Pazarı, Park, Kuyumcu, Metro, Çiçekçi, Köprü ve Son Viraj.
-- **47 farklı ölüm**, her biri kendi komik açıklaması ve ipucuyla. Hepsi **Ölüm Albümü**'nde toplanır.
+- **48 farklı ölüm**, her biri kendi komik açıklaması ve ipucuyla. Hepsi **Ölüm Albümü**'nde toplanır.
 - **15 tılsım**: Bisiklet Kaskı'ndan Nazar Boncuğu'na, Süper Pelerin'den Sigorta Poliçesi'ne. Bölüm aralarında seçilir, belirli ölüm türlerinden korur.
 - **3 oyun modu**: Normal, Tek Can ve oyunu bitirince açılan **Kötü Gün** (rüzgârlı, kaygan, ters, hafif, sisli ya da telaşlı gün).
 - **İki aşamalı final boss**: havaya kalkan bir arena ve bulutlu bir geçiş sahnesiyle.
@@ -112,7 +112,11 @@ Son Viraj'da robotları yapan mühendis **Evren** uçan kontrol kapsülüyle kar
 
 1. **Kalpleri topla**: Evren piyano, yıldırım, göktaşı ve güvercin yağdırırken arenada beliren 5 kalbi topla.
 2. **Zemin kopar**: Evren sinirlenir ve ayağının altındaki kaldırımı koparıp havaya kaldırır. Bulutlar ekranı kaplar: *Boss Fight (Aşk Her Şeyi Yener mi?)*
-3. **Havada dövüş**: gökyüzünde süzülen 5 kopuk kaldırım parçası arasında zıplayarak saldırılardan kaç ve kalplerini Evren'e fırlat.
+3. **Havada 3 tur**: Evren'in kapsülü saldırırken kalkanlıdır. 5 kopuk kaldırım parçası arasında kaç, kalp topla. Saldırı dizisi bitince kalkan 5 saniye düşer: kalplerini o zaman fırlat. Her tur 4 isabet ister ve sana 1 can kazandırır.
+   - 2\. turda bastığın parça titreyip düşer, lazer ışını ve çift sürü gelir. 3. turda yıldırım bütün arenayı tarar, kalkan düşse de saldırı durmaz.
+4. **Son darbe**: Evren'in canı bitince sonuncusu hariç bütün canlarını ona fırlat.
+
+Ölürsen bölümün başına değil, ulaştığın tura dönersin.
 
 ## Kontroller
 
