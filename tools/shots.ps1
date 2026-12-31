@@ -1,11 +1,14 @@
 # Ekran görüntüsü alır (pencere ekran dışında açılır) ve verilen klasöre kopyalar.
 # Kullanım: powershell -File tools/shots.ps1 -Out <klasör> stage1 stage5@6 ending@14
+[CmdletBinding(PositionalBinding = $false)]
 param(
 	[string]$Out = "",
 	[string]$Godot = "",
 	[string]$At = "",
 	[Parameter(ValueFromRemainingArguments = $true)][string[]]$Shots
 )
+# Godot yolu UTF-8 yazar; "ş/ı" içeren klasör adı bozulmasın
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $root = Split-Path -Parent $PSScriptRoot
 if ($Godot -eq "") { $Godot = $env:GODOT }
 if ($Godot -eq "" -or -not (Test-Path $Godot)) {
