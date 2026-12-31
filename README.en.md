@@ -149,7 +149,7 @@ The game is about 14,000 lines of GDScript and is built mostly from code: stages
 
 | Component | Description |
 | --- | --- |
-| **Drawing** | Characters and textures are assembled from pixel parts stored as text (`assets/px`). Images are snapped to the virtual pixel grid. |
+| **Drawing** | Characters, icons and textures are assembled from pixel parts stored as text (`assets/px`). Each pose is baked from a skeleton onto the pixel grid and cached; the walk cycle has 12 frames. Images are snapped to the virtual pixel grid. |
 | **Lighting** | A separate low-resolution light buffer (`isik.gd`) that lamps, windows, chandeliers and hazards add light to. |
 | **Time of day** | The game clock drives the sky, sun position, shadow length and color grading (`gun.gd`, `golge.gd`). |
 | **Layers** | Sky, city skyline, buildings, play area and a dark foreground scroll at different speeds. |

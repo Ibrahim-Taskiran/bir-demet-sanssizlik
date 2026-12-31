@@ -673,7 +673,7 @@ func _draw_evren() -> void:
 	Art.circle(self, c + Vector2(0, -20), 88, Color(0.7, 0.9, 1.0, 0.18))
 	Art.ring(self, c + Vector2(0, -20), 88, Color(0.8, 0.95, 1.0, 0.5), 4)
 	var mad := phase in ["lift", "air"] or got >= 3
-	var look := {"facing": face, "hair_style": "short", "hair": Color("a7adb6"), "shirt": Color("eef0f2"),
+	var look := {"facing": face, "hair_style": "short", "hair": Color("a7adb6"), "shirt": Color("eef0f2"), "outfit": "lab", "inner": Color("2f6f7a"), "extra": ["gozluk"],
 		"pants": Color("3a3f4b"), "shoe": Color("2b2b33"), "phase": tt * 2.0,
 		"angry": mad and hurt_t <= 0.0, "shock": hurt_t > 0.0, "pose": "up" if phase == "outro" else "normal"}
 	Art.xform(self, c + Vector2(0, 8), 0.0, Vector2(1.6, 1.6))

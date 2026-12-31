@@ -106,9 +106,8 @@ func _draw() -> void:
 	if not alarm:
 		Art.poly(self, [Vector2(gx + f * 20.0, gy - 80), Vector2(gx + f * 300.0, gy - 150), Vector2(gx + f * 300.0, gy - 10)], Color(1, 0.95, 0.6, 0.18))
 	Art.xform(self, Vector2(gx, gy - 56.0), 0.0, Vector2.ONE)
-	Art.person(self, {"facing": f, "hair_style": "cap", "hair": Color("2b3550"), "shirt": Color("3a4f7a"), "pants": Color("2b2233"),
+	Art.person(self, {"facing": f, "hair_style": "cap", "hair": Color("2b3550"), "shirt": Color("3a4f7a"), "pants": Color("2b2233"), "outfit": "uniforma", "extra": ["biyik"],
 		"phase": tt * (14.0 if alarm else 6.0), "swing": 1.0, "shock": alarm})
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
-	Art.circle(self, Vector2(gx + f * 4.0, gy - 66), 4, Color("e0b44a"))
 	if alarm and int(tt * 6.0) % 2 == 0:
 		Art.circle(self, Vector2(gx, gy - 150), 12, Color(1, 0.2, 0.2, 0.7))

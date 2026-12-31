@@ -92,10 +92,10 @@ func _draw() -> void:
 		var walking := st == 2 or st == 3 or (st == 5 and ax != 0.0)
 		Art.xform(self, Vector2(ax, -56.0 * SCALE), 0.0, Vector2(SCALE, SCALE))
 		Art.person(self, {"facing": face, "hair_style": "scarf", "hair": Color("8e5ea2"), "shirt": Color("c05c7e"),
-			"pants": Color("5a4a6a"), "skirt": true, "phase": t * 9.0, "swing": 1.0 if walking else 0.0,
+			"pants": Color("5a4a6a"), "skirt": true, "outfit": "hirka", "extra": ["gozluk"], "phase": t * 9.0, "swing": 1.0 if walking else 0.0,
 			"pose": "up" if st == 2 else "normal", "shoe": Color("3c3f4a")})
 		Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 		if st == 5 and ax != 0.0:
 			Art.xform(self, Vector2(ax - face * 26.0, -20), -face * 1.2, Vector2.ONE)
-			Art.person(self, {"facing": face, "dead": true, "shirt": Player.SHIRT, "pants": Player.PANTS, "hair": Player.HAIR, "stripe": true})
+			Art.person(self, {"facing": face, "dead": true, "robot": true, "outfit": "pijama", "look": Game.look["pijama"], "hair": Player.HAIR})
 			Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)

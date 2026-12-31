@@ -385,23 +385,22 @@ func _draw() -> void:
 				Art.circle(self, pos + Vector2(-3, -14), 3, Color(1, 1, 1, 0.4))
 				Art.poly(self, [pos + Vector2(-5, -20), pos + Vector2(5, -20), pos + Vector2(0, -24)], Color("4f8a3a"))
 			"yolcu":
-				_runner(pos, f, et, {"hair": Color("2b2233"), "shirt": Color("3c3f4a"), "pants": Color("2e3240"), "case": true}, true)
+				_runner(pos, f, et, {"hair": Color("2b2233"), "shirt": Color("3c3f4a"), "pants": Color("2e3240"), "outfit": "takim", "case": true}, true)
 			"kosucu":
-				_runner(pos, f, et, {"hair": Color("e0b44a"), "hair_style": "cap", "shirt": Color("3fb8a0"), "pants": Color("e0453a")}, false)
+				_runner(pos, f, et, {"hair": Color("e0b44a"), "hair_style": "cap", "shirt": Color("3fb8a0"), "pants": Color("3a4f7a"), "shoe": Color("e0453a")}, false)
 			"olta":
 				_hook(pos)
 			"indirim":
 				var looks := [
-					{"hair": Color("8a5a8a"), "hair_style": "scarf", "shirt": Color("6c8ed8"), "pants": Color("4a3b5c"), "skirt": true},
-					{"hair": Color("c98a2b"), "hair_style": "long", "shirt": Color("e86fa4"), "pants": Color("3c3f4a"), "skirt": true},
-					{"hair": Color("5a4a6a"), "hair_style": "scarf", "shirt": Color("5fae7e"), "pants": Color("4a3b5c"), "skirt": true},
+					{"hair": Color("8a5a8a"), "hair_style": "scarf", "shirt": Color("6c8ed8"), "pants": Color("4a3b5c"), "skirt": true, "outfit": "hirka"},
+					{"hair": Color("c98a2b"), "hair_style": "bun", "shirt": Color("e86fa4"), "pants": Color("3c3f4a"), "skirt": true, "outfit": "elbise"},
+					{"hair": Color("5a4a6a"), "hair_style": "curly", "shirt": Color("5fae7e"), "pants": Color("4a3b5c"), "skirt": true, "outfit": "hirka", "extra": ["gozluk"]},
 				]
 				_runner(pos, f, et, looks[int(e.get("look", 0)) % 3], false)
 				Art.rrect(self, Rect2(pos.x - f * 22.0 - 10.0, pos.y - 46, 20, 22), 3, Color("ffd166"))
 				Art.text(self, pos + Vector2(-f * 22.0 - 9.0, -30), "%", 13, Color("c0392b"), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 			"bekci":
-				_runner(pos, f, et, {"hair": Color("2b3550"), "hair_style": "cap", "shirt": Color("3a4f7a"), "pants": Color("2b2233")}, false)
-				Art.circle(self, pos + Vector2(f * 4.0, -66), 4, Color("e0b44a"))
+				_runner(pos, f, et, {"hair": Color("2b3550"), "hair_style": "cap", "shirt": Color("3a4f7a"), "pants": Color("2b2233"), "outfit": "uniforma", "extra": ["biyik"]}, false)
 			"aski":
 				_rack(pos, et)
 
@@ -532,7 +531,7 @@ func _chihuahua(p: Vector2, f: float, et: float, active: bool) -> void:
 
 
 func _stall(p: Vector2, k: String) -> void:
-	var seller := {"facing": -1.0, "hair_style": "cap", "hair": Color("5a4a6a"), "shirt": Color("f2a33a"), "pants": Color("3c3f4a"),
+	var seller := {"facing": -1.0, "hair_style": "kasket", "hair": Color("6b5a48"), "shirt": Color("d8c49a"), "pants": Color("3c3f4a"), "outfit": "onluk", "extra": ["biyik"],
 		"pose": "up" if triggered and t < 1.5 else "normal"}
 	if Art.tex("h_tezgah_" + k):
 		Art.xform(self, p + Vector2(-34, -50), 0.0, Vector2(0.9, 0.9))
@@ -585,8 +584,6 @@ func _runner(p: Vector2, f: float, et: float, look: Dictionary, briefcase: bool)
 	Art.xform(self, p + Vector2(0, -56.0 * 0.78), 0.0, Vector2(0.78, 0.78))
 	Art.person(self, o)
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
-	if not briefcase:
-		Art.circle(self, p + Vector2(-f * 2.0, -86), 5, Art.INK)
 	_speed_lines(p, f, 26.0)
 
 
@@ -602,9 +599,10 @@ func _hook(p: Vector2) -> void:
 
 
 func _fisher(p: Vector2, cast: bool) -> void:
-	draw_rect(Rect2(p.x - 26, p.y - 34, 30, 34), Color("6c8ed8"))
+	Px.icon(self, "kova", p + Vector2(-10, -16), Art.PIX)
 	Art.xform(self, p + Vector2(-46, -56.0 * 0.85), 0.0, Vector2(0.85, 0.85))
-	Art.person(self, {"facing": -1.0, "hair_style": "cap", "hair": Color("3c3f4a"), "shirt": Color("8a7a62"), "pants": Color("3a4f7a"), "pose": "up" if cast else "normal"})
+	Art.person(self, {"facing": -1.0, "hair_style": "sapka", "hair": Color("b89a5a"), "under": Color("a8a29a"), "shirt": Color("8aa0b8"), "pants": Color("3a4f7a"),
+		"outfit": "yelek", "extra": ["sakal"], "pose": "up" if cast else "normal"})
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	if not cast:
 		draw_line(p + Vector2(-30, -60), p + Vector2(-150, -170), Color("5e3b24"), 3.0)

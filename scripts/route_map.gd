@@ -111,9 +111,7 @@ func _draw() -> void:
 		Art.rrect(self, Rect2(r.position + Vector2(6, 8), r.size), 22, Color(0, 0, 0, 0.2 * a))
 		Art.rrect(self, r.grow(4), 24, Color(Art.YELLOW if focus else Art.INK, a))
 		Art.rrect(self, r, 20, Color(Art.CREAM, a))
-		var head := Color("f2d13a") if taxi else Color("8fd3f5")
-		Art.rrect(self, Rect2(r.position, Vector2(r.size.x, 110)), 20, Color(head, a))
-		_icon(id2, r.position + Vector2(CW * 0.5, 58), a)
+		_postcard(id2, Rect2(r.position + Vector2(12, 14), Vector2(CW - 24, 98)), a)
 		var title := "Taksi" if taxi else str(Game.stage_info(id2)["name"])
 		Art.text(self, r.position + Vector2(0, 150), title, 28, Color(Art.INK, a), HORIZONTAL_ALIGNMENT_CENTER, CW, true)
 		Art.mtext(self, r.position + Vector2(22, 182), Game.TRAVEL[id2]["d"], 18, Color(Art.INK, 0.8 * a), CW - 44, HORIZONTAL_ALIGNMENT_CENTER)
@@ -137,33 +135,28 @@ func _draw() -> void:
 	Art.text(self, Vector2(0, 640), "%s/%s seç  ·  %s onayla  ·  ya da tıkla" % [Game.label("left"), Game.label("right"), Game.label("confirm")], 16, Color(Art.INK, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 1280)
 
 
-func _icon(id: String, c: Vector2, a: float) -> void:
-	match id:
-		"taksi":
-			Art.rrect(self, Rect2(c.x - 50, c.y - 10, 100, 34), 10, Color(Color("f2d13a").darkened(0.15), a))
-			Art.rrect(self, Rect2(c.x - 30, c.y - 34, 60, 28), 8, Color(Color("f2d13a").darkened(0.15), a))
-			Art.rrect(self, Rect2(c.x - 24, c.y - 30, 48, 18), 4, Color(Color("cfe7f2"), a))
-			Art.circle(self, c + Vector2(-28, 26), 11, Color(Art.INK, a))
-			Art.circle(self, c + Vector2(28, 26), 11, Color(Art.INK, a))
-			Art.rrect(self, Rect2(c.x - 14, c.y - 44, 28, 10), 3, Color(Art.INK, a))
-		"metro":
-			Art.rrect(self, Rect2(c.x - 50, c.y - 36, 100, 64), 14, Color(Color("6c8ed8"), a))
-			Art.rrect(self, Rect2(c.x - 40, c.y - 26, 80, 26), 6, Color(Color("cfe7f2"), a))
-			Art.circle(self, c + Vector2(-26, 18), 6, Color(Art.YELLOW, a))
-			Art.circle(self, c + Vector2(26, 18), 6, Color(Art.YELLOW, a))
-		"park":
-			Art.circle(self, c + Vector2(-20, -10), 26, Color(Color("5fae4f"), a))
-			Art.circle(self, c + Vector2(18, -16), 30, Color(Color("6fbf5a"), a))
-			draw_rect(Rect2(c.x - 4, c.y + 6, 10, 30), Color(Color("7a5232"), a))
-		"pazar":
-			Art.rrect(self, Rect2(c.x - 50, c.y - 6, 100, 40), 6, Color(Color("9b6b43"), a))
-			for k in 5:
-				Art.circle(self, c + Vector2(-36 + k * 18, -10), 9, Color([Color("e0453a"), Color("f2a33a"), Color("3fae5f")][k % 3], a))
-			Art.poly(self, [c + Vector2(-56, -26), c + Vector2(56, -26), c + Vector2(46, -40), c + Vector2(-46, -40)], Color(Color("e0453a"), a))
-		"kopru":
-			draw_arc(c + Vector2(0, 30), 56, PI, TAU, 20, Color(Color("c0392b"), a), 8.0)
-			draw_line(c + Vector2(-60, 20), c + Vector2(60, 20), Color(Art.INK, a), 6.0)
-		_:
-			for k in 3:
-				var h := 40.0 + k * 12.0
-				draw_rect(Rect2(c.x - 50 + k * 36, c.y + 30 - h, 30, h), Color([Color("f4b6a0"), Color("a8d0e6"), Color("f6e3a1")][k], a))
+## Kartpostal: bölümün kendi görsellerinden küçük sahne. "g": [görsel, orta x, alt kenar], çerçeveye göre.
+const SCENES := {
+	"sokak": {"sky": Color("8fd3f5"), "ground": Color("5a6272"), "g": [["a_siluet", 153, 92], ["bina_sari", 48, 146], ["bina_ahsap", 153, 150], ["bina_pembe", 256, 144]]},
+	"pazar": {"sky": Color("8fd3f5"), "ground": Color("d8c49a"), "g": [["a_siluet", 153, 80], ["tezgah_yesil", 262, 90], ["tezgah_mavi", 40, 90], ["tezgah_kirmizi", 152, 95]]},
+	"park": {"sky": Color("8fd3f5"), "ground": Color("5fae4f"), "g": [["a_siluet", 153, 56], ["a_orman", 60, 92], ["a_orman", 316, 92], ["park_cesme", 236, 95], ["park_kameriye", 92, 118]]},
+	"metro": {"sky": Color("4a4f5c"), "ground": Color("2b2f3a"), "g": [["metro_vagon", 72, 86], ["metro_vagon", 234, 86], ["metro_kolon", 153, 98]]},
+	"kopru": {"sky": Color("f6b06a"), "ground": Color("3f7f8a"), "g": [["kopru_cami", 84, 86], ["a_siluet", 330, 82], ["kopru_vapur", 212, 93]]},
+	"taksi": {"sky": Color("f2c56a"), "ground": Color("5a6272"), "g": [["bina_kose", 60, 150], ["bina_tas", 168, 150], ["bina_sari", 268, 146], ["h_araba_kirmizi", 70, 88], ["h_araba_mavi", 240, 88], ["h_araba_taksi", 153, 94]]},
+}
+
+
+func _postcard(id: String, r: Rect2, a: float) -> void:
+	var sc: Dictionary = SCENES[id]
+	draw_rect(r.grow(3), Color(Art.INK, a))
+	draw_rect(r, Color(sc["sky"], a))
+	draw_rect(Rect2(r.position.x, r.end.y - 16, r.size.x, 16), Color(sc["ground"], a))
+	for g in sc["g"]:
+		var t := Art.tex(g[0])
+		if t == null:
+			continue
+		# minyatür: görsel pikseli 1 birim, çerçeveden taşan kısım kırpılır
+		var full := Rect2(r.position + Vector2(g[1], g[2]) - t.get_size() * Vector2(0.5, 1.0), t.get_size())
+		full.position = full.position.round()
+		var on := full.intersection(r)
+		draw_texture_rect_region(t, on, Rect2(on.position - full.position, on.size), Color(1, 1, 1, a))

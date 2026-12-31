@@ -17,6 +17,8 @@ const ICON_PAL := {
 	"R": Color("e2445c"), "r": Color("a82a44"), "p": Color("ff8fa0"), "Y": Color("ffd166"), "y": Color("e09a3a"),
 	"O": Color("ff9a5a"), "N": Color("5fae4f"), "n": Color("3a7a3a"), "M": Color("9be08a"), "B": Color("6c8ed8"),
 	"b": Color("3d5aa0"), "K": Color("2b2233"), "e": Color("4a4054"),
+	"V": Color("9b6ad6"), "v": Color("6a43a0"), "T": Color("a0694a"), "t": Color("6b4430"), "S": Color("e0b070"), "s": Color("a8743a"),
+	"C": Color("3fb8a0"), "c": Color("25806e"), "L": Color("8fd0f5"),
 }
 
 
@@ -45,6 +47,20 @@ static func pivot(file: String, part: String) -> Vector2:
 	return parts(file)[part]["pivot"]
 
 
+static func image(file: String, part: String, pal: Dictionary) -> Image:
+	var rows: PackedStringArray = parts(file)[part]["rows"]
+	var w := 0
+	for r in rows:
+		w = maxi(w, r.length())
+	var img := Image.create(w, rows.size(), false, Image.FORMAT_RGBA8)
+	for y in rows.size():
+		var r: String = rows[y]
+		for x in r.length():
+			if pal.has(r[x]):
+				img.set_pixel(x, y, pal[r[x]])
+	return img
+
+
 static func tex(file: String, part: String, pal: Dictionary) -> Texture2D:
 	var fc = _cache.get(file)
 	if fc == null:
@@ -57,17 +73,7 @@ static func tex(file: String, part: String, pal: Dictionary) -> Texture2D:
 	var hit = pc.get(pal)
 	if hit != null:
 		return hit
-	var rows: PackedStringArray = parts(file)[part]["rows"]
-	var w := 0
-	for r in rows:
-		w = maxi(w, r.length())
-	var img := Image.create(w, rows.size(), false, Image.FORMAT_RGBA8)
-	for y in rows.size():
-		var r: String = rows[y]
-		for x in r.length():
-			if pal.has(r[x]):
-				img.set_pixel(x, y, pal[r[x]])
-	var t := ImageTexture.create_from_image(img)
+	var t := ImageTexture.create_from_image(image(file, part, pal))
 	# kopya: çağıran paleti sonradan değiştirirse anahtar bozulmasın
 	pc[pal.duplicate()] = t
 	return t

@@ -149,7 +149,7 @@ Oyun yaklaşık 14.000 satır GDScript'ten oluşur ve büyük ölçüde koddan k
 
 | Bileşen | Açıklama |
 | --- | --- |
-| **Çizim** | Karakterler ve dokular metin olarak saklanan piksel parçalardan (`assets/px`) kurulur. Görseller sanal piksel ızgarasına oturtulur. |
+| **Çizim** | Karakterler, simgeler ve dokular metin olarak saklanan piksel parçalardan (`assets/px`) kurulur. Her poz iskeletten piksel ızgarasına işlenip saklanır; yürüyüş 12 karedir. Görseller sanal piksel ızgarasına oturtulur. |
 | **Işık** | Düşük çözünürlüklü ayrı bir ışık tamponu (`isik.gd`); lambalar, pencereler, avizeler ve tehlikeler buraya ışık ekler. |
 | **Gün döngüsü** | Oyun saati gökyüzünü, güneşin yerini, gölge boyunu ve renk düzenini belirler (`gun.gd`, `golge.gd`). |
 | **Katmanlar** | Gökyüzü, şehir silüeti, binalar, oyun alanı ve karanlık ön plan farklı hızlarda kayar. |

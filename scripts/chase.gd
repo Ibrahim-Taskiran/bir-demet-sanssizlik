@@ -53,7 +53,7 @@ func _draw() -> void:
 		var bx := x - 60.0 - (i % 4) * 34.0
 		var by := Stage.GROUND - (i / 4) * 16.0
 		var ph := tt * 14.0 + i * 1.3
-		var look := {"facing": 1.0, "phase": ph, "swing": 1.0, "hair_style": "scarf" if i % 2 == 0 else "long",
+		var look := {"facing": 1.0, "phase": ph, "swing": 1.0, "hair_style": ["scarf", "bun", "scarf", "curly"][i % 4], "outfit": ["hirka", "elbise", "", "hirka"][i % 4],
 			"hair": [Color("8a5a8a"), Color("c98a2b"), Color("5a4a6a"), Color("7a3b2e")][i % 4],
 			"shirt": [Color("6c8ed8"), Color("e86fa4"), Color("5fae7e"), Color("f2a33a")][i % 4], "pants": Color("4a3b5c"), "skirt": true,
 			"shock": i % 3 == 0, "pose": "up" if i % 3 == 1 else "normal"}

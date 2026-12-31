@@ -183,33 +183,85 @@ static func fill(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 	ci.draw_polygon(clean, cols)
 
 
+## Piksel şekil maskeleri (beyaz): [tür, en, boy, kalınlık] -> doku. Daire, halka, kalp ve parıltı
+## sprite'larla aynı ızgarada görünsün diye çokgen yerine bunlar boyanır.
+static var _shapes := {}
+
+
+static func _shape(kind: String, w: int, h: int, t: int = 0) -> Texture2D:
+	var key := [kind, w, h, t]
+	var hit = _shapes.get(key)
+	if hit != null:
+		return hit
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	match kind:
+		"disk":
+			_disk_rows(img, Vector2.ZERO, w, h, Color.WHITE)
+		"halka":
+			_disk_rows(img, Vector2.ZERO, w, h, Color.WHITE)
+			_disk_rows(img, Vector2(t, t), w - 2 * t, h - 2 * t, Color(1, 1, 1, 0))
+		"hacim":
+			# altta gölge hilali, sol üstte parlama
+			_disk_rows(img, Vector2.ZERO, w, h, Color(0, 0, 0, 0.14))
+			_disk_rows(img, Vector2(-w * 0.08, -h * 0.16), w, h, Color(0, 0, 0, 0))
+			_disk_rows(img, Vector2(w * 0.2, h * 0.14), int(w * 0.28), int(h * 0.2), Color(1, 1, 1, 0.24))
+		_:
+			for y in h:
+				for x in w:
+					var p := Vector2((x + 0.5) / w, (y + 0.5) / h) * 2.0 - Vector2.ONE
+					var inside := absf(p.x * p.y) < 0.07 and p.length() < 0.98
+					if kind == "kalp":
+						var q := Vector2(p.x * 1.16, 0.12 - p.y * 1.1)
+						inside = pow(q.length_squared() - 1.0, 3.0) - q.x * q.x * q.y * q.y * q.y <= 0.0
+					if inside:
+						img.set_pixel(x, y, Color.WHITE)
+	hit = ImageTexture.create_from_image(img)
+	_shapes[key] = hit
+	return hit
+
+
+static func _disk_rows(img: Image, at: Vector2, w: int, h: int, col: Color) -> void:
+	for y in h:
+		var k := (y + 0.5) / h * 2.0 - 1.0
+		var half := maxf(0.5, w * 0.5 * sqrt(maxf(0.0, 1.0 - k * k)))
+		var x0 := roundi(w * 0.5 - half)
+		img.fill_rect(Rect2i(Vector2i(at.round()) + Vector2i(x0, y), Vector2i(w - 2 * x0, 1)), col)
+
+
+## Ortası c, yarı boyutları r olan maskeyi ızgaraya oturtup boyar.
+static func _blot(ci: CanvasItem, kind: String, c: Vector2, r: Vector2, col: Color, t: int = 0) -> Rect2:
+	var n := Vector2i(maxi(1, roundi(r.x * 2.0 / PIX)), maxi(1, roundi(r.y * 2.0 / PIX)))
+	if kind == "kalp" or kind == "parilti":
+		# tek sayı: ortadaki çentik ve ışın tam bir piksele otursun
+		n.x |= 1
+		n.y |= 1 if kind == "parilti" else 0
+	var sz := Vector2(n) * PIX
+	var at := Rect2((c - sz * 0.5).snapped(Vector2(PIX, PIX)), sz)
+	ci.draw_texture_rect(_shape(kind, n.x, n.y, t), at, false, col)
+	return at
+
+
 static func circle(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
-	if ol > 0.0:
-		r += ol
-		col = Color(ol_col, ol_col.a * col.a)
-	ci.draw_circle(c, r, col, true, -1.0, true)
-	if shade and ol <= 0.0 and r >= 7.0 and col.a > 0.5:
-		# hacim: alt yarıya gölge hilali, üstte küçük parlama
-		ci.draw_circle(c + Vector2(0, r * 0.28), r * 0.7, Color(0, 0, 0, 0.07 * col.a), true, -1.0, true)
-		ci.draw_circle(c + Vector2(-r * 0.32, -r * 0.38), r * 0.26, Color(1, 1, 1, 0.16 * col.a), true, -1.0, true)
+	ellipse(ci, c, r, r, col)
 
 
 static func ring(ci: CanvasItem, c: Vector2, r: float, col: Color, w: float = 2.0) -> void:
-	ci.draw_arc(c, r, 0.0, TAU, 32, col, w, true)
+	_blot(ci, "halka", c, Vector2(r + w * 0.5, r + w * 0.5), col, maxi(1, roundi(w / PIX)))
 
 
-static func ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color, seg: int = 24) -> void:
-	if absf(rx) < 0.5 or absf(ry) < 0.5:
+static func ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color) -> void:
+	rx = absf(rx)
+	ry = absf(ry)
+	if rx < 0.5 or ry < 0.5:
 		return
 	if ol > 0.0:
-		rx += ol * signf(rx)
-		ry += ol * signf(ry)
+		rx += ol
+		ry += ol
 		col = Color(ol_col, ol_col.a * col.a)
-	var pts := PackedVector2Array()
-	for i in seg:
-		var a := TAU * float(i) / float(seg)
-		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
-	fill(ci, pts, col)
+	var at := _blot(ci, "disk", c, Vector2(rx, ry), col)
+	if shade and ol <= 0.0 and minf(rx, ry) >= 7.0 and col.a > 0.5:
+		var n := Vector2i(at.size / PIX)
+		ci.draw_texture_rect(_shape("hacim", n.x, n.y), at, false, Color(1, 1, 1, col.a))
 
 
 static func rrect(ci: CanvasItem, r: Rect2, rad: float, col: Color) -> void:
@@ -217,22 +269,24 @@ static func rrect(ci: CanvasItem, r: Rect2, rad: float, col: Color) -> void:
 		r = r.grow(ol)
 		rad += ol
 		col = Color(ol_col, ol_col.a * col.a)
-	rad = minf(rad, minf(r.size.x, r.size.y) * 0.5)
-	if rad <= 0.5:
+	var g := Vector2(PIX, PIX)
+	r = Rect2(r.position.snapped(g), r.size.snapped(g).max(g))
+	var n := mini(roundi(rad / PIX), int(minf(r.size.x, r.size.y) * 0.5 / PIX))
+	if n < 1:
 		ci.draw_rect(r, col)
 		return
-	var pts := PackedVector2Array()
-	var cs := [
-		Vector2(r.end.x - rad, r.position.y + rad), Vector2(r.end.x - rad, r.end.y - rad),
-		Vector2(r.position.x + rad, r.end.y - rad), Vector2(r.position.x + rad, r.position.y + rad),
-	]
-	for k in 4:
-		var c: Vector2 = cs[k]
-		var a0 := -PI * 0.5 + k * PI * 0.5
-		for i in 7:
-			var a := a0 + PI * 0.5 * float(i) / 6.0
-			pts.append(c + Vector2(cos(a), sin(a)) * rad)
-	fill(ci, pts, col)
+	# köşeler daire maskesinin çeyrekleri, gerisi düz dikdörtgen
+	var q := n * PIX
+	var t := _shape("disk", n * 2, n * 2)
+	for i in 4:
+		var k := Vector2(i % 2, i / 2)
+		ci.draw_texture_rect_region(t, Rect2(r.position + k * (r.size - Vector2(q, q)), Vector2(q, q)), Rect2(k * n, Vector2(n, n)), col)
+	ci.draw_rect(Rect2(r.position.x, r.position.y + q, r.size.x, r.size.y - q * 2.0), col)
+	ci.draw_rect(Rect2(r.position.x + q, r.position.y, r.size.x - q * 2.0, q), col)
+	ci.draw_rect(Rect2(r.position.x + q, r.end.y - q, r.size.x - q * 2.0, q), col)
+	if shade and ol <= 0.0 and col.a > 0.5 and q <= 10.0 and minf(r.size.x, r.size.y) >= 14.0:
+		ci.draw_rect(Rect2(r.position.x + q, r.position.y, r.size.x - q * 2.0, PIX), Color(1, 1, 1, 0.2 * col.a))
+		ci.draw_rect(Rect2(r.position.x + q, r.end.y - PIX * 2.0, r.size.x - q * 2.0, PIX * 2.0), Color(0, 0, 0, 0.13 * col.a))
 
 
 static func limb(ci: CanvasItem, a: Vector2, b: Vector2, w: float, col: Color) -> void:
@@ -355,84 +409,36 @@ static func person(ci: CanvasItem, o: Dictionary) -> void:
 
 
 ## Yüzük kutusu. open: 0 kapalı, 1 tamamen açık (pırlanta parlar).
-static func ring_box(ci: CanvasItem, p: Vector2, open: float, s: float = 1.0) -> void:
-	var red := Color("b0243c")
-	rrect(ci, Rect2(p.x - 9 * s, p.y - 8 * s, 18 * s, 10 * s), 3 * s, red)
-	if open <= 0.05:
-		rrect(ci, Rect2(p.x - 9 * s, p.y - 14 * s, 18 * s, 7 * s), 3 * s, red.lightened(0.1))
+static func ring_box(ci: CanvasItem, p: Vector2, open: float) -> void:
+	if open < 0.5:
+		Px.icon(ci, "kutu", p + Vector2(0, -5), PIX)
 		return
-	rrect(ci, Rect2(p.x - 9 * s, p.y - 8 * s - 12 * s * open, 18 * s, 10 * s * open), 3 * s, red.darkened(0.2))
-	if ol > 0.0:
-		return
-	rrect(ci, Rect2(p.x - 7 * s, p.y - 8 * s, 14 * s, 4 * s), 1, Color("f5e6ea"))
-	ci.draw_arc(p + Vector2(0, -10) * s, 4.5 * s, 0.0, TAU, 14, Color("e0b44a"), 2.0 * s, true)
-	poly(ci, [p + Vector2(-3, -15) * s, p + Vector2(3, -15) * s, p + Vector2(0, -19) * s], Color("d8f4ff"))
+	Px.icon(ci, "kutu_acik", p + Vector2(0, -12), PIX)
 	var tw := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
-	sparkle(ci, p + Vector2(4, -20) * s, (3.0 + 4.0 * tw) * s * open, Color(1, 1, 1, 0.9))
+	sparkle(ci, p + Vector2(4, -20), 4.0 + 5.0 * tw, Color(1, 1, 1, 0.9))
 
 
 static func sparkle(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
-	poly(ci, [c + Vector2(0, -r), c + Vector2(r * 0.22, 0), c + Vector2(0, r), c + Vector2(-r * 0.22, 0)], col)
-	poly(ci, [c + Vector2(-r, 0), c + Vector2(0, -r * 0.22), c + Vector2(r, 0), c + Vector2(0, r * 0.22)], col)
+	_blot(ci, "parilti", c, Vector2(r, r), col)
 
 
-## Hikâye eşyası simgeleri (HUD): "suit", "ring", "bouquet".
+## Hikâye eşyası simgeleri (HUD): "suit", "ring", "bouquet". Alınmamış olan karartı olarak durur.
 static func quest_icon(ci: CanvasItem, id: String, c: Vector2, have: bool) -> void:
-	var a := 1.0 if have else 0.3
-	circle(ci, c, 15, Color(INK, 0.8))
-	circle(ci, c, 13, Color(CREAM, a) if have else Color(1, 1, 1, 0.12))
-	match id:
-		"suit":
-			poly(ci, [c + Vector2(-8, -7), c + Vector2(8, -7), c + Vector2(9, 9), c + Vector2(-9, 9)], Color(Color("2c3550"), a))
-			poly(ci, [c + Vector2(-3, -7), c + Vector2(3, -7), c + Vector2(0, 1)], Color(1, 1, 1, a))
-			poly(ci, [c + Vector2(-1.5, -5), c + Vector2(1.5, -5), c + Vector2(1.5, 3), c + Vector2(-1.5, 3)], Color(Color("d6334a"), a))
-		"ring":
-			ci.draw_arc(c + Vector2(0, 3), 6.5, 0.0, TAU, 16, Color(Color("e0b44a"), a), 2.5, true)
-			poly(ci, [c + Vector2(-4, -4), c + Vector2(4, -4), c + Vector2(0, -10)], Color(Color("7cc3ff"), a))
-		"bouquet":
-			for i in 3:
-				circle(ci, c + Vector2(-5 + i * 5, -4 - (i % 2) * 3), 3.5, Color([Color("e2445c"), Color("ffd35a"), Color("f38bb3")][i], a))
-			poly(ci, [c + Vector2(-6, 0), c + Vector2(6, 0), c + Vector2(1.5, 10), c + Vector2(-1.5, 10)], Color(Color("f3cadb"), a))
+	Px.icon(ci, {"suit": "e_takim", "ring": "e_yuzuk", "bouquet": "e_buket_k"}[id], c, PIX, Color.WHITE if have else Color(0.4, 0.36, 0.48, 0.5))
 
 
+## Elektrik çarpmasında yanıp sönen iskelet.
 static func skeleton(ci: CanvasItem) -> void:
 	var bone := Color("f7f3e8")
-	rrect(ci, Rect2(-15, -26, 30, 40), 10, Color(0.1, 0.1, 0.12))
-	circle(ci, Vector2(0, -42), 19.0, Color(0.1, 0.1, 0.12))
-	circle(ci, Vector2(0, -42), 15.0, bone)
-	circle(ci, Vector2(5, -44), 4.0, INK)
-	circle(ci, Vector2(-5, -44), 4.0, INK)
-	ci.draw_line(Vector2(-6, -33), Vector2(6, -33), INK, 2.0)
-	ci.draw_line(Vector2(0, -26), Vector2(0, 12), bone, 3.0)
-	for i in 4:
-		ci.draw_line(Vector2(-10, -20 + i * 7), Vector2(10, -20 + i * 7), bone, 2.0)
-	limb(ci, Vector2(-3, 10), Vector2(-7, 56), 3.0, bone)
-	limb(ci, Vector2(3, 10), Vector2(7, 56), 3.0, bone)
-	limb(ci, Vector2(-10, -14), Vector2(-26, -40), 3.0, bone)
-	limb(ci, Vector2(10, -14), Vector2(26, -40), 3.0, bone)
+	person(ci, {"outfit": "iskelet", "hair_style": "kafatasi", "pose": "up", "skin": bone, "shirt": bone, "pants": bone, "shoe": bone})
 
 
-static func bouquet(ci: CanvasItem, p: Vector2, s: float = 1.0) -> void:
-	var stem := Color("4f8a3a")
-	for i in 5:
-		ci.draw_line(p + Vector2((i - 2) * 1.5, 8) * s, p + Vector2((i - 2) * 4.0, -20) * s, stem, 2.0 * s, true)
-	ellipse(ci, p + Vector2(-12, -18) * s, 7 * s, 3 * s, Color("5fae4f"))
-	ellipse(ci, p + Vector2(12, -19) * s, 7 * s, 3 * s, Color("5fae4f"))
-	var cols := [Color("e2445c"), Color("f38bb3"), Color("ffd35a"), Color("ffffff"), Color("e2445c"), Color("c7477f")]
-	var offs := [Vector2(-9, -24), Vector2(0, -30), Vector2(9, -24), Vector2(-4, -20), Vector2(5, -19), Vector2(-13, -17)]
-	for i in offs.size():
-		var o: Vector2 = offs[i]
-		circle(ci, p + o * s, 6.0 * s, cols[i])
-		circle(ci, p + o * s, 2.2 * s, Color("c4661f") if i == 2 else Color("ffe08a"))
-	poly(ci, [p + Vector2(-14, -16) * s, p + Vector2(14, -16) * s, p + Vector2(4, 14) * s, p + Vector2(-4, 14) * s], Color("f9e3ee"))
-	poly(ci, [p + Vector2(-14, -16) * s, p + Vector2(0, -16) * s, p + Vector2(-4, 14) * s], Color("f3cadb"))
-	ci.draw_line(p + Vector2(-8, 0) * s, p + Vector2(8, 0) * s, Color("e2445c"), 3.0 * s)
+static func bouquet(ci: CanvasItem, p: Vector2) -> void:
+	Px.icon(ci, "buket", p + Vector2(0, -9), PIX)
 
 
 static func heart(ci: CanvasItem, c: Vector2, s: float, col: Color) -> void:
-	circle(ci, c + Vector2(-s * 0.5, -s * 0.25), s * 0.56, col)
-	circle(ci, c + Vector2(s * 0.5, -s * 0.25), s * 0.56, col)
-	poly(ci, [c + Vector2(-s * 1.04, -s * 0.12), c + Vector2(s * 1.04, -s * 0.12), c + Vector2(0, s * 1.05)], col)
+	_blot(ci, "kalp", c + Vector2(0, s * 0.1), Vector2(s * 1.06, s * 0.98), col)
 
 
 static func skull(ci: CanvasItem, c: Vector2, s: float, col: Color) -> void:
@@ -457,76 +463,11 @@ static func tombstone(ci: CanvasItem, base: Vector2, w: float, h: float) -> void
 
 # ------------------------------------------------------------ tılsım ikonları
 
+## r >= 30 kart boyu (renkli madalyon içinde), daha küçüğü HUD boyu simge.
 static func charm_icon(ci: CanvasItem, id: String, c: Vector2, r: float) -> void:
-	var col: Color = Game.CHARMS[id]["col"]
-	circle(ci, c, r + 3.0, INK)
-	circle(ci, c, r, col.lightened(0.55))
-	var k := r / 30.0
-	ci.draw_set_transform(c, 0.0, Vector2(k, k))
-	match id:
-		"kask":
-			arc_cap(ci, Vector2(0, 6), 20, PI, TAU, 1.0, col)
-			ci.draw_rect(Rect2(-22, 4, 44, 5), col.darkened(0.3))
-			ci.draw_line(Vector2(-8, -12), Vector2(-4, 2), Color.WHITE, 3.0)
-			ci.draw_line(Vector2(4, -13), Vector2(6, 2), Color.WHITE, 3.0)
-		"terlik":
-			ellipse(ci, Vector2(0, 6), 20, 8, col)
-			rrect(ci, Rect2(-8, -8, 18, 12), 5, col.darkened(0.3))
-		"corap":
-			poly(ci, [Vector2(-8, -20), Vector2(6, -20), Vector2(6, 6), Vector2(18, 6), Vector2(18, 18), Vector2(-8, 18)], col)
-			ci.draw_rect(Rect2(-8, -14, 14, 4), Color.WHITE)
-			ci.draw_rect(Rect2(-8, -6, 14, 4), Color.WHITE)
-		"parasut":
-			arc_cap(ci, Vector2(0, -4), 20, PI, TAU, 1.0, col)
-			for x in [-18, -6, 6, 18]:
-				ci.draw_line(Vector2(x, -4), Vector2(0, 16), INK, 1.5)
-			ci.draw_rect(Rect2(-5, 14, 10, 8), col.darkened(0.3))
-		"biskuvi":
-			ci.draw_rect(Rect2(-12, -5, 24, 10), col)
-			for p in [Vector2(-14, -6), Vector2(-14, 6), Vector2(14, -6), Vector2(14, 6)]:
-				circle(ci, p, 7.0, col)
-		"kulaklik":
-			ci.draw_arc(Vector2(0, 4), 17, PI, TAU, 16, INK, 4.0, true)
-			rrect(ci, Rect2(-22, 0, 10, 16), 4, col)
-			rrect(ci, Rect2(12, 0, 10, 16), 4, col)
-		"yelek":
-			poly(ci, [Vector2(-16, -18), Vector2(-5, -18), Vector2(0, -6), Vector2(5, -18), Vector2(16, -18), Vector2(18, 20), Vector2(-18, 20)], col)
-			ci.draw_rect(Rect2(-17, 4, 34, 5), Color("f5f5f5"))
-		"ilac":
-			ci.draw_set_transform(c, -0.7, Vector2(k, k))
-			rrect(ci, Rect2(-20, -8, 20, 16), 8, col)
-			rrect(ci, Rect2(0, -8, 20, 16), 8, Color.WHITE)
-			ci.draw_rect(Rect2(-2, -8, 4, 16), Color.WHITE)
-		"cizme":
-			poly(ci, [Vector2(-10, -20), Vector2(6, -20), Vector2(6, 6), Vector2(20, 8), Vector2(20, 20), Vector2(-10, 20)], col)
-			ci.draw_rect(Rect2(-12, -22, 20, 5), col.darkened(0.25))
-		"nazar":
-			circle(ci, Vector2.ZERO, 20.0, Color("1f4fb5"))
-			circle(ci, Vector2.ZERO, 13.0, Color.WHITE)
-			circle(ci, Vector2.ZERO, 8.0, Color("7cc3ff"))
-			circle(ci, Vector2.ZERO, 4.5, INK)
-		"kahve":
-			rrect(ci, Rect2(-14, -6, 24, 24), 5, Color.WHITE)
-			ci.draw_arc(Vector2(12, 5), 6, -PI * 0.5, PI * 0.5, 10, Color.WHITE, 3.0)
-			ci.draw_rect(Rect2(-12, -4, 20, 5), col)
-			for x in [-6, 2]:
-				ci.draw_line(Vector2(x, -10), Vector2(x + 3, -20), Color(1, 1, 1, 0.8), 2.0)
-		"sigorta":
-			rrect(ci, Rect2(-16, -20, 32, 40), 4, Color.WHITE)
-			for i in 4:
-				ci.draw_line(Vector2(-10, -10 + i * 7), Vector2(10, -10 + i * 7), Color(INK, 0.5), 2.0)
-			circle(ci, Vector2(8, 12), 7.0, col)
-		"pelerin":
-			poly(ci, [Vector2(-10, -18), Vector2(10, -18), Vector2(20, 20), Vector2(-20, 20)], col)
-			circle(ci, Vector2(0, -18), 5.0, YELLOW)
-		"para":
-			circle(ci, Vector2.ZERO, 20.0, col.darkened(0.2))
-			circle(ci, Vector2.ZERO, 16.0, col)
-			ci.draw_string(Game.font_title, Vector2(-8, 10), "₺", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col.darkened(0.45))
-		"yay":
-			var pts := PackedVector2Array()
-			for i in 9:
-				pts.append(Vector2(-8 + (i % 2) * 16, 18 - i * 3.5))
-			ci.draw_polyline(pts, INK, 2.5)
-			ellipse(ci, Vector2(0, -16), 18, 7, col)
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var big := r >= 30.0
+	if big:
+		var col: Color = Game.CHARMS[id]["col"]
+		circle(ci, c, r + 4.0, INK)
+		circle(ci, c, r, col.lightened(0.55))
+	Px.icon(ci, "t_" + id, c, PIX * 2.0 if big else PIX)

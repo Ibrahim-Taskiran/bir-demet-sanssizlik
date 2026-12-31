@@ -70,4 +70,4 @@ func _blob(x: float, w: float, h: float) -> void:
 	# yaprak öbeği: birkaç parçalı leke
 	for i in 7:
 		var a := i * 2.4
-		Art.ellipse(self, Vector2(x, G + 2.0) + far + Vector2(cos(a) * w * 0.3, sin(a) * 9.0), w * 0.26, 9.0, Color(c, c.a * 0.45), 12)
+		Art.ellipse(self, Vector2(x, G + 2.0) + far + Vector2(cos(a) * w * 0.3, sin(a) * 9.0), w * 0.26, 9.0, Color(c, c.a * 0.45))

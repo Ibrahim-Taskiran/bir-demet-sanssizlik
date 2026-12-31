@@ -259,9 +259,9 @@ func _build() -> void:
 	if counter_x > 0.0:
 		florist = npc_script.new()
 		if theme_id == "kuyumcu":
-			florist.opts = {"facing": -1.0, "hair_style": "bald", "hair": Color("8a8f99"), "shirt": Color("4a3b5c"), "pants": Color("2b2233")}
+			florist.opts = {"facing": -1.0, "hair_style": "bald", "hair": Color("8a8f99"), "shirt": Color("4a3b5c"), "pants": Color("2b2233"), "outfit": "takim", "extra": ["gozluk", "biyik"]}
 		else:
-			florist.opts = {"facing": -1.0, "hair_style": "long", "hair": Color("c98a2b"), "shirt": Color("5fae7e"), "pants": Color("3b5b4a"), "skirt": true}
+			florist.opts = {"facing": -1.0, "hair_style": "bun", "hair": Color("c98a2b"), "shirt": Color("f0d9b8"), "pants": Color("3b5b4a"), "outfit": "onluk"}
 		florist.position = Vector2(counter_x + 110.0, GROUND - 30.0)
 		florist.z_index = -3
 		add_child(florist)
@@ -370,7 +370,7 @@ func _build() -> void:
 
 static func girl_look() -> Dictionary:
 	return {"facing": -1.0, "hair_style": "long", "hair": Color("7a3b2e"), "shirt": Color("e35d8a"),
-		"pants": PxPerson.ROBOT_SKIN.darkened(0.08), "shoe": Color("c0392b"), "skirt": true, "robot": true}
+		"pants": PxPerson.ROBOT_SKIN.darkened(0.08), "shoe": Color("c0392b"), "skirt": true, "robot": true, "outfit": "elbise"}
 
 
 # ------------------------------------------------------------ döngü
@@ -1001,21 +1001,38 @@ func _draw_props() -> void:
 			Art.text(props, c + Vector2(20, -22), "DIRRR!", 16, Color("d64545"), HORIZONTAL_ALIGNMENT_LEFT, -1, true, 3, Color.WHITE)
 	if counter_x > 0.0:
 		var x := counter_x
-		Art.rrect(props, Rect2(x + 20, GROUND - 100, 190, 100), 6, Color("9b6b43"))
-		props.draw_rect(Rect2(x + 12, GROUND - 108, 206, 12), Color("c48c5c"))
-		props.draw_rect(Rect2(x + 150, GROUND - 140, 46, 32), Color("5a5f6b"))
-		props.draw_rect(Rect2(x + 156, GROUND - 136, 34, 12), Color("9fe0a8"))
+		_draw_counter(x, Color("7a4a68") if theme_id == "kuyumcu" else Color("9b6b43"))
 		if theme_id == "kuyumcu":
 			Art.rrect(props, Rect2(x + 30, GROUND - 150, 110, 42), 6, Color(0.75, 0.9, 1.0, 0.35))
 			if not ring_taken:
-				Art.ring_box(props, Vector2(x + 58, GROUND - 112), 1.0, 1.6)
-			Art.text(props, Vector2(x + 30, GROUND - 40), "KUYUMCU", 22, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+				Art.ring_box(props, Vector2(x + 58, GROUND - 112), 1.0)
+			Art.text(props, Vector2(x + 20, GROUND - 42), "KUYUMCU", 22, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_CENTER, 190, true)
 		else:
 			if not florist_done:
-				Art.bouquet(props, Vector2(x + 70, GROUND - 112), 1.3)
-			Art.text(props, Vector2(x + 30, GROUND - 40), "ÇİÇEK", 22, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+				Art.bouquet(props, Vector2(x + 70, GROUND - 112))
+			Art.text(props, Vector2(x + 20, GROUND - 42), "ÇİÇEK", 22, Color("ffe6c4"), HORIZONTAL_ALIGNMENT_CENTER, 190, true)
 	if cabin_x > 0.0:
 		_draw_cabin()
+
+
+## Dükkân tezgâhı: kasalı, çıtalı ahşap gövde ve tabela.
+func _draw_counter(x: float, wood: Color) -> void:
+	var dark := wood.darkened(0.3)
+	var b := Rect2(x + 20, GROUND - 100, 190, 100)
+	props.draw_rect(b.grow(2), Art.INK)
+	props.draw_rect(b, wood)
+	for i in 3:
+		var p := Rect2(b.position.x + 8 + i * 60, b.position.y + 16, 54, 72)
+		props.draw_rect(p, dark)
+		props.draw_rect(p.grow(-4), wood.darkened(0.1))
+		props.draw_rect(Rect2(p.position + Vector2(4, p.size.y - 6), Vector2(p.size.x - 8, 2)), wood.lightened(0.2))
+	props.draw_rect(Rect2(b.position.x, b.end.y - 8, b.size.x, 8), dark)
+	props.draw_rect(Rect2(x + 40, GROUND - 66, 150, 34), Art.INK)
+	props.draw_rect(Rect2(x + 42, GROUND - 64, 146, 30), dark)
+	props.draw_rect(Rect2(x + 10, GROUND - 112, 210, 16), Art.INK)
+	props.draw_rect(Rect2(x + 12, GROUND - 110, 206, 12), wood.lightened(0.18))
+	props.draw_rect(Rect2(x + 12, GROUND - 110, 206, 2), wood.lightened(0.45))
+	Px.icon(props, "kasa", Vector2(x + 176, GROUND - 129), Art.PIX)
 
 
 func _draw_cabin() -> void:

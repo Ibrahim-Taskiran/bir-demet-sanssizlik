@@ -12,8 +12,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	Art.xform(self, Vector2(0, -56 + sin(tt * 2.2) * 1.2), 0.0, Vector2.ONE)
+	Art.xform(self, Vector2(0, -56), 0.0, Vector2.ONE)
 	opts["blink"] = fmod(tt + float(get_instance_id() % 7) * 0.4, 3.3) < 0.12
+	opts["breath"] = sin(tt * 2.2) > 0.0
 	Art.person(self, opts)
 	Art.xform(self, Vector2.ZERO, 0.0, Vector2.ONE)
 	if hearts:

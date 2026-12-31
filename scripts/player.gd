@@ -257,7 +257,7 @@ func _physics_process(delta: float) -> void:
 	_update_wall()
 
 	if on_ground and absf(vel.x) > 20.0 and slide_t <= 0.0:
-		phase += delta * absf(vel.x) / 21.0
+		phase += delta * absf(vel.x) / 19.0
 		swing = move_toward(swing, 1.0, delta * 6.0)
 	else:
 		swing = move_toward(swing, 0.0, delta * 6.0)
@@ -525,9 +525,6 @@ func _draw() -> void:
 	if alive and not sleeping:
 		_draw_shadow()
 		s = anim_sq
-		if on_ground and swing < 0.2 and not ducking:
-			s.y *= 1.0 + sin(life_t * 2.6) * 0.012
-		by -= absf(sin(phase)) * 3.0 * swing
 		r = lean
 	for g in ghosts:
 		var gk := 1.0 - float(g["t"]) / 0.32
@@ -555,6 +552,7 @@ func _draw() -> void:
 			"shock": shock > 0.0 or in_hole,
 			"bouquet": bouquet,
 			"pose": "up" if in_hole or wall_slide else pose,
+			"breath": alive and swing < 0.2 and sin(life_t * 2.6) > 0.0,
 			"tint": tint,
 			"outfit": outfit,
 			"look": Game.look[outfit] if Game.look.has(outfit) else "",
